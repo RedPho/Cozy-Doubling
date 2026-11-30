@@ -53,7 +53,7 @@
 ### B6. Legal pages
 The pages served at `https://redpho.github.io/Cozy-Doubling/*.html` come from `/docs` on `main`. The 1.1.0 app and the Play listing link to them.
 - Problems in the live text: it claims *"We do not store your email address in our own database"*, which is false for Supabase too. It names Supabase/RLS, describes Google-only accounts, does not mention reports, IP processing or on-device storage, and lists "aggregated usage data" that is not collected.
-- `docs/play-release-readiness` fixes these. Hosting is filled in (Oracle Cloud Infrastructure, Amsterdam; logs 7 days; backups 14 days). Only `[2.0 RELEASE DATE]` is left: fill it and **merge it on release day**: merging earlier changes the policy for 1.1.0 users.
+- `docs/play-release-readiness` fixes these. Hosting is filled in (Oracle Cloud Infrastructure, Amsterdam; logs 7 days; backups 14 days). Release date filled in (November 29, 2026, the day 2.0.0 went to production).
 - Keep `docs/delete-account.html` linked as the Play "Delete account URL".
 
 ### B7. Play Console updates
