@@ -11,6 +11,8 @@
 # Flags can be combined (--update --deploy). Exit code: 0 all fine, 1 warnings, 2 problems.
 # Settings (environment variables): COZY_HOST, COZY_URL, COZY_SSH_KEY, COZY_BACKUP_DIR.
 set -u
+# Plain C locale: decimal points and dates parse the same on every PC (e.g. a Turkish locale).
+export LC_ALL=C
 
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 REPO_ROOT="$(cd "$(dirname "$SCRIPT_PATH")/../.." && pwd)"
@@ -65,6 +67,9 @@ Description=Cozy Doubling server checkup and backup copy
 [Service]
 Type=oneshot
 ExecStart="$SCRIPT_PATH"
+# Exit code 75 = this PC has no internet yet: try again in 10 minutes instead of raising an alarm.
+RestartForceExitStatus=75
+RestartSec=10min
 EOF
   cat > "$unit_dir/cozy-checkup.timer" <<EOF
 [Unit]
@@ -79,7 +84,8 @@ RandomizedDelaySec=30min
 WantedBy=timers.target
 EOF
   systemctl --user daemon-reload && systemctl --user enable --now cozy-checkup.timer
-  echo "Installed. Runs once a day (or soon after you turn the PC on); a desktop notification appears if something is wrong."
+  echo "Installed. Runs once a day (or soon after you turn the PC on, once it has internet);"
+  echo "a desktop notification appears if something is wrong."
   echo "Last run's output:  journalctl --user -u cozy-checkup -n 60"
   echo "Remove again:       systemctl --user disable --now cozy-checkup.timer"
   exit 0
@@ -237,9 +243,16 @@ DOMAIN="${URL#https://}"; DOMAIN="${DOMAIN%%/*}"
 
 printf 'Cozy Doubling server checkup, %s\n' "$(date '+%Y-%m-%d %H:%M')"
 
-# From the timer right after boot the network may not be up yet: wait up to 3 minutes for it.
-if [ ! -t 1 ]; then
-  for _ in $(seq 1 18); do curl -fsS -m 5 -o /dev/null "$URL/health" 2>/dev/null && break; sleep 10; done
+# From the timer (no terminal) this PC may simply be offline, e.g. Wi-Fi not connected yet after
+# boot. That is not a server problem: wait up to 3 minutes, then exit 75 so systemd tries again in
+# 10 minutes, quietly, until there is internet. (Online = a route out and working DNS.)
+online() { ip route get 1.1.1.1 >/dev/null 2>&1 && getent hosts github.com >/dev/null 2>&1; }
+if [ ! -t 1 ] && ! online; then
+  for _ in $(seq 1 18); do sleep 10; online && break; done
+  if ! online; then
+    echo "This PC has no internet yet; trying again in 10 minutes."
+    exit 75
+  fi
 fi
 
 if [ "$REBOOT" = 1 ]; then
@@ -257,6 +270,7 @@ fi
 
 section "From the internet"
 read -r code secs < <(curl -sS -m 20 -o /dev/null -w '%{http_code} %{time_total}\n' "$URL/health" 2>/dev/null || echo "000 0")
+secs="${secs%$'\r'}"  # curl.exe on Windows ends its output with CR
 if [ "$code" = 200 ]; then say OK "API answers at $URL ($(printf "%.2f" "$secs")s)"
 else say FAIL "API does not answer at $URL/health (HTTP $code)"; fi
 

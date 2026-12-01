@@ -38,7 +38,7 @@ Run it on your own Linux PC from a network that allows SSH (port 22). It needs `
 | `deploy/oracle/checkup.sh --update` | Also installs OS updates and newer Postgres, Caddy and Python images. |
 | `deploy/oracle/checkup.sh --deploy` | Also deploys the latest `main` (`git pull` + rebuild). |
 | `deploy/oracle/checkup.sh --reboot` | Reboots the server first (when it says a reboot is needed) and waits for it. |
-| `deploy/oracle/checkup.sh --install-timer` | Runs the plain checkup once a day with a systemd user timer; you get a desktop notification when something is wrong. |
+| `deploy/oracle/checkup.sh --install-timer` | Runs the plain checkup once a day with a systemd user timer (or after boot if the PC was off; while the PC has no internet it retries every 10 minutes, silently). You get a desktop notification when something is wrong. |
 
 It checks:
 - **From the internet:** the API answers, and the HTTPS certificate isn't about to expire.
