@@ -3,6 +3,7 @@ package com.grepho.cozydoubling.features.journey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grepho.cozydoubling.core.di.ServiceLocator
+import com.grepho.cozydoubling.core.profile.Profile
 import com.grepho.cozydoubling.core.profile.ProfileRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,24 +15,17 @@ class JourneyViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<ProfileUiState> = profileRepository.profile
-        .map { profile ->
-            ProfileUiState(
-                username = profile?.displayName ?: "Loading...",
-                bio = "Cozy Doubler since ${profile?.createdAt?.take(7) ?: "..."}",
-                totalLeaves = profile?.leaves?.toInt() ?: 0,
-                totalFocusMinutes = profile?.totalMinutesFocused?.toInt() ?: 0
-            )
-        }
+        .map(::toUiState)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = profileRepository.profile.value?.let { profile ->
-                ProfileUiState(
-                    username = profile.displayName,
-                    bio = "Cozy Doubler since ${profile.createdAt?.take(7)}",
-                    totalLeaves = profile.leaves.toInt(),
-                    totalFocusMinutes = profile.totalMinutesFocused.toInt()
-                )
-            } ?: ProfileUiState("", "", 0, 0)
+            initialValue = toUiState(profileRepository.profile.value)
         )
 }
+
+/** A profile that has not loaded yet shows a blank name (the page says "Oasis") instead of English "Loading...". */
+internal fun toUiState(profile: Profile?): ProfileUiState = ProfileUiState(
+    username = profile?.displayName.orEmpty(),
+    totalLeaves = profile?.leaves?.toInt() ?: 0,
+    totalFocusMinutes = profile?.totalMinutesFocused?.toInt() ?: 0
+)

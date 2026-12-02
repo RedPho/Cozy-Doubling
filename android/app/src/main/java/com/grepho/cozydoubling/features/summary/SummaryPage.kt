@@ -188,7 +188,7 @@ fun SummaryPage(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Eco,
-                                contentDescription = "leaf icon",
+                                contentDescription = null,
                                 modifier = Modifier.size(64.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             )

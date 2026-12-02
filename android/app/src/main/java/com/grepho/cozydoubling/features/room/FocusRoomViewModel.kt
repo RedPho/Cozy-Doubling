@@ -311,7 +311,7 @@ class FocusRoomViewModel(
             val presence = ParticipantPresence(
                 id = uniquePresenceId,
                 name = myName,
-                activeTaskText = activeTask?.text ?: "No active task",
+                activeTaskText = activeTask?.text ?: NO_ACTIVE_TASK_WIRE,
                 completedTasks = state.tasks.count { it.isCompleted },
                 totalTasks = state.tasks.size
             )
@@ -352,7 +352,7 @@ class FocusRoomViewModel(
     }
 
     private fun buildSessionSnapshot(state: FocusRoomUiState = _uiState.value): ActiveFocusSessionSnapshot {
-        val activeTaskText = state.tasks.find { it.id == state.activeTaskId }?.text ?: "Focusing in Cozy Room"
+        val activeTaskText = state.tasks.find { it.id == state.activeTaskId }?.text.orEmpty() // Blank: the PiP and notification show "Cozy Room" in the phone's language.
         return ActiveFocusSessionSnapshot(
             sessionId = currentSessionId ?: "",
             startTimeEpochMs = sessionStartEpochMs,

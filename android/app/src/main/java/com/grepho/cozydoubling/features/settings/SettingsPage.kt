@@ -361,7 +361,7 @@ fun SettingsPage(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(stringResource(R.string.settings_delete_account)) },
-            text = { Text(stringResource(R.string.settings_delete_confirm_text)) },
+            text = { Text(stringResource(R.string.settings_delete_confirm_text), modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 Button(
                     onClick = {

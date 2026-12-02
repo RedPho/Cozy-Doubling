@@ -11,10 +11,13 @@ import com.grepho.cozydoubling.data.local.TokenStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 
 class RemoteAuthRepository(
@@ -22,8 +25,17 @@ class RemoteAuthRepository(
     private val tokenStore: TokenStore = InMemoryTokenStore(),
     private val onTransientRestoreFailure: () -> Unit = {},
     // Fail closed by default; DefaultAppContainer wires the real (or debug mock) provider.
-    private val googleIdTokenProvider: GoogleIdTokenProvider = UnconfiguredGoogleIdTokenProvider
+    private val googleIdTokenProvider: GoogleIdTokenProvider = UnconfiguredGoogleIdTokenProvider,
+    /**
+     * Waits between quiet retries when checking the saved login fails for a reason other than a
+     * rejected token ([AUTH-09]). Right after the app opens the network is often not ready yet;
+     * these retries run behind the splash screen, so a blip never shows the connection page.
+     */
+    private val restoreRetryDelaysMs: List<Long> = DEFAULT_RESTORE_RETRY_DELAYS_MS,
+    private val wait: suspend (Long) -> Unit = { delay(it) }
 ) : AuthRepository {
+
+    private val restoreMutex = Mutex()
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -43,6 +55,15 @@ class RemoteAuthRepository(
     }
 
     override suspend fun restoreSession() {
+        // One check at a time: the app start, a network change and "Try again" can all ask at once.
+        val anotherCheckRunning = restoreMutex.isLocked
+        restoreMutex.withLock {
+            if (anotherCheckRunning && _authStatus.value !is AuthStatus.Initializing) return
+            restoreSessionOnce()
+        }
+    }
+
+    private suspend fun restoreSessionOnce() {
         val storedToken = tokenStore.loadToken()
         if (storedToken.isNullOrBlank()) {
             apiClient.authToken = null
@@ -52,27 +73,35 @@ class RemoteAuthRepository(
         }
 
         apiClient.authToken = storedToken
-        val meResult = apiClient.get("/api/auth/me") { body ->
-            apiClient.json.decodeFromString<ProfileDto>(body).toDomain()
-        }
-        meResult.fold(
-            onSuccess = { profile ->
+        var attempt = 0
+        while (true) {
+            val meResult = apiClient.get("/api/auth/me") { body ->
+                apiClient.json.decodeFromString<ProfileDto>(body).toDomain()
+            }
+            val profile = meResult.getOrNull()
+            if (profile != null) {
                 currentUserId = profile.id
                 _authStatus.value = AuthStatus.Authenticated(profile.id)
-            },
-            onFailure = { error ->
-                if (error is ApiException && (error.code == 401 || error.code == 403)) {
-                    tokenStore.clearToken()
-                    apiClient.authToken = null
-                    currentUserId = null
-                    _authStatus.value = AuthStatus.NotAuthenticated
-                } else {
-                    // Preserve token on transient offline/server errors so the user isn't logged out.
-                    _authStatus.value = AuthStatus.Initializing
-                    onTransientRestoreFailure()
-                }
+                return
             }
-        )
+            val error = meResult.exceptionOrNull()
+            if (error is ApiException && (error.code == 401 || error.code == 403)) {
+                tokenStore.clearToken()
+                apiClient.authToken = null
+                currentUserId = null
+                _authStatus.value = AuthStatus.NotAuthenticated
+                return
+            }
+            // Offline, timeout or server trouble: keep the token so the user isn't logged out, and try
+            // again quietly before telling the user anything.
+            _authStatus.value = AuthStatus.Initializing
+            val nextDelay = restoreRetryDelaysMs.getOrNull(attempt++)
+            if (nextDelay == null) {
+                onTransientRestoreFailure()
+                return
+            }
+            wait(nextDelay)
+        }
     }
 
     override suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
@@ -160,3 +189,6 @@ class RemoteAuthRepository(
         _authStatus.value = AuthStatus.Authenticated(userId)
     }
 }
+
+/** About 7 s of quiet retries (1 + 2 + 4 s) before the connection page appears. */
+val DEFAULT_RESTORE_RETRY_DELAYS_MS: List<Long> = listOf(1_000L, 2_000L, 4_000L)

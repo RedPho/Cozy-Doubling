@@ -32,7 +32,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -64,7 +63,6 @@ import com.grepho.cozydoubling.ui.theme.BackgroundCream
 import com.grepho.cozydoubling.ui.theme.CozyDoublingTheme
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -83,7 +81,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
-            val scope = rememberCoroutineScope()
             val themeState by ServiceLocator.economyRepository.themeState.collectAsState()
             val connectionState by ConnectionStateManager.state.collectAsState()
             val profileState by ServiceLocator.profileRepository.profileState.collectAsState()
@@ -113,6 +110,8 @@ class MainActivity : ComponentActivity() {
             // Sync token when authenticated
             LaunchedEffect(authStatus) {
                 if (authStatus is AuthStatus.Authenticated) {
+                    // The saved login checked out, so the server is reachable: clear any connection page.
+                    ConnectionStateManager.reportServerReachable()
                     ServiceLocator.notificationRepository.syncToken()
                 }
             }
@@ -180,20 +179,20 @@ class MainActivity : ComponentActivity() {
                         } else {
                             ConnectionErrorDialog(
                                 state = connectionState,
-                                onRetry = {
-                                    ConnectionStateManager.retry()
-                                    if (authStatus is AuthStatus.Initializing) {
-                                        scope.launch {
-                                            ServiceLocator.authRepository.restoreSession()
-                                        }
-                                    }
-                                }
+                                // Retries the login check itself while the app is still starting.
+                                onRetry = { ConnectionStateManager.retry() }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back in front with the connection page up: try again rather than wait for a tap.
+        ConnectionStateManager.onAppForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

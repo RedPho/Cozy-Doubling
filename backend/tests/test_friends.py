@@ -134,3 +134,49 @@ def test_cannot_add_friend_when_blocked_either_direction(client: TestClient):
     bob_reqs = client.get("/api/friends/requests", headers=bob["headers"]).json()
     assert len(bob_reqs) == 1
     assert bob_reqs[0]["id"] == alice["profile"]["id"]
+
+
+def test_friend_request_outcomes_carry_a_code_the_app_translates(client: TestClient):
+    """[UI-02] Each outcome has a stable code for the app's own language; `detail` stays for 2.0.0 apps."""
+    alice = create_user_helper(client, "codes-alice@cozy.com", name="Alice")
+    bob = create_user_helper(client, "codes-bob@cozy.com", name="Bob")
+
+    def send(sender, tag):
+        return client.post("/api/friends/request", headers=sender["headers"], json={"player_tag": tag})
+
+    empty = send(alice, "  ")
+    assert (empty.status_code, empty.json()["code"]) == (400, "friend_code_empty")
+    assert empty.json()["detail"] == "Please enter a friend code."
+
+    missing = send(alice, "ZZZZ9999")
+    assert (missing.status_code, missing.json()["code"]) == (404, "friend_code_not_found")
+    assert "not found" in missing.json()["detail"].lower()
+
+    assert send(alice, alice["profile"]["player_tag"]).json()["code"] == "friend_self"
+
+    sent = send(alice, bob["profile"]["player_tag"])
+    assert sent.status_code == 200
+    assert sent.json()["result"] == "sent"
+    assert sent.json()["message"] == "Friend request sent!"
+
+    again = send(alice, bob["profile"]["player_tag"])
+    assert (again.status_code, again.json()["code"]) == (400, "friend_already_sent")
+
+    mutual = send(bob, alice["profile"]["player_tag"])
+    assert mutual.status_code == 200
+    assert mutual.json()["result"] == "accepted"
+
+    assert send(alice, bob["profile"]["player_tag"]).json()["code"] == "friend_already_friends"
+
+
+def test_blocked_friend_requests_carry_codes(client: TestClient):
+    alice = create_user_helper(client, "codes-blocker@cozy.com", name="Alice")
+    bob = create_user_helper(client, "codes-blocked@cozy.com", name="Bob")
+    assert client.post("/api/safety/block", headers=alice["headers"], json={
+        "target_id": bob["profile"]["id"]
+    }).status_code == 200
+
+    a_to_b = client.post("/api/friends/request", headers=alice["headers"], json={"player_tag": bob["profile"]["player_tag"]})
+    assert (a_to_b.status_code, a_to_b.json()["code"]) == (403, "friend_you_blocked")
+    b_to_a = client.post("/api/friends/request", headers=bob["headers"], json={"player_tag": alice["profile"]["player_tag"]})
+    assert (b_to_a.status_code, b_to_a.json()["code"]) == (403, "friend_unavailable")

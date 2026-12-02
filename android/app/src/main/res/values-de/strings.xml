@@ -286,4 +286,33 @@
     <string name="summary_notice_app_closed">Deine vorherige Fokus-Sitzung wurde beendet, weil die App währenddessen geschlossen wurde. Deine verifizierte Fokuszeit und erledigten Aufgaben wurden gespeichert.</string>
     <string name="summary_notice_offline_gap">Offline-Zeit über 10 Minuten wurde nicht zu deiner verifizierten Fokuszeit gezählt.</string>
     <string name="summary_notice_load_error">Wir konnten den Server gerade nicht für die vollständigen Sitzungsstatistiken erreichen, aber deine letzte Sitzung wurde sauber abgeschlossen.</string>
+    <!-- Journey, friends and purchase messages in the phone's language ([UI-02]) -->
+    <string name="journey_oasis_of">Oasis von %1$s</string>
+    <string name="journey_total_leaves">Blätter insgesamt</string>
+    <string name="journey_focus_time">Zeit im tiefen Fokus</string>
+    <string name="settings_delete_failed">Dein Konto konnte nicht gelöscht werden. Bitte versuch es noch einmal.</string>
+    <string name="shop_purchase_success">Danke! Dein Unterstützer-Status wird aktualisiert…</string>
+    <string name="shop_purchase_failed">Kauf abgebrochen oder fehlgeschlagen.</string>
+    <string name="friends_msg_refresh_failed">Freunde konnten nicht aktualisiert werden. Prüf deine Verbindung.</string>
+    <string name="friends_msg_enter_code">Bitte gib einen Freundescode ein.</string>
+    <string name="friends_msg_send_failed">Freundschaftsanfrage konnte nicht gesendet werden. Bitte versuch es noch einmal.</string>
+    <string name="friends_msg_request_accepted">Freundschaftsanfrage angenommen!</string>
+    <string name="friends_msg_request_declined">Freundschaftsanfrage abgelehnt</string>
+    <string name="friends_msg_removed">Aus Freunden entfernt</string>
+    <string name="friends_msg_blocked">Nutzer blockiert</string>
+    <string name="friends_msg_accept_failed">Freundschaftsanfrage konnte nicht angenommen werden</string>
+    <string name="friends_msg_decline_failed">Freundschaftsanfrage konnte nicht abgelehnt werden</string>
+    <string name="friends_msg_remove_failed">Freund konnte nicht entfernt werden</string>
+    <string name="friends_msg_block_failed">Nutzer konnte nicht blockiert werden</string>
+    <string name="friends_msg_report_failed">Meldung konnte nicht gesendet werden</string>
+    <string name="friends_msg_not_found">Nutzer nicht gefunden. Bitte prüf den Freundescode.</string>
+    <string name="friends_msg_self">Du kannst dich nicht selbst hinzufügen!</string>
+    <string name="friends_msg_you_blocked">Du hast diesen Nutzer blockiert. Heb die Blockierung in den Einstellungen auf, um ihn hinzuzufügen.</string>
+    <string name="friends_msg_unavailable">Diesem Nutzer kann keine Freundschaftsanfrage gesendet werden.</string>
+    <string name="friends_msg_already_friends">Ihr seid schon befreundet!</string>
+    <string name="friends_msg_already_sent">Anfrage bereits gesendet!</string>
+    <string name="action_more_options">Weitere Optionen</string>
+    <string name="notif_channel_friend_activity_name">Aktivität von Freunden</string>
+    <string name="notif_channel_friend_activity_desc">Benachrichtigungen, wenn Freunde einen Fokusraum betreten</string>
+    <string name="notif_friend_focusing_fallback">Ein Freund fokussiert gerade!</string>
 </resources>

@@ -47,10 +47,15 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         }
 
         // Handle data payload
-        val title = message.notification?.title ?: message.data["title"] ?: "Cozy Doubling"
-        val body = message.notification?.body ?: message.data["body"] ?: "A friend is focusing!"
+        val title = message.notification?.title ?: message.data["title"] ?: getString(R.string.app_name)
+        val body = message.notification?.body ?: message.data["body"] ?: getString(R.string.notif_friend_focusing_fallback)
 
-        showNotification(title, body)
+        showNotification(
+            title,
+            body,
+            channelName = getString(R.string.notif_channel_friend_activity_name),
+            channelDescription = getString(R.string.notif_channel_friend_activity_desc)
+        )
     }
 
     /** The Long Table pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
@@ -101,8 +106,8 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         title: String,
         body: String,
         channelId: String = FRIEND_CHANNEL_ID,
-        channelName: String = "Friend Activity",
-        channelDescription: String = "Notifications when friends enter focus rooms",
+        channelName: String,
+        channelDescription: String,
         tag: String? = null,
         notificationId: Int = CAFE_NOTIFICATION_ID
     ) {

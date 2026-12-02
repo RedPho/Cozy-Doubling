@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.features.settings
 
+import com.grepho.cozydoubling.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -67,7 +68,7 @@ class SettingsViewModel(
         notificationsUi
     ) { profile, blockedUsers, isPipEnabled, notifications ->
         SettingsUiState(
-            username = profile?.displayName ?: "Loading...",
+            username = profile?.displayName.orEmpty(),
             isSupporter = profile?.isSupporter ?: false,
             blockedUsers = blockedUsers,
             isPipEnabled = isPipEnabled,
@@ -76,7 +77,7 @@ class SettingsViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = SettingsUiState(username = "Loading...")
+        initialValue = SettingsUiState(username = "")
     )
 
     fun onOpenBlockedUsers() {
@@ -162,9 +163,9 @@ class SettingsViewModel(
 
     /**
      * Deletes the account on the server first ([AUTH-07]). Local data is only wiped after the server
-     * confirms; on failure the user stays signed in and [onError] receives a message to display.
+     * confirms; on failure the user stays signed in and [onError] receives the message to show (a string resource).
      */
-    fun onDeleteAccount(onError: (String) -> Unit) {
+    fun onDeleteAccount(onError: (messageRes: Int) -> Unit) {
         viewModelScope.launch {
             focusSessionController.stopSession()
             focusRoomRepository.leaveRoom()
@@ -173,7 +174,7 @@ class SettingsViewModel(
                 focusSessionController.clearInterruptedSession()
                 LocalTaskDataSource.clear()
             } else {
-                onError(result.exceptionOrNull()?.message ?: "Could not delete your account. Please try again.")
+                onError(R.string.settings_delete_failed)
             }
         }
     }
@@ -193,7 +194,7 @@ class SettingsViewModel(
         }
     }
 
-    fun onRestorePurchases(onResult: (String) -> Unit) {
+    fun onRestorePurchases(onResult: (messageRes: Int) -> Unit) {
         viewModelScope.launch {
             val success = billingRepository.restorePurchases()
             if (success) {
@@ -202,9 +203,9 @@ class SettingsViewModel(
                     delay(500)
                     profileRepository.refreshProfile()
                 }
-                onResult("Purchases restored successfully!")
+                onResult(R.string.settings_restore_success)
             } else {
-                onResult("No active purchases found to restore.")
+                onResult(R.string.settings_restore_none)
             }
         }
     }

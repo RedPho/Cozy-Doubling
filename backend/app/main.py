@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.errors import CodedHTTPException, coded_http_exception_handler
 from app.database import engine, Base, SessionLocal, get_db, ensure_schema_migrations
 from app.seed import sync_catalog
 from app.services.auth import decode_access_token
@@ -116,6 +117,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# Errors with a stable code the app translates ([UI-02]); `detail` stays for older apps.
+app.add_exception_handler(CodedHTTPException, coded_http_exception_handler)
 
 # CORS
 app.add_middleware(

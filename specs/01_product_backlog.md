@@ -314,11 +314,17 @@ As a returning user, I want my authentication session token to be securely persi
 - On app cold start, `RemoteAuthRepository` reads the stored token, validates it against `GET /api/auth/me`, and transitions directly to `AuthStatus.Authenticated` if valid.
 - If `GET /api/auth/me` returns `401 Unauthorized`, clear the stored token and transition cleanly to `AuthStatus.NotAuthenticated` (Login screen).
 - If the device is offline on cold start with a stored token, retain the token and display the offline recovery dialog rather than logging the user out ([AUTH-04]).
+- **The connection page is for real outages, not blips.**
+  - When checking the saved login fails for any reason other than a rejected token (no network yet, timeout, server error), the app retries quietly behind the splash screen after 1, 2 and 4 seconds. Only after that does the connection page appear. Checks never run twice at once.
+  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline.
+  - The page clears by itself: it retries after 3, 10 and then every 30 seconds, at once when the network comes back or the app comes to the front, and goes away as soon as the login check succeeds. "Try again" stays for the impatient.
 - Signing out or deleting the account immediately wipes the persisted token ([AUTH-06], [AUTH-07]).
 
 ### Acceptance Criteria
 - [ ] Given a logged-in user force-closes and relaunches the app while online, then they land directly on Home without seeing the Login screen.
 - [ ] Given an expired or revoked stored token on cold start, then the stored token is cleared and the user is routed to Login.
+- [x] Given the first login check after opening the app fails twice and then works, the user lands on Home without seeing the connection page (`ConnectionRecoveryTest.aSlowNetworkRightAfterOpeningTheAppIsRetriedQuietly`).
+- [x] Given a network blip under 3 seconds, no page shows; given a server problem, the page clears by itself once the server answers, and on coming back to the app (`ConnectionRecoveryTest`).
 - [ ] Given a user signs out or deletes their account, then the persisted token is completely removed from device storage.
 - [ ] Clean architecture check (`ArchitectureBoundaryTest`) continues to pass with token storage encapsulated inside `data/`.
 
@@ -738,6 +744,7 @@ As a user, I want to search for another player using their 8-character player ta
   - If the users are already friends, the request fails with `"Already friends!"`.
   - If the current user has an outstanding sent request to this player, the request fails with `"Request already sent!"`.
   - A valid request creates a pending friend invitation.
+- **Codes for the app's language ([UI-02]).** A refused request answers `{"detail": <English>, "code": ...}` with one of `friend_code_empty`, `friend_code_not_found`, `friend_self`, `friend_you_blocked`, `friend_unavailable`, `friend_already_friends`, `friend_already_sent`; a successful one adds `"result": "sent"` or `"accepted"` ([SOC-02]). The app shows its own translated message for each; `detail` and `message` stay for 2.0.0 apps.
 
 ### Acceptance Criteria
 - [ ] Given player tag `"k7m2p9x4"` or `"#K7M2P9X4"`, when searched, then the target user profile is correctly matched.
@@ -1399,12 +1406,20 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - A translation keeps the English placeholders (`%1$s`, `%1$d` …); counts are phrased as "Label: %1$d" where a language would otherwise need a plural.
 - Apostrophes are escaped (`\'`); a bare one fails the resource build.
 - `StringResourcesTest` (Android unit test) reads every `values*/strings.xml` and fails on a missing, empty or stale key, a placeholder mismatch, or an unescaped apostrophe. Languages are discovered from the `values-*` folders, so a new language is checked too.
+- **No English in code.** Screens, ViewModels and notifications take every word from `strings.xml`: ViewModels hand screens string resources (snackbars, toasts), never English text, and a profile that has not loaded shows a blank name, not `"Loading..."`.
+- **Server outcomes have codes.** An outcome the user reads comes with a stable `code` (errors) or `result` (success) that the app maps to its own strings; the English `detail`/`message` stays only for 2.0.0 apps. Codes are never renamed, only added. First user: the friend request ([SOC-01]).
+- **Shared values are shown in the reader's language.** A value another phone sends (the room's "No active task") keeps its English wire value for 2.0.0 apps; 2.1+ shows it in the reader's language.
+- **Nothing is cut off on short screens.** Pages scroll when their content is taller than the screen (a tablet or phone in landscape, a large font): Journey, Home, Settings, Sign-in, Session Summary and the connection screen. Dialog lists scroll, and the room's task list takes at most a quarter of the screen (240dp max), so the room stays visible on a landscape phone.
+- French uses `vous` everywhere, including The Long Table and friend pushes.
 
 ### Acceptance Criteria
 - [x] Zero untranslated non-brand string keys missing from any supported locale `strings.xml` (`StringResourcesTest.everyEnglishStringIsTranslatedIntoEveryLanguage`; `lintDebug` reports no `MissingTranslation`).
 - [x] Every translation keeps the English placeholders (`translationsKeepTheEnglishPlaceholders`).
 - [x] No locale keeps a key the English file no longer has (`noLanguageKeepsStringsTheAppNoLongerHas`).
 - [x] No string in any language has an unescaped apostrophe (`apostrophesAreEscapedEverywhere`).
+- [x] Screens and ViewModels contain no hard-coded English (`PhoneLanguageAndSmallScreenTest.screensAndViewModelsHaveNoHardCodedEnglish`); the Journey labels, friend snackbars, purchase and restore toasts, and the friend activity notification channel are translated.
+- [x] Every refused friend request has a server code and its own translated message (`everyServerFriendRequestCodeBecomesAFailureTheAppTranslates`, `everyFriendRequestOutcomeHasItsOwnMessage`; backend `test_friend_request_outcomes_carry_a_code_the_app_translates`).
+- [x] On a 260dp-tall screen the Journey focus time and the Home prompt can be scrolled into view (`SmallScreenLayoutTest`, on a device); full-screen pages scroll (`fullScreenPagesScroll`).
 
 ---
 ---

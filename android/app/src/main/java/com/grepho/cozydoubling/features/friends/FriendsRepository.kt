@@ -7,7 +7,8 @@ interface FriendsRepository {
     val friends: StateFlow<List<FriendUiState>>
     val pendingRequests: StateFlow<List<Profile>>
 
-    suspend fun sendFriendRequest(playerTag: String): String
+    /** Throws [FriendRequestException] when the request is refused for a reason the user can act on. */
+    suspend fun sendFriendRequest(playerTag: String): FriendRequestResult
     suspend fun acceptFriendRequest(senderId: String)
     suspend fun rejectFriendRequest(senderId: String)
     suspend fun removeFriend(friendId: String)

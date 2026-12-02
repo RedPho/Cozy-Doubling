@@ -193,7 +193,9 @@ data class FriendProfileDto(
 @Serializable
 data class ActionMessageDto(
     val ok: Boolean = true,
-    val message: String? = null
+    val message: String? = null,
+    /** Friend request outcome: "sent" or "accepted". Missing on servers before 2.1.0. */
+    val result: String? = null
 )
 
 @Serializable

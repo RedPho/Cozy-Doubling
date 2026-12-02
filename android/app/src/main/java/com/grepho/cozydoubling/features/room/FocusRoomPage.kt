@@ -1,5 +1,7 @@
 package com.grepho.cozydoubling.features.room
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +33,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
@@ -455,7 +459,7 @@ fun ParticipantCard(
                 )
 
                 Text(
-                    text = stringResource(R.string.room_participant_stats, participant.activeTaskText, participant.completedTasks, participant.totalTasks),
+                    text = stringResource(R.string.room_participant_stats, participant.activeTaskText.ifBlank { stringResource(R.string.room_no_active_task) }, participant.completedTasks, participant.totalTasks),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -494,7 +498,8 @@ fun ReportDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.friends_report_user)) },
         text = {
-            Column {
+            // Scrolls so every reason is reachable on a landscape phone.
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 reasons.forEach { reasonRes ->
                     val reason = stringResource(reasonRes)
                     TextButton(
@@ -563,7 +568,9 @@ fun TaskBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // --- Task List ---
-            LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
+            // At most a quarter of the screen (and 240dp), so on a landscape phone the room above stays visible.
+            val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+            LazyColumn(modifier = Modifier.heightIn(max = taskListMaxHeight(screenHeight))) {
                 items(tasks) { task ->
                     val isActive = task.id == activeTaskId
 
@@ -674,3 +681,6 @@ fun TaskBottomSheet(
         }
     }
 }
+
+/** The task list's height cap: a quarter of the screen, never more than 240dp, never less than one row (72dp). */
+internal fun taskListMaxHeight(screenHeight: Dp): Dp = (screenHeight / 4).coerceIn(72.dp, 240.dp)
