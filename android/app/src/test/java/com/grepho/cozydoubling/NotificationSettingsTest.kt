@@ -143,6 +143,28 @@ class NotificationSettingsTest {
     }
 
     @Test
+    fun remoteRepositorySendsTheAppVersionWithThePushToken() = runBlocking {
+        val server = FakeServer()
+        RemoteNotificationRepository(server.apiClient(), appVersion = 42).updateToken("tok-phone")
+        RemoteNotificationRepository(server.apiClient()).updateToken("tok-phone")
+
+        assertEquals(
+            listOf(
+                "POST /api/profile/fcm-token {\"fcm_token\":\"tok-phone\",\"app_version\":42}",
+                "POST /api/profile/fcm-token {\"fcm_token\":\"tok-phone\",\"app_version\":${BuildConfig.VERSION_CODE}}"
+            ),
+            server.calls
+        )
+    }
+
+    @Test
+    fun thisAppGetsTheLongTablePushes() {
+        // The server sends The Long Table's pushes only to versionCode 11 and newer
+        // (LONG_TABLE_MIN_APP_VERSION in backend/app/services/cafe_hours.py): 2.1.0 is the first.
+        assertTrue("versionCode ${BuildConfig.VERSION_CODE}", BuildConfig.VERSION_CODE >= 11)
+    }
+
+    @Test
     fun remoteRepositoryKeepsTheLastAnswerWhenTheServerFails() = runBlocking {
         val server = FakeServer()
         val repo = RemoteNotificationRepository(server.apiClient())

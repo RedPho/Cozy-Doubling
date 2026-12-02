@@ -38,6 +38,9 @@ MAX_STAMPS_PER_CARD = 100
 MAX_CARD_LEAVES = 100_000
 # Sessions longer than this are not searched for café hours (the 12 h cap makes them impossible anyway).
 MAX_OVERLAP_SPAN = dt.timedelta(days=3)
+# The first app (versionCode) with The Long Table. Older apps would show its pushes as plain notifications
+# for a screen they don't have, so they never get them; a phone gets them from its first start on 2.1.0.
+LONG_TABLE_MIN_APP_VERSION = 11
 
 
 def utcnow() -> dt.datetime:
@@ -285,6 +288,7 @@ def _push_tokens(rows: Iterable[tuple[str, Optional[str]]], exclude_user_ids: se
 def heads_up_tokens(db: Session, exclude_user_ids: set[str]) -> list[str]:
     rows = db.query(Profile.id, Profile.fcm_token).filter(
         Profile.cafe_push_enabled.is_(True) & Profile.fcm_token.isnot(None)
+        & (Profile.fcm_app_version >= LONG_TABLE_MIN_APP_VERSION)
     ).all()
     return _push_tokens(rows, exclude_user_ids)
 
@@ -296,6 +300,7 @@ def opening_tokens(db: Session, hour: CafeHour, exclude_user_ids: set[str]) -> l
         (CafeSeat.hour_start == hour.starts_at)
         & Profile.cafe_push_enabled.is_(True)
         & Profile.fcm_token.isnot(None)
+        & (Profile.fcm_app_version >= LONG_TABLE_MIN_APP_VERSION)
     ).all()
     return _push_tokens(rows, exclude_user_ids)
 

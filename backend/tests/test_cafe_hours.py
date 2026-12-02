@@ -15,6 +15,7 @@ from app.services import cafe_hours
 from app.services.notification import PushOutcome
 from app.services.cafe_hours import (
     HEADS_UP,
+    LONG_TABLE_MIN_APP_VERSION,
     OPENING,
     CafeSchedule,
     build_heads_up_message,
@@ -65,9 +66,11 @@ def put_in_room(user_id: str, suffix: str = "s1"):
     )
 
 
-def user_with_token(client, email, token, push_enabled=True):
+def user_with_token(client, email, token, push_enabled=True, app_version=LONG_TABLE_MIN_APP_VERSION):
+    """A signed-in phone; app_version=None is an app from before 2.1.0, which doesn't send one."""
     user = create_user_helper(client, email, name=email.split("@")[0])
-    assert client.post("/api/profile/fcm-token", headers=user["headers"], json={"fcm_token": token}).status_code == 200
+    body = {"fcm_token": token} if app_version is None else {"fcm_token": token, "app_version": app_version}
+    assert client.post("/api/profile/fcm-token", headers=user["headers"], json=body).status_code == 200
     if not push_enabled:
         resp = client.patch("/api/profile/notification-preferences", headers=user["headers"],
                             json={"cafe_reminders": False})
@@ -240,6 +243,73 @@ def test_opening_push_only_reaches_seat_holders(client, room):
     assert ttl == 59 * 60  # expires when the hour ends
 
 
+# ── Apps from before The Long Table never get its pushes ────────────────────
+
+def test_long_table_pushes_skip_apps_that_predate_it(client, room):
+    """2.0.0 shows any push as a plain notification, for a table it doesn't have: those phones are
+    left out until they start 2.1.0 once. Both pushes, the heads-up and "your chair is ready"."""
+    current = user_with_token(client, "current@cozy.com", "tok-current")
+    newer = user_with_token(client, "newer@cozy.com", "tok-newer", app_version=LONG_TABLE_MIN_APP_VERSION + 3)
+    old = user_with_token(client, "old@cozy.com", "tok-old", app_version=None)
+    older = user_with_token(client, "older@cozy.com", "tok-older", app_version=LONG_TABLE_MIN_APP_VERSION - 1)
+
+    gen, db = _db()
+    try:
+        for user in (current, newer, old, older):
+            db.add(CafeSeat(user_id=user["profile"]["id"], hour_start=at(18), created_at=at(12)))
+        db.commit()
+        send = Recorder()
+        run_cafe_tick(db, at(17, 46), set(), send=send, schedule=SCHEDULE)
+        run_cafe_tick(db, at(18, 1), set(), send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+
+    assert [(data["type"], sorted(tokens)) for tokens, data, _ in send.calls] == [
+        ("cafe_heads_up", ["tok-current", "tok-newer"]),
+        ("cafe_opening", ["tok-current", "tok-newer"]),
+    ]
+
+
+def test_a_phone_gets_long_table_pushes_from_its_first_start_on_the_new_app(client, room):
+    """The app sends its token on every signed-in start, so updating is enough."""
+    user = user_with_token(client, "updater@cozy.com", "tok-phone", app_version=None)
+    send = Recorder()
+    gen, db = _db()
+    try:
+        run_cafe_tick(db, at(17, 46), set(), send=send, schedule=SCHEDULE)
+        assert send.calls == []  # still on 2.0.0 (claimed with nobody to reach)
+
+        body = {"fcm_token": "tok-phone", "app_version": LONG_TABLE_MIN_APP_VERSION}
+        assert client.post("/api/profile/fcm-token", headers=user["headers"], json=body).status_code == 200
+        run_cafe_tick(db, at(17, 46, day=DAY + dt.timedelta(days=1)), set(), send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+    assert [tokens for tokens, _, _ in send.calls] == [["tok-phone"]]
+
+
+def test_token_update_keeps_the_version_of_the_app_that_sent_it(client):
+    user = create_user_helper(client, "phone@cozy.com", name="phone")
+    pid = user["profile"]["id"]
+
+    def version_after(body):
+        assert client.post("/api/profile/fcm-token", headers=user["headers"], json=body).status_code == 200
+        gen, db = _db()
+        try:
+            return db.query(Profile).filter(Profile.id == pid).one().fcm_app_version
+        finally:
+            gen.close()
+
+    assert version_after({"fcm_token": "tok", "app_version": 11}) == 11
+    # The same token from an app that doesn't say its version (back on 2.0.0): no Long Table pushes.
+    assert version_after({"fcm_token": "tok"}) is None
+    assert version_after({"fcm_token": "tok", "app_version": 12}) == 12
+    # No token, no version: a later token must say its own.
+    assert version_after({"fcm_token": None, "app_version": 12}) is None
+    for bad in (0, -1, "eleven", 2**40):
+        resp = client.post("/api/profile/fcm-token", headers=user["headers"], json={"fcm_token": "tok", "app_version": bad})
+        assert resp.status_code == 422, bad
+
+
 def test_each_push_is_sent_once_however_often_the_tick_runs(client, room):
     user_with_token(client, "alice@cozy.com", "tok-alice")
     gen, db = _db()
@@ -316,7 +386,8 @@ def test_concurrent_workers_send_each_push_once(tmp_path):
         from app.models.user import User
         db.add(User(id="u1", email="u1@cozy.test", hashed_password=None))
         db.flush()
-        db.add(Profile(id="u1", display_name="U1", player_tag="U1XXXXXX", fcm_token="tok-u1"))
+        db.add(Profile(id="u1", display_name="U1", player_tag="U1XXXXXX", fcm_token="tok-u1",
+                       fcm_app_version=LONG_TABLE_MIN_APP_VERSION))
         db.commit()
 
     send = Recorder()

@@ -1,6 +1,6 @@
 from typing import Optional
 import datetime
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 class ProfileResponse(BaseModel):
     id: str
@@ -45,6 +45,8 @@ class ProfileUpdateRequest(BaseModel):
 
 class FcmTokenUpdateRequest(BaseModel):
     fcm_token: Optional[str] = None
+    # The app's versionCode. Apps before 2.1.0 don't send it.
+    app_version: Optional[int] = Field(None, ge=1, le=2_100_000_000)
 
 class NotificationPreferencesResponse(BaseModel):
     """Settings > Notifications. Each switch only decides what the server sends; whether the phone

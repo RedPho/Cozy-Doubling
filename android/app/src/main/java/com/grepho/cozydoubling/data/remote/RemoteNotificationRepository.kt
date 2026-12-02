@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.data.remote
 
+import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.auth.AuthStatus
 import com.grepho.cozydoubling.core.notifications.NotificationPreferences
@@ -27,7 +28,9 @@ data class NotificationPreferencesDto(
 
 class RemoteNotificationRepository(
     private val apiClient: ApiClient,
-    authRepository: AuthRepository? = null
+    authRepository: AuthRepository? = null,
+    /** Sent with the push token, so the server knows which pushes this app can open. */
+    private val appVersion: Int = BuildConfig.VERSION_CODE
 ) : NotificationRepository {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -66,7 +69,7 @@ class RemoteNotificationRepository(
     }
 
     override suspend fun updateToken(token: String) {
-        val body = apiClient.json.encodeToString(FcmTokenRequestDto(fcmToken = token))
+        val body = apiClient.json.encodeToString(FcmTokenRequestDto(fcmToken = token, appVersion = appVersion))
         apiClient.post("/api/profile/fcm-token", body) { }
     }
 

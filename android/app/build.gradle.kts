@@ -63,9 +63,10 @@ android {
         applicationId = "com.grepho.cozydoubling"
         minSdk = 24
         targetSdk = 36
-        // Play Console already has versionCode 9 / 1.1.0 (Supabase build, commit b949621).
-        versionCode = 10
-        versionName = "2.0.0"
+        // Play Console: 9 = 1.1.0 (Supabase build, b949621), 10 = 2.0.0 (released 2026-11-29).
+        // 11 is the first app with The Long Table: the server sends its pushes only to 11 and newer.
+        versionCode = 11
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

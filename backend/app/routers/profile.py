@@ -46,6 +46,7 @@ def update_fcm_token(
             {Profile.fcm_token: None}, synchronize_session=False
         )
     profile.fcm_token = token
+    profile.fcm_app_version = req.app_version if token else None
     db.commit()
     return {"ok": True, "message": "FCM token updated"}
 

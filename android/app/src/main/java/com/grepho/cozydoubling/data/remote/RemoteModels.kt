@@ -150,7 +150,9 @@ data class UpdateProfileRequestDto(
 
 @Serializable
 data class FcmTokenRequestDto(
-    @SerialName("fcm_token") val fcmToken: String?
+    @SerialName("fcm_token") val fcmToken: String?,
+    // The server sends a feature's pushes only to app versions that have the feature ([CAFE-03]).
+    @SerialName("app_version") val appVersion: Int
 )
 
 @Serializable

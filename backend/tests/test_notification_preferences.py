@@ -137,10 +137,13 @@ def test_migration_adds_both_switches_to_existing_profiles(tmp_path):
     ensure_schema_migrations(engine)  # idempotent
 
     cols = {c["name"] for c in inspect(engine).get_columns("profiles")}
-    assert {"cafe_push_enabled", "friend_push_enabled"} <= cols
+    assert {"cafe_push_enabled", "friend_push_enabled", "fcm_app_version"} <= cols
     with engine.connect() as conn:
-        row = conn.execute(text("SELECT cafe_push_enabled, friend_push_enabled FROM profiles WHERE id = 'p1'")).one()
-    assert (bool(row[0]), bool(row[1])) == (True, True)
+        row = conn.execute(text(
+            "SELECT cafe_push_enabled, friend_push_enabled, fcm_app_version FROM profiles WHERE id = 'p1'"
+        )).one()
+    # An existing phone counts as 2.0.0 (no version) until it sends its token from a newer app.
+    assert (bool(row[0]), bool(row[1]), row[2]) == (True, True, None)
     engine.dispose()
 
 

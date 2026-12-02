@@ -44,6 +44,9 @@ def ensure_schema_migrations(target_engine=engine) -> None:
             if col_name not in profile_cols:
                 with target_engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} BOOLEAN NOT NULL DEFAULT TRUE"))
+        if "fcm_app_version" not in profile_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE profiles ADD COLUMN fcm_app_version INTEGER"))
 
     if inspector.has_table("items"):
         item_cols = {col["name"] for col in inspector.get_columns("items")}

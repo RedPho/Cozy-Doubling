@@ -1474,6 +1474,7 @@ As someone who wants to join The Long Table, I want one calm reminder before it 
 ### Business Rules & Constraints
 - Heads-up `CAFE_HEADS_UP_MINUTES` before the table starts, to everyone with Long Table reminders on and a push token, except people already in the room.
 - When café hour starts, only to people who saved a seat (with reminders on), except people already in the room.
+- **Only to apps that have The Long Table** (versionCode 11 = 2.1.0 and newer, `LONG_TABLE_MIN_APP_VERSION`). 2.0.0 shows any push as a plain notification, for a screen it doesn't have, so those phones never get these pushes. The app sends its `versionCode` with its push token on every signed-in start (`POST /api/profile/fcm-token` `app_version`), stored as `profiles.fcm_app_version`; a token sent without a version (2.0.0) clears it. A phone gets the pushes from its first start on 2.1.0. Friend pushes go to every version.
 - A scheduler runs every 30 s and claims `(hour, kind)` in `cafe_pushes` (composite primary key) **before** sending: only the claim that succeeds sends, across restarts, redeploys and several workers. If the server dies mid-send, that push is skipped rather than doubled.
 - Server down at the time? A late heads-up still goes out until café hour starts; a late start ping until 10 minutes after; anything later is skipped.
 - FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel, named `"The Long Table"` (id `cafe_hours_channel` unchanged, so people who muted it stay muted).
@@ -1486,6 +1487,7 @@ As someone who wants to join The Long Table, I want one calm reminder before it 
 ### Acceptance Criteria
 - [x] Repeated ticks, a restart and 8 concurrent workers on one database send each push once (`backend/tests/test_cafe_hours.py`; breaking the claim on purpose makes these fail).
 - [x] The heads-up reaches reminder-on users not in the room; the start ping reaches only seat holders.
+- [x] Given phones on 2.0.0 (no version) or versionCode 10, then neither push reaches them, while 11 and newer get both; a phone gets them from its first token sync on the new app; a token without a version clears the stored one, and a bad version is rejected (`backend/tests/test_cafe_hours.py`; removing either filter on purpose fails them). The app sends its `versionCode` with the token, and it is at least 11 (`NotificationSettingsTest`).
 - [x] Late pushes inside the grace windows go out; later ones are skipped.
 - [x] Fallback wording matches the event framing and never carries a head count; push data has no `seats` or `people` (`backend/tests/test_cafe_hours.py`).
 - [x] The app parses café push data (with the multiplier, 1 when an older server leaves it out), ignores any head count an older server sends, words pushes without counts in all 6 languages, and leaves friend pushes alone (`CafeHoursTest`, `LongTableTest`).
