@@ -12,6 +12,7 @@ from app.models.friendship import Friendship
 from app.models.session import FocusSession
 from app.models.safety import UserBlock
 from app.schemas.friendship import (
+    FriendRequestByUserInput,
     FriendRequestInput,
     FriendProfileResponse,
     FriendStoryResponse,
@@ -62,7 +63,6 @@ async def send_friend_request(
     db: Session = Depends(get_db)
 ):
     _, profile = user_and_profile
-    my_id = profile.id
     target_tag = req.player_tag.strip().upper().lstrip("#")
 
     if not target_tag:
@@ -79,7 +79,35 @@ async def send_friend_request(
             code="friend_code_not_found",
             detail="User not found. Please check the friend code.",
         )
+    return await _request_friendship(target, profile, db, background_tasks)
 
+
+@router.post("/request-user")
+async def send_friend_request_to_user(
+    req: FriendRequestByUserInput,
+    background_tasks: BackgroundTasks,
+    user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
+    db: Session = Depends(get_db)
+):
+    """[SOC-10] "Add friend" on someone's card in the focus room, where only their user id is known.
+
+    Room cards carry the server-checked user id (presence keys are namespaced by the
+    authenticated user, [ROOM-04]), so the id cannot be spoofed. Same outcomes and codes as `/request`.
+    """
+    _, profile = user_and_profile
+    target = db.query(Profile).filter(Profile.id == req.user_id.strip()).first()
+    if not target:
+        raise CodedHTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="friend_code_not_found",
+            detail="User not found.",
+        )
+    return await _request_friendship(target, profile, db, background_tasks)
+
+
+async def _request_friendship(target: Profile, profile: Profile, db: Session, background_tasks: BackgroundTasks):
+    """Sends a friend request to [target], or accepts theirs if they already sent one ([SOC-02])."""
+    my_id = profile.id
     if target.id == my_id:
         raise CodedHTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

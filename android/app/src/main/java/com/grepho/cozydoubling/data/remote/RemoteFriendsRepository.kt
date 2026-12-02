@@ -156,8 +156,14 @@ class RemoteFriendsRepository(
 
     override suspend fun sendFriendRequest(playerTag: String): FriendRequestResult {
         val cleanTag = playerTag.trim().uppercase().removePrefix("#")
-        val body = apiClient.json.encodeToString(FriendRequestDto(playerTag = cleanTag))
-        val resp = apiClient.post("/api/friends/request", body) { res ->
+        return postFriendRequest("/api/friends/request", apiClient.json.encodeToString(FriendRequestDto(playerTag = cleanTag)))
+    }
+
+    override suspend fun sendFriendRequestToUser(userId: String): FriendRequestResult =
+        postFriendRequest("/api/friends/request-user", apiClient.json.encodeToString(FriendRequestByUserDto(userId = userId)))
+
+    private suspend fun postFriendRequest(path: String, body: String): FriendRequestResult {
+        val resp = apiClient.post(path, body) { res ->
             if (res.isBlank()) ActionMessageDto() else apiClient.json.decodeFromString<ActionMessageDto>(res)
         }.getOrElse { e ->
             val failure = (e as? ApiException)?.errorCode?.let(::friendRequestFailureOf)

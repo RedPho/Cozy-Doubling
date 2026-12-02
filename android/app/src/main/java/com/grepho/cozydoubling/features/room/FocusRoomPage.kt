@@ -1,5 +1,10 @@
 package com.grepho.cozydoubling.features.room
 
+import com.grepho.cozydoubling.features.friends.RoomFriendAction
+import com.grepho.cozydoubling.features.friends.FriendsViewModel
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.BackHandler
@@ -60,9 +65,21 @@ fun FocusRoomScreen(
     onNavigateToSummary: (String) -> Unit,
     onEnterPipClick: (() -> Unit)? = null,
     viewModel: FocusRoomViewModel = viewModel(),
-    cafeViewModel: CafeViewModel = viewModel()
+    cafeViewModel: CafeViewModel = viewModel(),
+    friendsViewModel: FriendsViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val friendActionFor by friendsViewModel.roomFriendActions.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+
+    // "Add friend" on a card ([SOC-10]): the result shows here, in the phone's language.
+    LaunchedEffect(friendsViewModel) {
+        friendsViewModel.refresh() // so cards of people who are already friends say "Friends"
+        friendsViewModel.uiEvents.collect { messageRes ->
+            snackbarHostState.showSnackbar(resources.getString(messageRes))
+        }
+    }
     val profile by viewModel.profile.collectAsState()
     val myName = profile?.displayName ?: "You"
 
@@ -113,7 +130,10 @@ fun FocusRoomScreen(
         onReportUser = { id, reason -> viewModel.onReportUser(id, reason) },
         onEnterPipClick = onEnterPipClick,
         onExitClick = handleExit,
-        cafeLine = { CafeRoomLine(cafeViewModel) }
+        cafeLine = { CafeRoomLine(cafeViewModel) },
+        snackbarHostState = snackbarHostState,
+        friendActionFor = friendActionFor,
+        onAddFriend = { friendsViewModel.onAddFriendFromRoom(it) }
     )
 }
 
@@ -206,11 +226,16 @@ fun FocusRoomPage(
     onReportUser: (String, String) -> Unit,
     onEnterPipClick: (() -> Unit)? = null,
     onExitClick: () -> Unit,
-    cafeLine: @Composable () -> Unit = {}
+    cafeLine: @Composable () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    friendActionFor: (String) -> RoomFriendAction = { RoomFriendAction.ADD },
+    /** Null hides "Add friend" on the cards. */
+    onAddFriend: ((String) -> Unit)? = null
 ) {
     val elapsedLabel = rememberElapsedTimeLabel(uiState.sessionStartEpochMs)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { /* Minimal as per design */ },
@@ -339,7 +364,9 @@ fun FocusRoomPage(
                     ParticipantCard(
                         participant = participant,
                         onBlock = { onBlockUser(participant.id) },
-                        onReport = { reason -> onReportUser(participant.id, reason) }
+                        onReport = { reason -> onReportUser(participant.id, reason) },
+                        friendAction = friendActionFor(participant.id),
+                        onAddFriend = onAddFriend?.let { add -> { add(participant.id) } }
                     )
                 }
             }
@@ -351,7 +378,10 @@ fun FocusRoomPage(
 fun ParticipantCard(
     participant: RoomParticipant,
     onBlock: () -> Unit,
-    onReport: (String) -> Unit
+    onReport: (String) -> Unit,
+    friendAction: RoomFriendAction = RoomFriendAction.ADD,
+    /** Null hides the friend item ([SOC-10]). */
+    onAddFriend: (() -> Unit)? = null
 ) {
     val progress = if (participant.totalTasks > 0) {
         participant.completedTasks.toFloat() / participant.totalTasks.toFloat()
@@ -390,6 +420,24 @@ fun ParticipantCard(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
+                        if (onAddFriend != null) {
+                            // Friends already, or asked from this room: shown, but nothing to tap.
+                            val (labelRes, icon) = when (friendAction) {
+                                RoomFriendAction.ADD -> R.string.room_add_friend to Icons.Default.PersonAdd
+                                RoomFriendAction.REQUESTED -> R.string.room_friend_requested to Icons.Default.Schedule
+                                RoomFriendAction.FRIENDS -> R.string.room_already_friends to Icons.Default.Check
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(labelRes)) },
+                                enabled = friendAction == RoomFriendAction.ADD,
+                                onClick = {
+                                    showMenu = false
+                                    onAddFriend()
+                                },
+                                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                modifier = Modifier.testTag("room_participant_add_friend_${participant.id}")
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.friends_report_user)) },
                             onClick = {

@@ -60,6 +60,7 @@ An executive overview of product domains, goals, current implementation status, 
 - `[SOC-07]` Friend Activity Notification Switch *(Implemented)*
 - `[SOC-08]` Targeted "Invite to Focus" Nudges *(Planned — Medium)*
 - `[SOC-09]` Friend Request Push Notifications *(Implemented)*
+- `[SOC-10]` Add a Friend from the Focus Room *(Implemented)*
 
 ---
 

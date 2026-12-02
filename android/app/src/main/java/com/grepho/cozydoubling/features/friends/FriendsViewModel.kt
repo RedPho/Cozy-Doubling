@@ -100,6 +100,36 @@ class FriendsViewModel(
         }
     }
 
+    private val _requestedInRoom = MutableStateFlow<Set<String>>(emptySet())
+
+    /** What each room card's menu offers: "Add friend", "Request sent" or "Friends" ([SOC-10]). */
+    val roomFriendActions: StateFlow<(String) -> RoomFriendAction> = combine(friends, _requestedInRoom) { list, requested ->
+        val friendIds = list.map { it.id }.toSet()
+        val action: (String) -> RoomFriendAction = { userId -> roomFriendAction(userId, friendIds, requested) }
+        action
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = { userId -> roomFriendAction(userId, emptySet(), emptySet()) }
+    )
+
+    /** "Add friend" on someone's focus room card: same messages as a request by friend code. */
+    fun onAddFriendFromRoom(userId: String) {
+        viewModelScope.launch {
+            try {
+                val result = friendsRepository.sendFriendRequestToUser(userId)
+                _requestedInRoom.value = _requestedInRoom.value + userId
+                _uiEvents.emit(messageFor(result))
+            } catch (e: FriendRequestException) {
+                if (e.failure == FriendRequestFailure.ALREADY_SENT) _requestedInRoom.value = _requestedInRoom.value + userId
+                _uiEvents.emit(messageFor(e.failure))
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _uiEvents.emit(R.string.friends_msg_send_failed)
+            }
+        }
+    }
+
     fun onAcceptRequest(senderId: String) = act(R.string.friends_msg_request_accepted, R.string.friends_msg_accept_failed) {
         friendsRepository.acceptFriendRequest(senderId)
         profileRepository.refreshProfile()

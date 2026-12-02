@@ -315,4 +315,8 @@
     <string name="notif_channel_friend_activity_name">Activité des amis</string>
     <string name="notif_channel_friend_activity_desc">Notifications quand vos amis entrent dans une salle de concentration</string>
     <string name="notif_friend_focusing_fallback">Un ami est en pleine concentration !</string>
+    <!-- Add friend from a focus room card ([SOC-10]) -->
+    <string name="room_add_friend">Ajouter en ami</string>
+    <string name="room_friend_requested">Demande envoyée</string>
+    <string name="room_already_friends">Vous êtes amis</string>
 </resources>
