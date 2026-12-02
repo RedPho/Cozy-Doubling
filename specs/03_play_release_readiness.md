@@ -4,10 +4,10 @@
 > **Done:** 2.0.0 (`versionCode 10`) replaced 1.1.0 (`versionCode 9`, Supabase) in production on 2026-11-29. This page is the record of what that took.
 > **Next release:** 2.1.0, `versionCode 11` (The Long Table, Themes tab, friend request pushes, full translations). Release notes and Play "What's new" texts: [docs/release-notes/2.1.0.md](../docs/release-notes/2.1.0.md). Deploy the server before the app goes out.
 >
-> **Status (2026-12-02):** all 2.1.0 code is on `main` (PRs #37–#39); tests pass (backend 183, Android 125, lint 0 errors). The live server still runs 2.0: its Long Table endpoints (`/api/cafe/status`) answered 404 on 2026-12-02. Left, in order:
-> 1. Deploy the server (backup first, then `deploy/oracle/checkup.sh --deploy` from a network that allows SSH). Done when `/api/cafe/status` answers 401 instead of 404.
+> **Status (2026-12-02):** all 2.1.0 code is on `main` (PRs #37–#41, including "Add friend" in the focus room, [SOC-10]); tests pass (backend 185, Android 128, lint 0 errors). The live server still runs 2.0: its Long Table endpoints (`/api/cafe/status`) answered 404 on 2026-12-02. Left, in order:
+> 1. Deploy the server (backup first, then `deploy/oracle/checkup.sh --deploy` from a network that allows SSH). Done when `/api/cafe/status` answers 401 instead of 404. Deploy before the app ships: 2.1.0 also needs the new `POST /api/friends/request-user`.
 > 2. Build the signed bundle on the old PC (`versionCode 11` is set) and upload it to a testing track ([04 §3](04_release_machine_inventory.md)).
-> 3. Check on phones: reopening the app and switching networks shows no connection page, Journey in landscape on a tablet, one Long Table hour on two phones (18:00 UTC), the notifications-off banners.
+> 3. Check on phones: reopening the app and switching networks shows no connection page, Journey in landscape on a tablet, one Long Table hour on two phones (18:00 UTC), the notifications-off banners, "Add friend" from a room card on two phones (the other phone sees the request).
 > 4. Paste the "What's new" texts and promote to production.
 > 5. Optional: check the Data safety form, since the app version is now stored with the push token (Device IDs).
 >
