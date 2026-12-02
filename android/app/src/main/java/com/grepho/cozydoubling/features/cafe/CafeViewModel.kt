@@ -78,9 +78,14 @@ class CafeViewModel(
     constructor() : this(ServiceLocator.cafeRepository, ServiceLocator.notificationNudgeStore, System::currentTimeMillis)
 
     companion object {
-        const val TICK_MS = 15_000L
-        const val REFRESH_MS = 60_000L
-        const val MIN_RETRY_MS = 14_000L
+        const val TICK_MS = 5_000L
+        /**
+         * How fresh "people in the café" and "seats saved" stay on an open screen: someone else's
+         * seat shows up here within this long. Only while the card or room line is on screen.
+         */
+        const val REFRESH_MS = 15_000L
+        /** A stale status retries no faster than this, so an unreachable server is not hammered. */
+        const val MIN_RETRY_MS = 10_000L
     }
 
     private val notificationsEnabled = MutableStateFlow(true)
@@ -89,7 +94,9 @@ class CafeViewModel(
     private val seatBusy = MutableStateFlow(false)
     private var lastRefreshAttemptMs = 0L
 
-    // Ticks only while the screen is shown (WhileSubscribed), refreshing the live count as it goes.
+    // Ticks only while the screen is shown and the app is in the foreground (the UI collects with
+    // the lifecycle, and WhileSubscribed stops it), refreshing the live counts as it goes. Coming
+    // back after REFRESH_MS or more refreshes on the first tick.
     private val ticker = flow {
         while (true) {
             val now = clock()

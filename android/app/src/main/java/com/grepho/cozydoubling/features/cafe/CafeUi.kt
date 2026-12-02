@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafeDay
@@ -55,7 +56,7 @@ fun CafeHomeCard(
     viewModel: CafeViewModel,
     modifier: Modifier = Modifier
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     NotificationsEnabledEffect(viewModel::onNotificationsEnabledChanged)
     val onTurnOn = rememberTurnOnNotifications(viewModel::onNotificationsEnabledChanged)
 
@@ -244,7 +245,7 @@ private fun NotificationNudge(onTurnOn: () -> Unit, onNotNow: () -> Unit) {
 /** One slim line under the room title: the next café hour, or that café hour is on now. */
 @Composable
 fun CafeRoomLine(viewModel: CafeViewModel) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val text = when (val phase = state.phase) {
         is CafePhase.Open -> stringResource(R.string.cafe_room_open, cafeLocalTimeText(phase.endsAtMs))
         is CafePhase.Soon -> stringResource(R.string.cafe_room_next, cafeLocalTimeText(phase.startsAtMs), cafeCountdownText(phase.msUntilStart))

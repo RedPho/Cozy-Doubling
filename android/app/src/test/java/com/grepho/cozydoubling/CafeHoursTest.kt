@@ -224,11 +224,14 @@ class CafeHoursTest {
         val s = status()
         val now = opens - 3 * hour
         assertTrue(CafePresenter.shouldRefresh(null, now, 0))
-        assertFalse(CafePresenter.shouldRefresh(s, now, now - 30_000))
+        assertFalse(CafePresenter.shouldRefresh(s, now, now - 10_000))
         assertTrue(CafePresenter.shouldRefresh(s, now, now - CafeViewModel.REFRESH_MS))
+        // Someone else's seat reaches an open screen within 15 s, not a minute.
+        assertEquals(15_000L, CafeViewModel.REFRESH_MS)
+        assertTrue(CafeViewModel.TICK_MS <= CafeViewModel.REFRESH_MS / 3)
         // Stale status: retry soon, but not in a tight loop when the server is unreachable.
         assertFalse(CafePresenter.shouldRefresh(s, opens + minute, opens + minute - 5_000))
-        assertTrue(CafePresenter.shouldRefresh(s, opens + minute, opens + minute - 15_000))
+        assertTrue(CafePresenter.shouldRefresh(s, opens + minute, opens + minute - CafeViewModel.MIN_RETRY_MS))
     }
 
     // ── Push parsing ───────────────────────────────────────────────────────

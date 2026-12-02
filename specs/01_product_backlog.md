@@ -1379,7 +1379,8 @@ As someone who body-doubles, I want one shared time each day when everyone sits 
 ### Business Rules & Constraints
 - Server config: `CAFE_HOURS_UTC` (default `18:00`; a comma-separated list adds more hours without an app release), `CAFE_HOUR_MINUTES` (default `60`), `CAFE_HEADS_UP_MINUTES` (default `15`). An invalid value refuses to boot.
 - `GET /api/cafe/status` returns `server_time_ms`, `is_open`, `current`, `next` (ISO and epoch ms), `heads_up_minutes`, `people_in_room`, `seat_hour`, `seats_saved`, `my_seat`. Counts only; it never says who.
-- The app shows times in the phone's timezone and 12/24-hour setting, corrects a wrong phone clock with the server time offset, refreshes every 60 s, and refreshes at once when the status no longer matches the present.
+- The app shows times in the phone's timezone and 12/24-hour setting, corrects a wrong phone clock with the server time offset, and refreshes at once when the status no longer matches the present.
+- Live counts (people in the café, seats saved) refresh every 15 s while the café card or room line is on screen and the app is in the foreground, and on the first tick after coming back. Nothing polls in the background. The phone that saves or cancels a seat sees its own change at once.
 - Home café card:
   - Later: `"Next café hour today at 21:00"` / `"…tomorrow at 21:00"`, `"in 2h 15m"`.
   - Within an hour: `"Café hour starts in 25 min"`, `"Everyone sits down together at 21:00"`.
@@ -1418,6 +1419,7 @@ As someone planning to come to café hour, I want to save a seat and see that ot
 - [x] Saving twice keeps one seat; cancelling twice is harmless; the response never identifies others (`backend/tests/test_cafe_hours.py`).
 - [x] Given today's café hour has ended, then seats refer to tomorrow's.
 - [x] Given the account is deleted, then its seats are gone.
+- [x] Given another phone has Home open, then a seat saved elsewhere shows there within 15 s; nothing polls while the app is in the background (`CafeHoursTest` cadence; lifecycle-aware collection in `CafeUi.kt`).
 - [ ] Given a signed-in user taps "Save me a seat", then it shows `"Seat saved"` and `"1 seat saved"`; tapping again cancels (`[E2E-12]`, automated; first emulator run pending).
 
 ### Open Questions
