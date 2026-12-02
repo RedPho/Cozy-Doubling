@@ -124,24 +124,6 @@ class ApiClient(
         }
     }
 
-    suspend fun <T> put(path: String, jsonBody: String, deserializer: (String) -> T): Result<T> = withContext(Dispatchers.IO) {
-        try {
-            val body = jsonBody.toRequestBody(JSON_MEDIA_TYPE)
-            val request = newRequestBuilder(path).put(body).build()
-            val response = okHttpClient.newCall(request).execute()
-            val bodyString = response.body?.string() ?: ""
-            if (!response.isSuccessful) {
-                val err = extractErrorMessage(response.code, bodyString)
-                println("DEBUG: ApiClient - PUT $path HTTP ${response.code}: $err")
-                Result.failure(ApiException(response.code, err))
-            } else {
-                Result.success(deserializer(bodyString))
-            }
-        } catch (e: Exception) {
-            Result.failure(mapNetworkException("PUT $path", e))
-        }
-    }
-
     suspend fun <T> delete(path: String, deserializer: (String) -> T): Result<T> = withContext(Dispatchers.IO) {
         try {
             val request = newRequestBuilder(path).delete().build()

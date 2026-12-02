@@ -1,4 +1,4 @@
-"""Café hours API: when the café opens, how many people are in it, and "Save me a seat".
+"""Café hours API: when café hour starts, how many people are in it, and "Save me a seat".
 
 Everything here is counts only; no names or identities of other people are returned.
 """
@@ -57,11 +57,6 @@ class CafeStatusResponse(BaseModel):
     seat_hour: CafeHourOut
     seats_saved: int
     my_seat: bool
-    push_enabled: bool
-
-
-class CafePreferencesRequest(BaseModel):
-    push_enabled: bool
 
 
 def _status(db: Session, profile: Profile) -> CafeStatusResponse:
@@ -79,7 +74,6 @@ def _status(db: Session, profile: Profile) -> CafeStatusResponse:
         seat_hour=CafeHourOut.of(seat_hour),
         seats_saved=seat_count(db, seat_hour),
         my_seat=has_seat(db, profile.id, seat_hour),
-        push_enabled=bool(profile.cafe_push_enabled),
     )
 
 
@@ -110,17 +104,4 @@ def cancel_my_seat(
 ):
     _, profile = user_and_profile
     cancel_seat(db, profile.id, CafeSchedule.from_settings().seat_hour(utcnow()))
-    return _status(db, profile)
-
-
-@router.put("/preferences", response_model=CafeStatusResponse)
-def update_cafe_preferences(
-    req: CafePreferencesRequest,
-    user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
-    db: Session = Depends(get_db),
-):
-    _, profile = user_and_profile
-    profile.cafe_push_enabled = req.push_enabled
-    db.commit()
-    db.refresh(profile)
     return _status(db, profile)

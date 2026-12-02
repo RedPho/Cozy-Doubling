@@ -6,8 +6,8 @@ import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeStatus
 import com.grepho.cozydoubling.core.cafe.Countdown
-import com.grepho.cozydoubling.core.cafe.NotificationNudgePolicy
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeState
+import com.grepho.cozydoubling.core.notifications.NotificationNudgePolicy
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeState
 import com.grepho.cozydoubling.core.notifications.CafePush
 import com.grepho.cozydoubling.core.notifications.CafePushText
 import com.grepho.cozydoubling.data.fake.FakeCafeRepository
@@ -65,7 +65,6 @@ class CafeHoursTest {
         seatHour = current ?: next,
         seatsSaved = seats,
         mySeat = mySeat,
-        pushEnabled = true,
         clockOffsetMs = offset
     )
 
@@ -270,23 +269,20 @@ class CafeHoursTest {
         s = repo.refresh().getOrThrow()
         assertEquals(tomorrow, s.seatHour)
         assertFalse(s.mySeat)
-
-        assertFalse(repo.setPushEnabled(false).getOrThrow().pushEnabled)
     }
 
     @Test
     fun remoteRepositoryCallsTheApiAndMeasuresClockOffset() = runBlocking {
         val calls = mutableListOf<String>()
         val serverNow = opens - 20 * minute
-        fun body(mySeat: Boolean, push: Boolean) = """
+        fun body(mySeat: Boolean) = """
             {"server_time_ms":$serverNow,"is_open":false,"current":null,
              "next":{"starts_at":"2026-12-02T18:00:00Z","ends_at":"2026-12-02T19:00:00Z","starts_at_ms":$opens,"ends_at_ms":${opens + hour}},
              "heads_up_minutes":15,"people_in_room":2,
              "seat_hour":{"starts_at":"2026-12-02T18:00:00Z","ends_at":"2026-12-02T19:00:00Z","starts_at_ms":$opens,"ends_at_ms":${opens + hour}},
-             "seats_saved":${if (mySeat) 4 else 3},"my_seat":$mySeat,"push_enabled":$push}
+             "seats_saved":${if (mySeat) 4 else 3},"my_seat":$mySeat}
         """.trimIndent()
         var mySeat = false
-        var push = true
         val interceptor = Interceptor { chain ->
             val request = chain.request()
             val sent = request.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() } ?: ""
@@ -294,14 +290,13 @@ class CafeHoursTest {
             when ("${request.method} ${request.url.encodedPath}") {
                 "POST /api/cafe/seat" -> mySeat = true
                 "DELETE /api/cafe/seat" -> mySeat = false
-                "PUT /api/cafe/preferences" -> push = sent.contains("false").not()
             }
             Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(200)
                 .message("OK")
-                .body(body(mySeat, push).toResponseBody("application/json".toMediaType()))
+                .body(body(mySeat).toResponseBody("application/json".toMediaType()))
                 .build()
         }
         val apiClient = ApiClient(
@@ -321,14 +316,12 @@ class CafeHoursTest {
         assertTrue(repo.saveSeat().getOrThrow().mySeat)
         assertEquals(4, repo.status.value?.seatsSaved)
         assertFalse(repo.cancelSeat().getOrThrow().mySeat)
-        assertFalse(repo.setPushEnabled(false).getOrThrow().pushEnabled)
 
         assertEquals(
             listOf(
                 "GET /api/cafe/status",
                 "POST /api/cafe/seat",
-                "DELETE /api/cafe/seat",
-                "PUT /api/cafe/preferences {\"push_enabled\":false}"
+                "DELETE /api/cafe/seat"
             ),
             // The auth-status collector may refresh on its own too; compare the order of first use.
             calls.filter { it.contains("/api/cafe/") }.distinct()

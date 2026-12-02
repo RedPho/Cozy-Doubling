@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
-import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository
@@ -22,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,8 +33,7 @@ class SettingsViewModel(
     private val safetyRepository: SafetyRepository = ServiceLocator.safetyRepository,
     private val friendsRepository: FriendsRepository = ServiceLocator.friendsRepository,
     private val focusSessionController: FocusSessionLifecycleController = ServiceLocator.focusSessionController,
-    private val focusRoomRepository: FocusRoomRepository = ServiceLocator.focusRoomRepository,
-    private val cafeRepository: CafeRepository = ServiceLocator.cafeRepository
+    private val focusRoomRepository: FocusRoomRepository = ServiceLocator.focusRoomRepository
 ) : ViewModel() {
 
     constructor() : this(
@@ -45,27 +44,34 @@ class SettingsViewModel(
         safetyRepository = ServiceLocator.safetyRepository,
         friendsRepository = ServiceLocator.friendsRepository,
         focusSessionController = ServiceLocator.focusSessionController,
-        focusRoomRepository = ServiceLocator.focusRoomRepository,
-        cafeRepository = ServiceLocator.cafeRepository
+        focusRoomRepository = ServiceLocator.focusRoomRepository
     )
 
-    // Shows the switch's new position at once while the server saves it; cleared afterwards.
-    private val pendingCafePush = MutableStateFlow<Boolean?>(null)
+    // Switches show their new position at once while the server saves them; cleared afterwards.
+    private val pendingNotifications = MutableStateFlow(PendingNotificationChanges())
+    // Whether the phone lets the app notify at all; reported by the screen on every resume.
+    private val systemNotificationsEnabled = MutableStateFlow(true)
 
-    // Map profile, blocked users, and PiP preference into Settings UI State
+    private val notificationsUi = combine(
+        systemNotificationsEnabled,
+        notificationRepository.preferences,
+        pendingNotifications,
+        NotificationSettingsPresenter::present
+    )
+
+    // Map profile, blocked users, PiP and notification preferences into Settings UI State
     val uiState: StateFlow<SettingsUiState> = combine(
         profileRepository.profile,
         safetyRepository.blockedUsers,
         focusSessionController.isPipEnabled,
-        cafeRepository.status,
-        pendingCafePush
-    ) { profile, blockedUsers, isPipEnabled, cafeStatus, pendingCafe ->
+        notificationsUi
+    ) { profile, blockedUsers, isPipEnabled, notifications ->
         SettingsUiState(
             username = profile?.displayName ?: "Loading...",
             isSupporter = profile?.isSupporter ?: false,
             blockedUsers = blockedUsers,
             isPipEnabled = isPipEnabled,
-            isCafePushEnabled = pendingCafe ?: cafeStatus?.pushEnabled ?: true
+            notifications = notifications
         )
     }.stateIn(
         scope = viewModelScope,
@@ -100,17 +106,29 @@ class SettingsViewModel(
         focusSessionController.setPipEnabled(enabled)
     }
 
-    fun onToggleCafePush(enabled: Boolean) {
-        pendingCafePush.value = enabled
+    fun onNotificationsEnabledChanged(enabled: Boolean) {
+        systemNotificationsEnabled.value = enabled
+    }
+
+    fun onToggleCafeReminders(enabled: Boolean) {
+        pendingNotifications.update { it.copy(cafeReminders = enabled) }
         viewModelScope.launch {
             // On failure the switch falls back to what the server last said.
-            cafeRepository.setPushEnabled(enabled)
-            pendingCafePush.value = null
+            notificationRepository.updatePreferences(cafeReminders = enabled)
+            pendingNotifications.update { NotificationSettingsPresenter.settled(it, cafeReminders = enabled) }
+        }
+    }
+
+    fun onToggleFriendActivity(enabled: Boolean) {
+        pendingNotifications.update { it.copy(friendActivity = enabled) }
+        viewModelScope.launch {
+            notificationRepository.updatePreferences(friendActivity = enabled)
+            pendingNotifications.update { NotificationSettingsPresenter.settled(it, friendActivity = enabled) }
         }
     }
 
     fun onOpenSettings() {
-        viewModelScope.launch { cafeRepository.refresh() }
+        viewModelScope.launch { notificationRepository.refreshPreferences() }
     }
 
     fun onUpdateUsername(newName: String) {

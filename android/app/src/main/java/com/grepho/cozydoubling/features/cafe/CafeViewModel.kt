@@ -6,9 +6,9 @@ import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
-import com.grepho.cozydoubling.core.cafe.NotificationNudgePolicy
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeState
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgePolicy
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeState
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

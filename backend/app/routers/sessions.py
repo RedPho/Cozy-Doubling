@@ -74,7 +74,12 @@ def start_session(
         eligible_friend_ids = [fid for fid in friend_ids if fid not in blocked_set]
 
         if eligible_friend_ids:
-            token_filter = (Profile.id.in_(eligible_friend_ids)) & (Profile.fcm_token.isnot(None))
+            token_filter = (
+                Profile.id.in_(eligible_friend_ids)
+                & Profile.fcm_token.isnot(None)
+                # Settings > Notifications > Friend activity ([SOC-07]).
+                & Profile.friend_push_enabled.is_(True)
+            )
             if CafeSchedule.from_settings().in_friend_push_quiet_window(now):
                 # Around café opening, people with café pushes already got a heads-up; a buzz for
                 # every friend sitting down right after would turn one calm reminder into several.

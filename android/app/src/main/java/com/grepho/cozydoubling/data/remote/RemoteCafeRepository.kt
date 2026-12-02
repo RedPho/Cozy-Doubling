@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 data class CafeHourDto(
@@ -34,8 +33,7 @@ data class CafeStatusDto(
     @SerialName("people_in_room") val peopleInRoom: Int = 0,
     @SerialName("seat_hour") val seatHour: CafeHourDto,
     @SerialName("seats_saved") val seatsSaved: Int = 0,
-    @SerialName("my_seat") val mySeat: Boolean = false,
-    @SerialName("push_enabled") val pushEnabled: Boolean = true
+    @SerialName("my_seat") val mySeat: Boolean = false
 ) {
     fun toDomain(deviceNowMs: Long) = CafeStatus(
         isOpen = isOpen,
@@ -46,15 +44,9 @@ data class CafeStatusDto(
         seatHour = seatHour.toDomain(),
         seatsSaved = seatsSaved,
         mySeat = mySeat,
-        pushEnabled = pushEnabled,
         clockOffsetMs = serverTimeMs - deviceNowMs
     )
 }
-
-@Serializable
-data class CafePreferencesDto(
-    @SerialName("push_enabled") val pushEnabled: Boolean
-)
 
 class RemoteCafeRepository(
     private val apiClient: ApiClient,
@@ -93,9 +85,4 @@ class RemoteCafeRepository(
 
     override suspend fun cancelSeat(): Result<CafeStatus> =
         apiClient.delete("/api/cafe/seat", ::decode).publish()
-
-    override suspend fun setPushEnabled(enabled: Boolean): Result<CafeStatus> {
-        val body = apiClient.json.encodeToString(CafePreferencesDto(pushEnabled = enabled))
-        return apiClient.put("/api/cafe/preferences", body, ::decode).publish()
-    }
 }

@@ -279,13 +279,15 @@ As a user, I want to permanently delete my account and data from Settings so tha
 
 ### Business Rules & Constraints
 - Account deletion is a destructive, irreversible action requiring user confirmation.
-- **Ordered Data Teardown:**
+- **Ordered Data Teardown** (`DELETE /api/auth/account`):
   1. All records in user inventory are deleted.
   2. All friendships and friend requests involving the user (as sender or receiver) are deleted.
   3. All focus sessions associated with the user are deleted.
-  4. The user profile is deleted.
-  5. The underlying authentication record is deleted.
-- Blocks and reports referencing the user must be cleanly unlinked without leaving broken references.
+  4. All blocks by or against the user are deleted.
+  5. Reports against the user are deleted; reports the user filed are kept with the reporter unlinked.
+  6. All café hour seats of the user are deleted (`[CAFE-02]`).
+  7. The user profile is deleted (including its notification preferences, `[NOTIF-01]`).
+  8. The underlying authentication record is deleted.
 - After server-side deletion, the app executes the local sign-out and cleanup sequence ([AUTH-06]).
 
 ### Acceptance Criteria
@@ -464,14 +466,16 @@ As a focusing user, I want my friends to be notified when I enter a focus room s
   - Title: `"Friend Focusing!"`
   - Body: `"[Display Name] just entered the focus room."` (Falls back to `"A friend just entered the focus room."` if name is unavailable).
 - Users who have blocked the entering player or are blocked by the entering player must not receive the notification.
-- **Future Roadmap & Mute Configuration:**
-  - A user-facing setting in Settings will be added to allow users to toggle/mute friend room entry notifications.
-  - Planned future behavior will transition away from automated broadcast-on-entry to manual, targeted nudging or inviting specific friends directly from the Friends menu.
+- Friends who turned off **Settings > Notifications > Friend activity** are skipped (`[SOC-07]`).
+- Around café hour (from the heads-up until 15 minutes after café hour starts), friends with café hour reminders on are skipped: they already got the café heads-up, and one calm buzz beats several (`[CAFE-03]`).
+- Sent on the Android `"Friend Activity"` notification channel. Targeted invites to one friend are planned in `[SOC-08]`.
 
 ### Acceptance Criteria
 - [ ] Given user A starts a session and has accepted friend user B with a valid push token, when user A enters the room, then user B receives the `"Friend Focusing!"` notification.
 - [ ] Given user A and user C have a pending (unaccepted) friendship request, when user A enters the room, then user C receives no notification.
 - [ ] Given user A and user D are mutual friends but user D has blocked user A, then user D receives no notification.
+- [x] Given friend B turned Friend activity off, when user A starts a session, then B receives no notification; turned back on, B receives it again (`backend/tests/test_notification_preferences.py`).
+- [x] Given café hour starts in 5 minutes, then only friends with café hour reminders off are notified; 6 hours away, all friends are (`backend/tests/test_cafe_hours.py`).
 
 ### Open Questions
 - None.
@@ -864,21 +868,43 @@ As a user who sent a friend request by mistake or to someone who hasn't responde
 
 ---
 
-## [SOC-07] Friend Notification Mute Toggle & Targeted Room Invites
+## [SOC-07] Friend Activity Notification Switch
+**Priority:** Medium  
+**Status:** `Implemented`
+
+### Description
+As a user with many friends, I want to turn off the "a friend sat down in the room" pushes in Settings, so the app stays calm when I need it to.
+
+### Business Rules & Constraints
+- Stored on the server as `profiles.friend_push_enabled` (default `true`), so it follows the account to every phone. Added to existing databases on boot by `ensure_schema_migrations`.
+- Read and changed through `GET`/`PATCH /api/profile/notification-preferences` as `friend_activity` (`[NOTIF-01]`).
+- `/api/sessions/start` skips friends with the switch off, on top of the block and café quiet-window rules in `[ROOM-05]`.
+- Shown in **Settings > Notifications > Friend activity** ("When a friend sits down in the room").
+
+### Acceptance Criteria
+- [x] Given user B turns Friend activity off, when user A starts a focus session, then user B receives no push notification (`backend/tests/test_notification_preferences.py`).
+- [x] Given user B turns it back on, then the next session start notifies B again.
+- [x] Given user B turns café hour reminders off, then friend pushes to B are unchanged.
+- [x] Given an existing database without the column, then boot adds it with every account switched on.
+
+### Open Questions
+- None.
+
+---
+
+## [SOC-08] Targeted "Invite to Focus" Nudges
 **Priority:** Medium  
 **Status:** `Planned`
 
 ### Description
-As a user with many friends, I want to mute automatic friend room-entry notifications in Settings and optionally nudge/invite a specific friend to join my active Focus Room.
+As a user about to focus, I want to invite one specific friend to join me, instead of every friend getting a broadcast.
 
 ### Business Rules & Constraints
-- Profile adds a `mute_friend_notifications: Boolean` preference (default `false`), editable from Settings.
-- Backend skips push dispatch in `/api/sessions/start` for friends with `mute_friend_notifications == true`.
 - Optional `"Invite to Focus"` action on `FriendCard` sends a rate-limited targeted push notification to that friend.
+- Respects blocks and the friend's Friend activity switch (`[SOC-07]`).
 
 ### Acceptance Criteria
-- [ ] Given user B enables `"Mute Friend Notifications"` in Settings, when user A starts a focus session, then user B receives no push notification.
-- [ ] Given user A taps `"Invite to Focus"` on friend B, then friend B receives a targeted invite notification (unless muted or blocked).
+- [ ] Given user A taps `"Invite to Focus"` on friend B, then friend B receives a targeted invite notification (unless B turned Friend activity off or either blocked the other).
 
 ---
 ---
@@ -1326,3 +1352,168 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 
 ### Acceptance Criteria
 - [ ] Zero untranslated non-brand string keys missing from any supported locale `strings.xml`.
+
+---
+---
+
+# Epic: Café Hours
+
+**Goal:** Turn a quiet room into a shared moment. Once a day everyone is invited to sit down at the same time, so nobody body-doubles alone, and the design works without the developer being there.  
+**Scope:**
+- Server-configured daily café hour(s) and countdown
+- "Save me a seat" and a live, counts-only "people in the café" line
+- Heads-up and seat pushes that are never sent twice
+- Home café card, room line and a calm notifications nudge
+
+**Wording rule:** the focus room never closes. Café hour is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
+
+---
+
+## [CAFE-01] Daily Café Hour Schedule & Countdown
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone who body-doubles, I want one shared time each day when everyone sits down together, so the room isn't empty when I come.
+
+### Business Rules & Constraints
+- Server config: `CAFE_HOURS_UTC` (default `18:00`; a comma-separated list adds more hours without an app release), `CAFE_HOUR_MINUTES` (default `60`), `CAFE_HEADS_UP_MINUTES` (default `15`). An invalid value refuses to boot.
+- `GET /api/cafe/status` returns `server_time_ms`, `is_open`, `current`, `next` (ISO and epoch ms), `heads_up_minutes`, `people_in_room`, `seat_hour`, `seats_saved`, `my_seat`. Counts only; it never says who.
+- The app shows times in the phone's timezone and 12/24-hour setting, corrects a wrong phone clock with the server time offset, refreshes every 60 s, and refreshes at once when the status no longer matches the present.
+- Home café card:
+  - Later: `"Next café hour today at 21:00"` / `"…tomorrow at 21:00"`, `"in 2h 15m"`.
+  - Within an hour: `"Café hour starts in 25 min"`, `"Everyone sits down together at 21:00"`.
+  - During: `"Café hour is on"`, `"Until 22:00, come sit with everyone"`.
+- Focus room line under the title: `"Next café hour at 21:00 · in 2h 15m"` or `"Café hour now · until 22:00"`.
+- All copy in the 6 app languages (`en`, `tr`, `de`, `es`, `fr`, `it`).
+
+### Acceptance Criteria
+- [x] Next/current hour maths is right on ordinary days, around midnight and with several hours a day (`backend/tests/test_cafe_hours.py`).
+- [x] An invalid `CAFE_*` value refuses to boot.
+- [x] Given the phone clock is 5 minutes behind the server, then the countdown is still right (`CafeHoursTest`).
+- [x] Local time is right in Istanbul, Berlin, New York, Los Angeles and Kolkata, across both daylight-saving switches; "today"/"tomorrow" follows the local day.
+- [x] Countdowns round minutes up and never show 0.
+- [ ] Given café hour is about 3 hours away, then Home shows `"Next café hour …"` (`[E2E-12]`, automated; first emulator run pending).
+
+### Open Questions
+- Is one café hour a day the right number? A second hour is a config change.
+
+---
+
+## [CAFE-02] Save Me a Seat & Live "People in the Café" Count
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone planning to come to café hour, I want to save a seat and see that others are coming, so showing up feels like meeting people rather than hoping someone is there.
+
+### Business Rules & Constraints
+- `POST`/`DELETE /api/cafe/seat` save or cancel a seat for the café hour that is on, else the next one. Both are idempotent and return the café status.
+- "Save me a seat" shows before café hour starts and hides while it is on.
+- After a café hour ends, seats refer to the next one. Seats are deleted a day after their hour and on account deletion (`[AUTH-07]`, step 6).
+- Home shows `"N people in the café now"` (distinct people in the room) all day, or `"The café is quiet right now"`.
+- Seat counts are shown, never who saved them.
+
+### Acceptance Criteria
+- [x] Saving twice keeps one seat; cancelling twice is harmless; the response never identifies others (`backend/tests/test_cafe_hours.py`).
+- [x] Given today's café hour has ended, then seats refer to tomorrow's.
+- [x] Given the account is deleted, then its seats are gone.
+- [ ] Given a signed-in user taps "Save me a seat", then it shows `"Seat saved"` and `"1 seat saved"`; tapping again cancels (`[E2E-12]`, automated; first emulator run pending).
+
+### Open Questions
+- None.
+
+---
+
+## [CAFE-03] Heads-Up & Seat Pushes, Sent Once and Never Twice
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone who wants to join café hour, I want one calm reminder before it starts, and a "your seat is ready" ping if I saved a seat, without ever being buzzed twice.
+
+### Business Rules & Constraints
+- Heads-up `CAFE_HEADS_UP_MINUTES` before café hour starts, to everyone with café hour reminders on and a push token, except people already in the room.
+- When café hour starts, only to people who saved a seat (with reminders on), except people already in the room.
+- A scheduler runs every 30 s and claims `(hour, kind)` in `cafe_pushes` (composite primary key) **before** sending: only the claim that succeeds sends, across restarts, redeploys and several workers. If the server dies mid-send, that push is skipped rather than doubled.
+- Server down at the time? A late heads-up still goes out until café hour starts; a late start ping until 10 minutes after; anything later is skipped.
+- FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel `"Café hours"`.
+- Pushes carry counts so the phone words them in its own language. English fallback: `"Café hour starts in 15 minutes"` / `"N people saved a seat. Come sit down together."`, and `"Café hour has started"` / `"Your seat is ready. N people are already here."`.
+- Friend pushes are muted from the heads-up until 15 minutes after start for people with café hour reminders on (`[ROOM-05]`).
+- Switched by **Settings > Notifications > Café hour reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
+
+### Acceptance Criteria
+- [x] Repeated ticks, a restart and 8 concurrent workers on one database send each push once (`backend/tests/test_cafe_hours.py`; breaking the claim on purpose makes these fail).
+- [x] The heads-up reaches reminder-on users not in the room; the start ping reaches only seat holders.
+- [x] Late pushes inside the grace windows go out; later ones are skipped.
+- [x] Fallback wording matches the event framing.
+- [x] The app parses café push data and leaves friend pushes alone (`CafeHoursTest`).
+
+### Open Questions
+- None.
+
+---
+
+## [CAFE-04] Home Café Banner & Calm Notifications Nudge
+**Priority:** Medium  
+**Status:** `Implemented`
+
+### Description
+As someone who keeps notifications off, I still want to notice café hour, and to be asked about notifications at the right moment without being nagged.
+
+### Business Rules & Constraints
+- The Home café card turns into a warm highlighted banner from 60 minutes before café hour until it ends.
+- Inside the card, a small banner offers to turn notifications on, only while the phone blocks the app's notifications: hidden for a week after "Not now", gone for good after 3 "Not now"s, and shown again right after saving a seat (the moment it matters). The snooze is stored on the phone only.
+- "Turn on" asks for the Android 13+ permission, and opens the app's notification settings only when Android skipped its prompt (answered in under 600 ms). Older Android opens the settings directly.
+- Settings has its own, always-on banner (`[NOTIF-01]`).
+
+### Acceptance Criteria
+- [x] Highlight starts an hour before and the seat button hides while café hour is on (`CafeHoursTest`).
+- [x] The nudge shows only while notifications are off, snoozes for a week, stops after 3 dismissals, and returns after saving a seat.
+- [ ] On a real phone with notifications off, the nudge appears and "Turn on" leads to the prompt or settings (manual check pending).
+
+### Open Questions
+- None.
+
+---
+---
+
+# Epic: Notifications
+
+**Goal:** Let people choose what the app may send them, in one obvious place, and make it plain when the phone itself blocks notifications.  
+**Scope:**
+- Server-side notification preferences
+- Settings Notifications section
+- Always-on "notifications off" banner in Settings
+
+---
+
+## [NOTIF-01] Settings Notifications Section & Always-On "Notifications Off" Banner
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As a user, I want one place in Settings to see whether notifications reach me and to choose which ones I get.
+
+### Business Rules & Constraints
+- **Settings > Notifications** sits above Focus & Safety and contains, in order:
+  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before café hour starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
+  2. **Café hour reminders** switch (`[CAFE-03]`).
+  3. **Friend activity** switch (`[SOC-07]`).
+  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Café hours"` and `"Friend Activity"` channels).
+- The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
+- Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
+- A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.
+- The Home nudge keeps its own calmer rules (`[CAFE-04]`).
+
+### Acceptance Criteria
+- [x] Defaults are on; `PATCH` changes only the switch sent; an empty or wrong body is rejected; sign-in is required (`backend/tests/test_notification_preferences.py`).
+- [x] An existing database gets both columns on boot, keeping a café choice made before (`backend/tests/test_notification_preferences.py`).
+- [x] The Settings banner shows whenever notifications are off, even after Home gave up (`NotificationSettingsTest`).
+- [x] A pending tap wins over the last server answer and is cleared only by its own save.
+- [x] The app sends only the changed switch, keeps the last answer on failure, and forgets it on sign-out.
+- [ ] Given notifications are allowed, then no banner shows and both switches round-trip to the server (`[E2E-12]`, automated; first emulator run pending).
+- [ ] On a real phone with notifications off, the banner shows each time Settings opens and disappears after Turn on (manual check pending).
+
+### Open Questions
+- None.

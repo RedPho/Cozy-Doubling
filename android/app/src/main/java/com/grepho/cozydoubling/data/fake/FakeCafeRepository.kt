@@ -3,8 +3,6 @@ package com.grepho.cozydoubling.data.fake
 import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeState
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +18,6 @@ class FakeCafeRepository(
     /** Seats saved by other (pretend) people, for previews and tests. */
     var otherSeats: Int = 0
     private val seatStarts = mutableSetOf<Long>()
-    private var pushEnabled = true
 
     private val _status = MutableStateFlow<CafeStatus?>(null)
     override val status: StateFlow<CafeStatus?> = _status.asStateFlow()
@@ -49,8 +46,7 @@ class FakeCafeRepository(
             peopleInRoom = peopleInRoom,
             seatHour = seatHour,
             seatsSaved = otherSeats + if (mine) 1 else 0,
-            mySeat = mine,
-            pushEnabled = pushEnabled
+            mySeat = mine
         )
     }
 
@@ -66,19 +62,5 @@ class FakeCafeRepository(
     override suspend fun cancelSeat(): Result<CafeStatus> {
         seatStarts.remove(build().seatHour.startsAtMs)
         return publish()
-    }
-
-    override suspend fun setPushEnabled(enabled: Boolean): Result<CafeStatus> {
-        pushEnabled = enabled
-        return publish()
-    }
-}
-
-class InMemoryNotificationNudgeStore(
-    private var state: NotificationNudgeState = NotificationNudgeState()
-) : NotificationNudgeStore {
-    override fun load(): NotificationNudgeState = state
-    override fun save(state: NotificationNudgeState) {
-        this.state = state
     }
 }

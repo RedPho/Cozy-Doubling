@@ -2,8 +2,8 @@ package com.grepho.cozydoubling.data.local
 
 import android.content.Context
 import androidx.core.content.edit
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeState
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeState
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 
 /** Keeps the "turn on notifications" banner's snooze on this phone only. */
 class SharedPrefsNotificationNudgeStore(context: Context) : NotificationNudgeStore {

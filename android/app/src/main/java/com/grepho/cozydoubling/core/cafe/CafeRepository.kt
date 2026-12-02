@@ -21,7 +21,6 @@ data class CafeStatus(
     val seatHour: CafeHourWindow,
     val seatsSaved: Int,
     val mySeat: Boolean,
-    val pushEnabled: Boolean,
     /** serverTime - deviceTime when this status arrived. Add it to the device clock. */
     val clockOffsetMs: Long = 0
 )
@@ -33,16 +32,4 @@ interface CafeRepository {
     suspend fun refresh(): Result<CafeStatus>
     suspend fun saveSeat(): Result<CafeStatus>
     suspend fun cancelSeat(): Result<CafeStatus>
-    suspend fun setPushEnabled(enabled: Boolean): Result<CafeStatus>
-}
-
-/** Remembers when the "turn on notifications" banner was waved away (local to this phone). */
-data class NotificationNudgeState(
-    val dismissCount: Int = 0,
-    val lastDismissedAtMs: Long = 0
-)
-
-interface NotificationNudgeStore {
-    fun load(): NotificationNudgeState
-    fun save(state: NotificationNudgeState)
 }

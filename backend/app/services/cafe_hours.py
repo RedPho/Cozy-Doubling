@@ -23,7 +23,7 @@ logger = logging.getLogger("cafe_hours")
 HEADS_UP = "heads_up"
 OPENING = "opening"
 
-# A late "the café is open" push (server was down at opening) still goes out this long after opening.
+# A late "café hour has started" push (server was down at opening) still goes out this long after opening.
 OPENING_PUSH_GRACE = dt.timedelta(minutes=10)
 # Friend-entered pushes are muted from the heads-up until this long after opening, for people who
 # get café pushes: otherwise every friend sitting down right after opening buzzes them again.
@@ -156,18 +156,18 @@ class CafeSchedule:
 # ── Messages ─────────────────────────────────────────────────────────────────
 
 def build_heads_up_message(heads_up_minutes: int, seats_saved: int) -> tuple[str, str]:
-    title = f"The café opens in {heads_up_minutes} minutes"
+    title = f"Café hour starts in {heads_up_minutes} minutes"
     if seats_saved == 1:
-        body = "1 person saved a seat. Come sit with them."
+        body = "1 person saved a seat. Come sit down together."
     elif seats_saved > 1:
-        body = f"{seats_saved} people saved a seat. Come sit with them."
+        body = f"{seats_saved} people saved a seat. Come sit down together."
     else:
-        body = "Bring your task and pick a seat."
+        body = "Bring your task, everyone sits down at once."
     return title, body
 
 
 def build_opening_message(people_here: int) -> tuple[str, str]:
-    title = "The café is open"
+    title = "Café hour has started"
     if people_here == 1:
         body = "Your seat is ready. 1 person is already here."
     elif people_here > 1:
@@ -293,7 +293,7 @@ def run_cafe_tick(
             title, body = build_heads_up_message(schedule.heads_up_minutes, seats)
             # Raw counts let the app word the push in the phone's language; title/body are the fallback.
             counts = {"minutes": str(schedule.heads_up_minutes), "seats": str(seats)}
-            # Undelivered after opening, "opens in 15 minutes" would be wrong: let FCM drop it.
+            # Undelivered after opening, "starts in 15 minutes" would be wrong: let FCM drop it.
             expires_at = hour.starts_at
         else:
             tokens = opening_tokens(db, hour, in_room_user_ids)

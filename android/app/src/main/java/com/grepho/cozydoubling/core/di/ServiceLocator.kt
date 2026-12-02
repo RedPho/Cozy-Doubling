@@ -5,7 +5,7 @@ import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
 import com.grepho.cozydoubling.core.cafe.CafeRepository
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository

@@ -14,8 +14,11 @@ class Profile(Base):
     total_minutes_focused = Column(Integer, default=0, nullable=False)
     is_supporter = Column(Boolean, default=False, nullable=False)
     fcm_token = Column(String, nullable=True)
-    # Café hour pushes (heads-up before opening, "your seat is ready" at opening). On by default.
+    # Notification preferences (Settings > Notifications). Both on by default.
+    # Café hour pushes: the heads-up before café hour starts and "your seat is ready" when it does.
     cafe_push_enabled = Column(Boolean, default=True, server_default=true(), nullable=False)
+    # "A friend sat down in the room" pushes.
+    friend_push_enabled = Column(Boolean, default=True, server_default=true(), nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="profile")

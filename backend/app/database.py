@@ -39,10 +39,11 @@ def ensure_schema_migrations(target_engine=engine) -> None:
 
     if inspector.has_table("profiles"):
         profile_cols = {col["name"] for col in inspector.get_columns("profiles")}
-        if "cafe_push_enabled" not in profile_cols:
-            # DEFAULT TRUE (not 1): PostgreSQL rejects an integer default on a BOOLEAN column.
-            with target_engine.begin() as conn:
-                conn.execute(text("ALTER TABLE profiles ADD COLUMN cafe_push_enabled BOOLEAN NOT NULL DEFAULT TRUE"))
+        # DEFAULT TRUE (not 1): PostgreSQL rejects an integer default on a BOOLEAN column.
+        for col_name in ("cafe_push_enabled", "friend_push_enabled"):
+            if col_name not in profile_cols:
+                with target_engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} BOOLEAN NOT NULL DEFAULT TRUE"))
 
     if not inspector.has_table("focus_sessions"):
         return

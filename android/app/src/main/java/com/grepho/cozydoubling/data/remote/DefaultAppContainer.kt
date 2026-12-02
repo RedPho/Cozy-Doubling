@@ -5,7 +5,7 @@ import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
 import com.grepho.cozydoubling.core.cafe.CafeRepository
-import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.di.AppContainer
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.network.ConnectionStateManager
@@ -49,7 +49,7 @@ class DefaultAppContainer(
     override val economyRepository: EconomyRepository by lazy { RemoteEconomyRepository(apiClient, profileRepository) }
     override val friendsRepository: FriendsRepository by lazy { RemoteFriendsRepository(apiClient, profileRepository, authRepository) }
     override val safetyRepository: SafetyRepository by lazy { RemoteSafetyRepository(apiClient, authRepository) }
-    override val notificationRepository: NotificationRepository by lazy { RemoteNotificationRepository(apiClient) }
+    override val notificationRepository: NotificationRepository by lazy { RemoteNotificationRepository(apiClient, authRepository) }
     override val cafeRepository: CafeRepository by lazy { RemoteCafeRepository(apiClient, authRepository) }
     override val notificationNudgeStore: NotificationNudgeStore by lazy {
         appContext?.let { SharedPrefsNotificationNudgeStore(it) } ?: InMemoryNotificationNudgeStore()

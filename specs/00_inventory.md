@@ -35,7 +35,8 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | **Billing / Subscriptions** | `ShopPage.kt`, `SettingsPage.kt` | `ShopViewModel`, `SettingsViewModel` | `core/billing/BillingRepository` | `RemoteBillingRepository` |
 | **Journey** | `JourneyPage.kt` (Oasis tab) | `JourneyViewModel` | `ProfileRepository` | `RemoteProfileRepository` |
 | **Safety** | `FocusRoomPage.kt`, `FriendsPage.kt` | `FocusRoomViewModel`, `FriendsViewModel` | `core/safety/SafetyRepository` | `RemoteSafetyRepository` |
-| **Notifications** | `CozyFirebaseMessagingService.kt` | `MainActivity`, `SettingsViewModel` | `core/notifications/NotificationRepository` | `RemoteNotificationRepository` |
+| **Notifications** | `CozyFirebaseMessagingService.kt`, `SettingsPage.kt` (Notifications group), `core/components/NotificationPermission.kt` | `MainActivity`, `SettingsViewModel`, `NotificationNudgePolicy`, `NotificationSettingsPresenter` | `core/notifications/NotificationRepository` (push token + preferences), `NotificationNudgeStore` | `RemoteNotificationRepository`, `SharedPrefsNotificationNudgeStore` |
+| **Café Hours** | `HomePage.kt` (`CafeHomeCard`), `FocusRoomPage.kt` (`CafeRoomLine`), `CafeUi.kt` | `CafeViewModel`, `CafePresenter`, `CafeClock` | `core/cafe/CafeRepository` | `RemoteCafeRepository` |
 | **Connectivity** | `ConnectionErrorDialog.kt` | `ConnectionStateManager`, `ConnectivityObserver` | *(Local Android `ConnectivityManager`)* | — |
 
 ---
@@ -46,14 +47,15 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Router (`backend/app/routers/`) | Endpoints | Responsibility |
 |---|---|---|
-| `auth.py` (`/api/auth`) | `POST /register`, `POST /login`, `POST /google`, `GET /me`, `POST /logout`, `DELETE /account` | JWT issuance, Bcrypt hashing, profile & 8-char tag provisioning, 7-step ordered cascade account deletion |
-| `profile.py` (`/api/profile`) | `GET ""`, `PATCH ""`, `POST /fcm-token` | Profile read, whitelisted display-name update (non-blank validated), push token registration |
-| `sessions.py` (`/api/sessions`) | `POST /start`, `POST /{session_id}/finish`, `GET /{session_id}` | Server-timestamped session creation, friend push notification dispatch, single-processing reward calculation (`max(1, duration_min * 1 + tasks * 3)`) |
+| `auth.py` (`/api/auth`) | `POST /register`, `POST /login`, `POST /google`, `GET /me`, `POST /logout`, `DELETE /account` | JWT issuance, Bcrypt hashing, profile & 8-char tag provisioning, 8-step ordered cascade account deletion (`[AUTH-07]`) |
+| `profile.py` (`/api/profile`) | `GET ""`, `PATCH ""`, `POST /fcm-token`, `DELETE /fcm-token`, `GET /notification-preferences`, `PATCH /notification-preferences` | Profile read, whitelisted display-name update (non-blank validated), push token registration and sign-out clearing, café hour reminders & friend activity switches (`[NOTIF-01]`) |
+| `sessions.py` (`/api/sessions`) | `POST /start`, `POST /{session_id}/finish`, `GET /{session_id}` | Server-timestamped session creation, friend push notification dispatch (respects blocks, the friend activity switch and the café quiet window, `[ROOM-05]`), single-processing reward calculation (`max(1, duration_min * 1 + tasks * 3)`) |
+| `cafe.py` (`/api/cafe`) | `GET /status`, `POST /seat`, `DELETE /seat` | Café hour schedule and live counts (people in the room, seats saved, never who), idempotent seat save/cancel (`[CAFE-01]`, `[CAFE-02]`). The café push scheduler runs in `main.py` every 30 s (`services/cafe_hours.py`, `[CAFE-03]`) |
 | `friends.py` (`/api/friends`) | `POST /request`, `POST /{sender_id}/accept`, `POST /{sender_id}/reject`, `DELETE /{friend_id}`, `GET ""`, `GET /requests` | Tag lookup (case/`#` normalized), canonical `(user_id_1 < user_id_2)` uniqueness, mutual auto-accept, unfriend, block-filtered friend stories & incoming requests |
 | `shop.py` (`/api/shop`) | `GET /items`, `POST /buy` | Seeded catalog with Material 3 palettes (`System Default`, `Peach Blossom`, `Midnight Velvet`, supporter passes), atomic leaf purchase |
 | `inventory.py` (`/api/inventory`) | `GET ""`, `POST /equip`, `POST /unequip` | Owned + supporter-unlocked themes, ownership-validated equipping, revert to `system_default` |
 | `subscriptions.py` (`/api/subscriptions`) | `POST /webhook`, `POST /sync` | Entitlement activation (`INITIAL_PURCHASE`/`RENEWAL`/`RESTORE`/`TRANSFER`) & expiration (`EXPIRATION`/`REVOCATION`) with automatic premium-theme reversion |
-| `safety.py` (`/api/safety`) | `POST /block`, `POST /unblock`, `GET /blocks`, `POST /report` | Idempotent blocking/unblocking, real-time WebSocket notifications to both users, room separation, conduct violation reporting |
+| `safety.py` (`/api/safety`) | `POST /block`, `POST /unblock`, `GET /blocks`, `GET /blocked-profiles`, `POST /report` | Idempotent blocking/unblocking, real-time WebSocket notifications to both users, room separation, conduct violation reporting |
 
 ### 3.2 Real-Time WebSockets (`backend/app/main.py` & `websockets/`)
 
@@ -67,11 +69,13 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | Table | Key Columns & Constraints |
 |---|---|
 | `users` | `id` (PK), `email` (unique, normalized lowercase), `hashed_password` (nullable for Google) |
-| `profiles` | `id` (PK/FK `users.id`), `display_name`, `player_tag` (unique 8-char charset `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`), `equipped_theme_id`, `leaves`, `total_minutes_focused`, `is_supporter`, `fcm_token`, `created_at` |
+| `profiles` | `id` (PK/FK `users.id`), `display_name`, `player_tag` (unique 8-char charset `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`), `equipped_theme_id`, `leaves`, `total_minutes_focused`, `is_supporter`, `fcm_token`, `cafe_push_enabled` (default `true`), `friend_push_enabled` (default `true`), `created_at`. New columns are added to existing databases on boot by `ensure_schema_migrations` |
 | `focus_sessions` | `id` (PK), `user_id`, `start_time`, `end_time`, `duration_minutes`, `tasks_completed`, `earned_leaves`, `last_task_text`, `is_processed` |
 | `friendships` | Composite PK `(user_id_1, user_id_2)` with canonical `user_id_1 < user_id_2`, `requester_id`, `status` (`pending`/`accepted`), `accepted_at` |
 | `item_categories`, `items`, `theme_details`, `user_inventory` | Seeded catalog + 18-token Material 3 palette + per-user owned items |
 | `user_blocks`, `user_reports` | Bidirectional block filtering + conduct violation audit trail |
+| `cafe_seats` | Composite PK `(user_id, hour_start)`, `user_id` FK `users.id` `ON DELETE CASCADE`, `created_at`; deleted a day after the hour (`[CAFE-02]`) |
+| `cafe_pushes` | Composite PK `(hour_start, kind)` claimed **before** sending so each push goes out at most once, `claimed_at`, `recipients` (`[CAFE-03]`) |
 
 ---
 
@@ -79,14 +83,16 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Layer | Command | Coverage |
 |---|---|---|
-| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 25 tests covering auth, profile, sessions, friends, shop, inventory, subscriptions, safety, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | ViewModel logic, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
-| **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 11 suites/scenarios (4 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
+| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 126 tests (December 2026) covering auth, profile, notification preferences, sessions, friends, shop, inventory, subscriptions, safety, café hours (schedule, seats, never-twice pushes), migrations, and live Uvicorn WebSocket concurrency/pool checks |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 80 tests (December 2026): ViewModel and presenter logic, café clock and nudge policy, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 12 suites/scenarios (5 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---
 
 ## 5. Known Gaps Tracked in Backlog
-- **Unfriend UI (`[SOC-05]`):** Backend `DELETE /api/friends/{friend_id}` exists; Android `FriendsPage` / `FriendsRepository` UI wiring needed.
-- **Unblock UI (`[SAFE-04]`):** Backend `POST /api/safety/unblock` exists; Settings "Blocked Users" management screen needed.
-- **Background Focus Continuity (`[ROOM-06]`):** Android foreground service, persistent notification, and optional floating mini-widget needed so backgrounding does not drop sessions or WebSockets.
-- **Persistent Auth Token Storage (`[AUTH-09]`):** `ApiClient.authToken` is currently in-memory only; encrypted local token persistence is needed to survive cold app restarts.
+- **1.x account migration (`[AUTH-12]`):** release blocker; Supabase accounts must move to the new backend.
+- **Password reset (`[AUTH-10]`):** no "Forgot password?" flow yet.
+- **Targeted invites (`[SOC-08]`):** friend pushes are broadcast on session start only.
+- **Localization parity (`[UI-02]`):** Android lint reports 31 `MissingTranslation` errors for older strings in `tr`/`de`/`es`/`fr`/`it`.
+- **First device runs pending:** `[E2E-12]` is automated but has not run on an emulator yet; the notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` need a manual check on a phone.
+- Every other `Planned` story is listed in [epics.md](epics.md).

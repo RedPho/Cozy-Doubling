@@ -177,3 +177,39 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ### Happy Path & Edge Case Scenarios
 1. **Device Offline & Automatic Recovery (`ConnectionErrorDialog`):** While authenticated on Home, disable Wi-Fi and mobile data via ADB shell (`svc wifi disable`, `svc data disable`) → `"No Internet"` blocking dialog with `"Retry Connection"` appears automatically → re-enable data and Wi-Fi → `"No Internet"` dialog disappears automatically and `"Start Focus"` returns to interactive state.
+
+---
+
+## [E2E-11] Extended Single- and Two-Device Edge Cases
+**Priority:** Medium  
+**Type:** Edge Cases (already automated; this ticket records what the test classes refer to as E2E-11)  
+**Linked Specs:** `[AUTH-02]`, `[AUTH-05]`, `[AUTH-07]`, `[SOC-05]`, `[THEME-02]`, `[SHOP-03]`  
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`
+
+### Happy Path & Edge Case Scenarios
+1. **Login & Settings UI Edge Cases:** cancel the email dialog, whitespace-only input keeps submit disabled, unknown email does not create an account, duplicate registration and wrong password show generic errors.
+2. **Offline `ConnectionErrorDialog` & Automatic Network Recovery.**
+3. **Theme Persistence & Expiration Webhook Auto-Revert.**
+4. **Account Deletion Cascade Friend Removal** (real 2 devices).
+
+---
+
+## [E2E-12] Café Hours & Notification Settings E2E
+**Priority:** High  
+**Type:** Feature E2E (Single Device)  
+**Linked Specs:** `[CAFE-01]`, `[CAFE-02]`, `[NOTIF-01]`, `[SOC-07]`  
+**Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
+**Status:** Automated and compiled; first emulator run pending.
+
+### Setup
+`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm "Next café hour" state and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`.
+
+### Happy Path & Edge Case Scenarios
+1. **Home Café Card:** after registering, Home shows the café card with `"Next café hour …"` and the live people line.
+2. **Save Me a Seat & Cancel:** tap → `"Seat saved"` and `"1 seat saved"`; tap again → `"Save me a seat"`.
+3. **No Nagging When Allowed:** with notifications allowed, neither the Home nudge nor the Settings `"Notifications are off"` banner shows.
+4. **Settings > Notifications Round Trip:** Friend activity off, then Café hour reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
+
+### Not Covered Here (manual)
+- The Settings banner and Home nudge with notifications blocked (revoking the permission restarts the app process); covered by `NotificationSettingsTest` / `CafeHoursTest` policy tests and the manual checks in `[CAFE-04]` and `[NOTIF-01]`.
+- Push delivery itself (needs FCM); covered by backend tests with a recording sender.

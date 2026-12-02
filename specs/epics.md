@@ -57,7 +57,8 @@ An executive overview of product domains, goals, current implementation status, 
 - `[SOC-04]` View Friends List with Recent Session Stories *(Implemented)*
 - `[SOC-05]` Remove / Unfriend an Existing Friend *(Implemented)*
 - `[SOC-06]` View & Cancel Outgoing Pending Friend Requests *(Planned — Medium)*
-- `[SOC-07]` Friend Notification Mute Toggle & Targeted Room Invites *(Planned — Medium)*
+- `[SOC-07]` Friend Activity Notification Switch *(Implemented)*
+- `[SOC-08]` Targeted "Invite to Focus" Nudges *(Planned — Medium)*
 
 ---
 
@@ -105,3 +106,20 @@ An executive overview of product domains, goals, current implementation status, 
 **Stories:**
 - `[UI-01]` Typography Font-Scale Cap & Input Length Guardrails *(Implemented)*
 - `[UI-02]` Multi-Language Localization Parity (`tr`, `de`, `es`, `fr`, `it`) *(Planned — Medium)*
+
+---
+
+## Epic 10: Café Hours
+**Goal:** Turn a quiet room into a shared moment: once a day everyone is invited to sit down at the same time, so nobody body-doubles alone. The room never closes; café hour is an event that starts, is on, and has started.  
+**Stories:**
+- `[CAFE-01]` Daily Café Hour Schedule & Countdown *(Implemented)*
+- `[CAFE-02]` Save Me a Seat & Live "People in the Café" Count *(Implemented)*
+- `[CAFE-03]` Heads-Up & Seat Pushes, Sent Once and Never Twice *(Implemented)*
+- `[CAFE-04]` Home Café Banner & Calm Notifications Nudge *(Implemented)*
+
+---
+
+## Epic 11: Notifications
+**Goal:** Let people choose what the app may send them, in one obvious place, and make it plain when the phone itself blocks notifications.  
+**Stories:**
+- `[NOTIF-01]` Settings Notifications Section & Always-On "Notifications Off" Banner *(Implemented)*

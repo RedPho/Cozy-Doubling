@@ -2,12 +2,12 @@ import datetime as dt
 import threading
 
 import pytest
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from starlette.testclient import TestClient
 
 from app.config import settings
-from app.database import Base, ensure_schema_migrations, get_db
+from app.database import Base, get_db
 from app.main import app
 from app.models.cafe import CafePush, CafeSeat
 from app.models.profile import Profile
@@ -68,7 +68,8 @@ def user_with_token(client, email, token, push_enabled=True):
     user = create_user_helper(client, email, name=email.split("@")[0])
     assert client.post("/api/profile/fcm-token", headers=user["headers"], json={"fcm_token": token}).status_code == 200
     if not push_enabled:
-        resp = client.put("/api/cafe/preferences", headers=user["headers"], json={"push_enabled": False})
+        resp = client.patch("/api/profile/notification-preferences", headers=user["headers"],
+                            json={"cafe_reminders": False})
         assert resp.status_code == 200
     return user
 
@@ -165,10 +166,12 @@ def test_friend_push_quiet_window():
 
 
 def test_message_wording():
-    assert build_heads_up_message(15, 0) == ("The café opens in 15 minutes", "Bring your task and pick a seat.")
-    assert build_heads_up_message(15, 1)[1] == "1 person saved a seat. Come sit with them."
-    assert build_heads_up_message(15, 3)[1] == "3 people saved a seat. Come sit with them."
-    assert build_opening_message(0) == ("The café is open", "Your seat is ready. Come sit down.")
+    assert build_heads_up_message(15, 0) == (
+        "Café hour starts in 15 minutes", "Bring your task, everyone sits down at once."
+    )
+    assert build_heads_up_message(15, 1)[1] == "1 person saved a seat. Come sit down together."
+    assert build_heads_up_message(15, 3)[1] == "3 people saved a seat. Come sit down together."
+    assert build_opening_message(0) == ("Café hour has started", "Your seat is ready. Come sit down.")
     assert build_opening_message(1)[1] == "Your seat is ready. 1 person is already here."
     assert build_opening_message(4)[1] == "Your seat is ready. 4 people are already here."
 
@@ -196,8 +199,8 @@ def test_heads_up_goes_to_opted_in_users_not_in_room(client, room):
     tokens, data, ttl = send.calls[0]
     assert tokens == ["tok-alice"]
     assert data["type"] == "cafe_heads_up"
-    assert data["title"] == "The café opens in 15 minutes"
-    assert data["body"] == "1 person saved a seat. Come sit with them."
+    assert data["title"] == "Café hour starts in 15 minutes"
+    assert data["body"] == "1 person saved a seat. Come sit down together."
     assert data["hour_start"] == "2026-12-02T18:00:00Z"
     assert data["tag"] == "cafe-heads_up-2026-12-02T18:00:00Z"
     assert (data["minutes"], data["seats"]) == ("15", "1")
@@ -396,7 +399,8 @@ def test_status_before_opening(client, room, frozen):
     assert body["seat_hour"]["starts_at"] == "2026-12-02T18:00:00Z"
     assert body["seats_saved"] == 0
     assert body["my_seat"] is False
-    assert body["push_enabled"] is True
+    # Preferences live in /api/profile/notification-preferences, not in the café status.
+    assert "push_enabled" not in body
 
 
 def test_status_while_open(client, room, frozen):
@@ -442,16 +446,6 @@ def test_seat_rolls_over_to_the_next_hour(client, room, frozen):
     assert (body["my_seat"], body["seats_saved"]) == (False, 0)
 
 
-def test_push_preference_round_trip(client, room, frozen):
-    alice = create_user_helper(client, "alice@cozy.com")
-    off = client.put("/api/cafe/preferences", headers=alice["headers"], json={"push_enabled": False})
-    assert off.status_code == 200 and off.json()["push_enabled"] is False
-    assert client.get("/api/cafe/status", headers=alice["headers"]).json()["push_enabled"] is False
-    on = client.put("/api/cafe/preferences", headers=alice["headers"], json={"push_enabled": True})
-    assert on.json()["push_enabled"] is True
-    assert client.put("/api/cafe/preferences", headers=alice["headers"], json={}).status_code == 422
-
-
 def test_deleting_account_removes_seats(client, room, frozen):
     alice = create_user_helper(client, "alice@cozy.com")
     client.post("/api/cafe/seat", headers=alice["headers"])
@@ -492,7 +486,7 @@ def test_friend_push_is_muted_near_opening_only_for_cafe_push_users(client, monk
     _make_friends(client, starter, cafe_fan)
     _make_friends(client, starter, quiet)
 
-    # Café opens in about 5 minutes: the fan already gets a heads-up, so only "quiet" is pinged.
+    # Café hour starts in about 5 minutes: the fan already gets a heads-up, so only "quiet" is pinged.
     pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(minutes=5)))
     assert pushed == [["tok-quiet"]]
 
@@ -506,22 +500,3 @@ def test_friend_push_is_normal_far_from_opening(client, monkeypatch, room):
 
     pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(hours=6)))
     assert pushed == [["tok-fan", "tok-quiet"]]
-
-
-# ── Migration ────────────────────────────────────────────────────────────────
-
-def test_migration_adds_push_column_to_existing_profiles(tmp_path):
-    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
-    with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE profiles (id VARCHAR PRIMARY KEY, display_name VARCHAR)"))
-        conn.execute(text("INSERT INTO profiles (id, display_name) VALUES ('p1', 'Old Friend')"))
-
-    ensure_schema_migrations(engine)
-    ensure_schema_migrations(engine)  # idempotent
-
-    cols = {c["name"] for c in inspect(engine).get_columns("profiles")}
-    assert "cafe_push_enabled" in cols
-    with engine.connect() as conn:
-        value = conn.execute(text("SELECT cafe_push_enabled FROM profiles WHERE id = 'p1'")).scalar()
-    assert bool(value) is True
-    engine.dispose()

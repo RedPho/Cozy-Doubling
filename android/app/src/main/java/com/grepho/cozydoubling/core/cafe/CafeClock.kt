@@ -95,24 +95,3 @@ object CafeClock {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 }
-
-/**
- * When to show the small "turn on notifications" banner. Calm on purpose: it shows only while
- * notifications are off, hides for a week after "Not now", and stops for good after 3 of them.
- */
-object NotificationNudgePolicy {
-    const val SNOOZE_MS = 7 * 24 * CafeClock.HOUR_MS
-    const val MAX_DISMISSALS = 3
-
-    fun shouldShow(notificationsEnabled: Boolean, state: NotificationNudgeState, nowMs: Long): Boolean {
-        if (notificationsEnabled || state.dismissCount >= MAX_DISMISSALS) return false
-        return state.lastDismissedAtMs == 0L || nowMs - state.lastDismissedAtMs >= SNOOZE_MS
-    }
-
-    /** Right after "Save me a seat" the reminder matters most, so the weekly snooze is skipped. */
-    fun shouldShowAfterSavingSeat(notificationsEnabled: Boolean, state: NotificationNudgeState): Boolean =
-        !notificationsEnabled && state.dismissCount < MAX_DISMISSALS
-
-    fun dismissed(state: NotificationNudgeState, nowMs: Long): NotificationNudgeState =
-        state.copy(dismissCount = state.dismissCount + 1, lastDismissedAtMs = nowMs)
-}

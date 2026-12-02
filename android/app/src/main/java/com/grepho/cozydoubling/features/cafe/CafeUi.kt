@@ -1,13 +1,6 @@
 package com.grepho.cozydoubling.features.cafe
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import android.text.format.DateFormat
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,13 +22,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafeDay
 import com.grepho.cozydoubling.core.cafe.CafePhase
+import com.grepho.cozydoubling.core.components.NotificationsEnabledEffect
+import com.grepho.cozydoubling.core.components.rememberTurnOnNotifications
 import java.util.TimeZone
 
 @Composable
@@ -54,35 +46,9 @@ fun cafeLocalTimeText(epochMs: Long): String {
     return CafeClock.localTime(epochMs, TimeZone.getDefault(), DateFormat.is24HourFormat(context))
 }
 
-/** Re-checks on every resume, so coming back from system settings updates the banner at once. */
-@Composable
-fun NotificationsEnabledEffect(onChanged: (Boolean) -> Unit) {
-    val context = LocalContext.current
-    LifecycleResumeEffect(Unit) {
-        onChanged(NotificationManagerCompat.from(context).areNotificationsEnabled())
-        onPauseOrDispose { }
-    }
-}
-
-/** A permission result faster than this means no prompt was shown (a person can't answer that fast). */
-private const val PROMPT_SKIPPED_WITHIN_MS = 600L
-
-private fun openAppNotificationSettings(context: Context) {
-    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    } else {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
-    }
-    try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
 /**
- * The home café card. Quiet most of the day; from an hour before opening until closing it turns
- * into a warm banner, so people who keep notifications off still see that the café is gathering.
+ * The home café card. Quiet most of the day; from an hour before café hour starts until it ends it
+ * turns into a warm banner, so people who keep notifications off still see that everyone is gathering.
  */
 @Composable
 fun CafeHomeCard(
@@ -90,25 +56,8 @@ fun CafeHomeCard(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
     NotificationsEnabledEffect(viewModel::onNotificationsEnabledChanged)
-
-    // Android skips its prompt once notifications were refused for good and answers "no" at once.
-    // Only then do we open the app's notification settings; a "no" typed into the prompt is respected.
-    var askedAtMs by remember { mutableLongStateOf(0L) }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        viewModel.onNotificationsEnabledChanged(granted)
-        val promptWasSkipped = System.currentTimeMillis() - askedAtMs < PROMPT_SKIPPED_WITHIN_MS
-        if (!granted && promptWasSkipped) openAppNotificationSettings(context)
-    }
-    val onTurnOn = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            askedAtMs = System.currentTimeMillis()
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            openAppNotificationSettings(context)
-        }
-    }
+    val onTurnOn = rememberTurnOnNotifications(viewModel::onNotificationsEnabledChanged)
 
     CafeHomeCardContent(
         state = state,
@@ -292,7 +241,7 @@ private fun NotificationNudge(onTurnOn: () -> Unit, onNotNow: () -> Unit) {
     }
 }
 
-/** One slim line under the room title: the next café hour, or that it is open now. */
+/** One slim line under the room title: the next café hour, or that café hour is on now. */
 @Composable
 fun CafeRoomLine(viewModel: CafeViewModel) {
     val state by viewModel.uiState.collectAsState()
