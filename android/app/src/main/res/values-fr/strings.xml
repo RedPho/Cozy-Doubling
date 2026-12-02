@@ -245,4 +245,45 @@
     <string name="friend_accepted_push_title">Demande d\'ami acceptée</string>
     <string name="friend_accepted_push_body">%1$s et toi êtes maintenant amis.</string>
     <string name="friend_accepted_push_body_unnamed">Tu as une nouvelle amitié.</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Retirer des amis</string>
+    <string name="friends_remove_confirm_title">Retirer %1$s ?</string>
+    <string name="friends_remove_confirm_message">Cette personne sera retirée de votre quartier. Vous pourrez lui envoyer une nouvelle demande d\'ami à tout moment.</string>
+    <string name="action_remove">Retirer</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">CONCENTRATION &amp; SÉCURITÉ</string>
+    <string name="settings_label_blocked_users">Utilisateurs bloqués</string>
+    <string name="settings_blocked_count">Bloqués : %1$d</string>
+    <string name="settings_blocked_none">Aucun</string>
+    <string name="settings_blocked_empty">Vous n\'avez bloqué personne.</string>
+    <string name="action_unblock">Débloquer</string>
+    <string name="settings_unblock_confirm_title">Débloquer %1$s ?</string>
+    <string name="settings_unblock_confirm_message">Cette personne pourra de nouveau apparaître dans les salles de concentration et vous envoyer des demandes d\'ami.</string>
+    <string name="settings_label_pip_mode">Mini-widget flottant (PiP)</string>
+    <string name="settings_pip_subtitle">Afficher une pastille de concentration compacte quand vous changez d\'app</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Séance de concentration en cours</string>
+    <string name="notification_focus_channel_description">Garde actifs votre connexion en direct à la salle de concentration et le minuteur pendant que vous utilisez d\'autres apps.</string>
+    <string name="notification_focus_content">En concentration : %1$d • %2$d/%3$d terminées</string>
+    <string name="notification_action_complete_task">Terminer la tâche</string>
+    <string name="notification_action_finish">Terminer</string>
+    <string name="room_enter_pip_label">Mini-widget flottant</string>
+    <string name="room_status_connecting">Connexion…</string>
+    <string name="room_status_reconnecting">Reconnexion…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">La séance s\'est terminée automatiquement après plus de 30 minutes hors de la salle de concentration. Votre temps de concentration actif vérifié a été enregistré.</string>
+    <string name="summary_notice_capped_max">Pour que le jardin de feuilles reste équitable, une séance compte au maximum 12 heures de concentration vérifiée.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">La dernière séance s\'est fermée de façon inattendue</string>
+    <string name="summary_subheader_app_closed">Nous avons enregistré la progression que nous avons pu vérifier avant la fermeture de l\'app.</string>
+    <string name="summary_header_abandoned">Séance précédente terminée automatiquement</string>
+    <string name="summary_subheader_abandoned">Après une longue absence, nous avons clôturé votre dernière séance.</string>
+    <string name="summary_notice_app_closed">Votre séance de concentration précédente s\'est terminée car l\'app a été fermée pendant la séance. Votre temps de concentration vérifié et vos tâches terminées ont été enregistrés.</string>
+    <string name="summary_notice_offline_gap">Le temps hors ligne au-delà de 10 minutes n\'a pas été compté dans votre temps de concentration vérifié.</string>
+    <string name="summary_notice_load_error">Impossible de joindre le serveur pour les statistiques complètes pour l\'instant, mais votre dernière séance a bien été fermée.</string>
 </resources>

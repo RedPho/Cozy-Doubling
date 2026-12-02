@@ -245,4 +245,45 @@
     <string name="friend_accepted_push_title">Freundschaftsanfrage angenommen</string>
     <string name="friend_accepted_push_body">%1$s ist jetzt mit dir befreundet.</string>
     <string name="friend_accepted_push_body_unnamed">Du hast eine neue Freundschaft.</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Aus Freunden entfernen</string>
+    <string name="friends_remove_confirm_title">%1$s entfernen?</string>
+    <string name="friends_remove_confirm_message">Diese Person wird aus deiner Nachbarschaft entfernt. Du kannst jederzeit wieder eine Freundschaftsanfrage senden.</string>
+    <string name="action_remove">Entfernen</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">FOKUS &amp; SICHERHEIT</string>
+    <string name="settings_label_blocked_users">Blockierte Nutzer</string>
+    <string name="settings_blocked_count">Blockiert: %1$d</string>
+    <string name="settings_blocked_none">Keine</string>
+    <string name="settings_blocked_empty">Du hast niemanden blockiert.</string>
+    <string name="action_unblock">Freigeben</string>
+    <string name="settings_unblock_confirm_title">Blockierung von %1$s aufheben?</string>
+    <string name="settings_unblock_confirm_message">Diese Person kann dann wieder in Fokusräumen erscheinen und dir Freundschaftsanfragen senden.</string>
+    <string name="settings_label_pip_mode">Schwebendes Mini-Widget (PiP)</string>
+    <string name="settings_pip_subtitle">Beim App-Wechsel eine kompakte Fokus-Anzeige zeigen</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Aktive Fokus-Sitzung</string>
+    <string name="notification_focus_channel_description">Hält deine Live-Verbindung zum Fokusraum und den Timer aktiv, während du andere Apps nutzt.</string>
+    <string name="notification_focus_content">Gerade im Fokus: %1$d • %2$d/%3$d erledigt</string>
+    <string name="notification_action_complete_task">Aufgabe erledigen</string>
+    <string name="notification_action_finish">Beenden</string>
+    <string name="room_enter_pip_label">Schwebendes Mini-Widget</string>
+    <string name="room_status_connecting">Verbinden…</string>
+    <string name="room_status_reconnecting">Erneut verbinden…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">Die Sitzung wurde automatisch beendet, weil du mehr als 30 Minuten nicht im Fokusraum warst. Deine verifizierte aktive Fokuszeit wurde gespeichert.</string>
+    <string name="summary_notice_capped_max">Damit der Blättergarten fair bleibt, zählt eine Sitzung höchstens 12 Stunden verifizierte Fokuszeit.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">Letzte Sitzung unerwartet beendet</string>
+    <string name="summary_subheader_app_closed">Wir haben den Fokus-Fortschritt gespeichert, den wir vor dem Schließen der App bestätigen konnten.</string>
+    <string name="summary_header_abandoned">Vorherige Sitzung automatisch beendet</string>
+    <string name="summary_subheader_abandoned">Du warst eine Weile weg, also haben wir deine letzte Sitzung abgeschlossen.</string>
+    <string name="summary_notice_app_closed">Deine vorherige Fokus-Sitzung wurde beendet, weil die App währenddessen geschlossen wurde. Deine verifizierte Fokuszeit und erledigten Aufgaben wurden gespeichert.</string>
+    <string name="summary_notice_offline_gap">Offline-Zeit über 10 Minuten wurde nicht zu deiner verifizierten Fokuszeit gezählt.</string>
+    <string name="summary_notice_load_error">Wir konnten den Server gerade nicht für die vollständigen Sitzungsstatistiken erreichen, aber deine letzte Sitzung wurde sauber abgeschlossen.</string>
 </resources>
