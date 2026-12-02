@@ -206,4 +206,12 @@
         <item quantity="other">Tu sitio está listo. Ya hay %d personas aquí.</item>
     </plurals>
     <string name="cafe_push_open_body_empty">Tu sitio está listo. Ven a sentarte.</string>
+    <string name="notif_channel_friend_requests_name">Solicitudes de amistad</string>
+    <string name="notif_channel_friend_requests_desc">Cuando alguien te envía o acepta una solicitud de amistad</string>
+    <string name="friend_request_push_title">Nueva solicitud de amistad</string>
+    <string name="friend_request_push_body">%1$s quiere concentrarse contigo.</string>
+    <string name="friend_request_push_body_unnamed">Alguien quiere concentrarse contigo.</string>
+    <string name="friend_accepted_push_title">Solicitud de amistad aceptada</string>
+    <string name="friend_accepted_push_body">%1$s y tú ya son amigos.</string>
+    <string name="friend_accepted_push_body_unnamed">Tienes una nueva amistad.</string>
 </resources>

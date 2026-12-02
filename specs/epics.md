@@ -59,6 +59,7 @@ An executive overview of product domains, goals, current implementation status, 
 - `[SOC-06]` View & Cancel Outgoing Pending Friend Requests *(Planned — Medium)*
 - `[SOC-07]` Friend Activity Notification Switch *(Implemented)*
 - `[SOC-08]` Targeted "Invite to Focus" Nudges *(Planned — Medium)*
+- `[SOC-09]` Friend Request Push Notifications *(Implemented)*
 
 ---
 

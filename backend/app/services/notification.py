@@ -114,12 +114,12 @@ def send_friend_focus_notification(sender_name: Optional[str], friend_fcm_tokens
 FCM_MULTICAST_LIMIT = 500
 
 
-def send_cafe_push(tokens: List[str], data: dict, ttl_seconds: int) -> PushOutcome:
-    """Sends a café hour push as a data message, so the app can show it on its own "Café hours"
-    channel in local wording (older app versions fall back to the title/body fields).
+def send_data_push(tokens: List[str], data: dict, ttl_seconds: int, label: str) -> PushOutcome:
+    """Sends a data message, so the app shows it on its own channel in the phone's language (older
+    app versions fall back to the title/body fields in the data).
 
-    Unlike the friend push this can reach every user, so tokens are sent in batches of 500.
-    Returns how many FCM accepted and which tokens it says no longer exist.
+    Tokens go out in batches of 500. Returns how many FCM accepted and which tokens it says no
+    longer exist. `label` only names the push in the log; tokens are never logged.
     """
     outcome = PushOutcome()
     if not tokens:
@@ -146,16 +146,21 @@ def send_cafe_push(tokens: List[str], data: dict, ttl_seconds: int) -> PushOutco
         try:
             result = messaging.send_each_for_multicast(message, app=app)
         except Exception as exc:  # pragma: no cover - network/credential failures
-            logger.warning(f"FCM café dispatch failed: {exc}")
+            logger.warning(f"FCM {label} dispatch failed: {exc}")
             continue
         if result.failure_count:
             dead, reasons = classify_failures(batch, result.responses)
             outcome.unregistered.extend(dead)
             logger.info(
-                f"FCM café push: {result.success_count} sent, {result.failure_count} failed ({_reasons_text(reasons)})"
+                f"FCM {label} push: {result.success_count} sent, {result.failure_count} failed ({_reasons_text(reasons)})"
             )
         outcome.accepted += result.success_count
     return outcome
+
+
+def send_cafe_push(tokens: List[str], data: dict, ttl_seconds: int) -> PushOutcome:
+    """A café hour push ([CAFE-03]). Unlike the friend push this can reach every user."""
+    return send_data_push(tokens, data, ttl_seconds, label="café")
 
 
 def forget_unregistered_tokens(db, tokens: Iterable[str]) -> int:

@@ -907,6 +907,38 @@ As a user about to focus, I want to invite one specific friend to join me, inste
 - [ ] Given user A taps `"Invite to Focus"` on friend B, then friend B receives a targeted invite notification (unless B turned Friend activity off or either blocked the other).
 
 ---
+
+## [SOC-09] Friend Request Push Notifications
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone who just got a friend request, I want my phone to tell me, so I don't find it days later. As someone who sent one, I want to know when it was accepted.
+
+### Business Rules & Constraints
+- **New request** (`POST /api/friends/request` creates a pending request): the person it is for gets `"New friend request"` / `"[Name] wants to focus with you."`.
+- **Accepted** (`POST /api/friends/{sender_id}/accept`, or asking back so it is accepted at once, `[SOC-02]`): the person who sent the first request gets `"Friend request accepted"` / `"[Name] is now your friend."`. The person who accepted gets nothing.
+- **Never pushed:** a decline (`[SOC-03]`: the sender is not told), a repeated request (`"Request already sent!"`), and anything between blocked people (they can neither send nor accept, `[SAFE-02]`).
+- No push token, no push; the request itself always works.
+- Not affected by the Friend activity switch (`[SOC-07]`), which is only about friends sitting down in the room. Turned off per phone through Android's own **"Friend requests"** channel, reached from **Settings > Notifications > Phone notification settings** (`[NOTIF-01]`).
+- FCM data message, sent after the response as a background task. Carries `type` (`friend_request` / `friend_accepted`), the sender's display name, and an English `title`/`body` fallback for older app versions. The phone words it in its own language. TTL 3 days.
+- Tag `friend:<sender id>`: a request and its acceptance from the same person replace each other on the phone instead of stacking.
+- A token FCM says is gone is forgotten, as for café pushes (`[CAFE-03]`).
+- Tapping the notification opens the app; the Oasis tab badge leads to the request.
+
+### Acceptance Criteria
+- [x] Given A sends B a request and B has a push token, then B gets a "friend_request" push naming A (`backend/tests/test_friend_request_pushes.py`).
+- [x] Given B accepts, or asks A back, then A gets a "friend_accepted" push naming B, and B gets none.
+- [x] Given B declines, or A repeats the request, or B blocked A, then nobody is pushed.
+- [x] Given B turned Friend activity off, then B still gets friend request pushes.
+- [x] Given FCM says B's token is gone, then it is forgotten and no other account's token changes.
+- [x] The app reads both kinds, tolerates a missing name or tag, and leaves café and room-entry pushes alone (`FriendRequestPushTest`).
+- [ ] On a phone: the notification shows on the "Friend requests" channel in the phone's language (manual check).
+
+### Open Questions
+- Tapping could open the Friends tab directly instead of Home. Not done yet.
+
+---
 ---
 
 # Epic: Shop & Supporter Subscriptions
@@ -1505,7 +1537,7 @@ As a user, I want one place in Settings to see whether notifications reach me an
   1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before café hour starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
   2. **Café hour reminders** switch (`[CAFE-03]`).
   3. **Friend activity** switch (`[SOC-07]`).
-  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Café hours"` and `"Friend Activity"` channels).
+  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Café hours"`, `"Friend Activity"` and `"Friend requests"` channels).
 - The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
 - Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
 - A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.

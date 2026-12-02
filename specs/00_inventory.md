@@ -51,7 +51,7 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | `profile.py` (`/api/profile`) | `GET ""`, `PATCH ""`, `POST /fcm-token`, `DELETE /fcm-token`, `GET /notification-preferences`, `PATCH /notification-preferences` | Profile read, whitelisted display-name update (non-blank validated), push token registration and sign-out clearing, café hour reminders & friend activity switches (`[NOTIF-01]`) |
 | `sessions.py` (`/api/sessions`) | `POST /start`, `POST /{session_id}/finish`, `GET /{session_id}` | Server-timestamped session creation, friend push notification dispatch (respects blocks and the friend activity switch, never muted by café hour, `[ROOM-05]`), single-processing reward calculation (`max(1, duration_min * 1 + tasks * 3)`) |
 | `cafe.py` (`/api/cafe`) | `GET /status`, `POST /seat`, `DELETE /seat` | Café hour schedule and live counts (people in the room, seats saved, never who), idempotent seat save/cancel (`[CAFE-01]`, `[CAFE-02]`). The café push scheduler runs in `main.py` every 30 s (`services/cafe_hours.py`, `[CAFE-03]`) |
-| `friends.py` (`/api/friends`) | `POST /request`, `POST /{sender_id}/accept`, `POST /{sender_id}/reject`, `DELETE /{friend_id}`, `GET ""`, `GET /requests` | Tag lookup (case/`#` normalized), canonical `(user_id_1 < user_id_2)` uniqueness, mutual auto-accept, unfriend, block-filtered friend stories & incoming requests |
+| `friends.py` (`/api/friends`) | `POST /request`, `POST /{sender_id}/accept`, `POST /{sender_id}/reject`, `DELETE /{friend_id}`, `GET ""`, `GET /requests` | Tag lookup (case/`#` normalized), canonical `(user_id_1 < user_id_2)` uniqueness, mutual auto-accept, unfriend, block-filtered friend stories & incoming requests, phone pushes for a new request and an acceptance (`[SOC-09]`) |
 | `shop.py` (`/api/shop`) | `GET /items`, `POST /buy` | Seeded catalog with Material 3 palettes (`System Default`, `Peach Blossom`, `Midnight Velvet`, supporter passes), atomic leaf purchase |
 | `inventory.py` (`/api/inventory`) | `GET ""`, `POST /equip`, `POST /unequip` | Owned + supporter-unlocked themes, ownership-validated equipping, revert to `system_default` |
 | `subscriptions.py` (`/api/subscriptions`) | `POST /webhook`, `POST /sync` | Entitlement activation (`INITIAL_PURCHASE`/`RENEWAL`/`RESTORE`/`TRANSFER`) & expiration (`EXPIRATION`/`REVOCATION`) with automatic premium-theme reversion |
@@ -83,8 +83,8 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Layer | Command | Coverage |
 |---|---|---|
-| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 129 tests (December 2026) covering auth, profile, notification preferences, sessions, friends, shop, inventory, subscriptions, safety, café hours (schedule, seats, never-twice pushes), migrations, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 80 tests (December 2026): ViewModel and presenter logic, café clock and nudge policy, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 141 tests (December 2026) covering auth, profile, notification preferences, sessions, friends, friend request pushes, shop, inventory, subscriptions, safety, café hours (schedule, seats, never-twice pushes), migrations, and live Uvicorn WebSocket concurrency/pool checks |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 83 tests (December 2026): ViewModel and presenter logic, café clock and nudge policy, push parsing, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
 | **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 12 suites/scenarios (5 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---

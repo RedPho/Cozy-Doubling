@@ -206,4 +206,12 @@
         <item quantity="other">Yerin hazır. Şu an %d kişi burada.</item>
     </plurals>
     <string name="cafe_push_open_body_empty">Yerin hazır. Gel otur.</string>
+    <string name="notif_channel_friend_requests_name">Arkadaşlık istekleri</string>
+    <string name="notif_channel_friend_requests_desc">Biri sana arkadaşlık isteği gönderdiğinde veya isteğini kabul ettiğinde</string>
+    <string name="friend_request_push_title">Yeni arkadaşlık isteği</string>
+    <string name="friend_request_push_body">%1$s seninle odaklanmak istiyor.</string>
+    <string name="friend_request_push_body_unnamed">Biri seninle odaklanmak istiyor.</string>
+    <string name="friend_accepted_push_title">Arkadaşlık isteği kabul edildi</string>
+    <string name="friend_accepted_push_body">%1$s artık arkadaşın.</string>
+    <string name="friend_accepted_push_body_unnamed">Yeni bir arkadaşın var.</string>
 </resources>
