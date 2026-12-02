@@ -154,4 +154,49 @@
     <string name="settings_restore_none">Geri yüklenecek aktif satın alım bulunamadı.</string>
     <string name="settings_danger_warning">Hesabınızı bir kez sildiğinizde, geri dönüş yoktur. Lütfen emin olun.</string>
     <string name="settings_delete_button">Hesabı Sil</string>
+
+    <!-- Café hours -->
+    <plurals name="cafe_people_now">
+        <item quantity="one">Kafede şu an %d kişi var</item>
+        <item quantity="other">Kafede şu an %d kişi var</item>
+    </plurals>
+    <string name="cafe_quiet_now">Kafe şu an sakin</string>
+    <string name="cafe_open_title">Kafe açık</string>
+    <string name="cafe_open_until">Kafe saati · bitiş %1$s</string>
+    <string name="cafe_opens_in">Kafe %1$s sonra açılıyor</string>
+    <string name="cafe_opens_at">Açılış: %1$s</string>
+    <string name="cafe_next_today">Sıradaki kafe saati bugün %1$s</string>
+    <string name="cafe_next_tomorrow">Sıradaki kafe saati yarın %1$s</string>
+    <string name="cafe_in">%1$s sonra</string>
+    <plurals name="cafe_seats_saved">
+        <item quantity="one">%d kişi yer ayırttı</item>
+        <item quantity="other">%d kişi yer ayırttı</item>
+    </plurals>
+    <string name="cafe_save_seat">Bana da yer ayır</string>
+    <string name="cafe_seat_saved">Yerin ayrıldı</string>
+    <string name="cafe_cancel_seat">Yerimi iptal et</string>
+    <string name="cafe_duration_m">%1$d dk</string>
+    <string name="cafe_duration_h">%1$d sa</string>
+    <string name="cafe_duration_hm">%1$d sa %2$d dk</string>
+    <string name="cafe_room_open">Kafe saati · bitiş %1$s</string>
+    <string name="cafe_room_next">Sıradaki kafe saati %1$s · %2$s sonra</string>
+    <string name="cafe_nudge_text">Kafe açılmadan önce haber almak ve bir arkadaşın oturduğunu görmek için bildirimleri aç.</string>
+    <string name="cafe_nudge_turn_on">Aç</string>
+    <string name="cafe_nudge_not_now">Şimdi değil</string>
+    <string name="settings_label_cafe_push">Kafe saati hatırlatmaları</string>
+    <string name="settings_cafe_push_subtitle">Kafe açılmadan önce kısa bir haber</string>
+    <string name="notif_channel_cafe_name">Kafe saatleri</string>
+    <string name="notif_channel_cafe_desc">Kafe açılmadan önce kısa bir haber</string>
+    <string name="cafe_push_heads_up_title">Kafe %1$d dakika sonra açılıyor</string>
+    <plurals name="cafe_push_heads_up_body">
+        <item quantity="one">%d kişi yer ayırttı. Gel, onlarla otur.</item>
+        <item quantity="other">%d kişi yer ayırttı. Gel, onlarla otur.</item>
+    </plurals>
+    <string name="cafe_push_heads_up_body_empty">Görevini al, kendine bir yer seç.</string>
+    <string name="cafe_push_open_title">Kafe açık</string>
+    <plurals name="cafe_push_open_body">
+        <item quantity="one">Yerin hazır. Şu an %d kişi burada.</item>
+        <item quantity="other">Yerin hazır. Şu an %d kişi burada.</item>
+    </plurals>
+    <string name="cafe_push_open_body_empty">Yerin hazır. Gel otur.</string>
 </resources>

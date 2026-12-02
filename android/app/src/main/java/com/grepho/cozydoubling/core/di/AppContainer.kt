@@ -2,6 +2,8 @@ package com.grepho.cozydoubling.core.di
 
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
+import com.grepho.cozydoubling.core.cafe.CafeRepository
+import com.grepho.cozydoubling.core.cafe.NotificationNudgeStore
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository
@@ -20,4 +22,6 @@ interface AppContainer {
     val notificationRepository: NotificationRepository
     val billingRepository: BillingRepository
     val focusSessionController: FocusSessionLifecycleController
+    val cafeRepository: CafeRepository
+    val notificationNudgeStore: NotificationNudgeStore
 }

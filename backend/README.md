@@ -93,6 +93,9 @@ pytest backend/tests -v -c backend/pytest.ini
 | `FIREBASE_CREDENTIALS_FILE` | *(empty)* | Path to a Firebase service-account JSON. When neither this nor `FIREBASE_CREDENTIALS_JSON` is set, friend push notifications are only logged |
 | `FIREBASE_CREDENTIALS_JSON` | *(empty)* | The service-account JSON itself, for hosts without file uploads. Wins over `FIREBASE_CREDENTIALS_FILE` |
 | `ROOM_CAPACITY_LIMIT` | `50` | Maximum participants in global focus room |
+| `CAFE_HOURS_UTC` | `18:00` | Daily café hours in UTC, comma separated (`HH:MM`). The app shows them in local time. A bad value stops the server from starting |
+| `CAFE_HOUR_MINUTES` | `60` | How long one café hour lasts |
+| `CAFE_HEADS_UP_MINUTES` | `15` | The heads-up push goes out this many minutes before a café hour opens |
 | `MAX_REWARDED_TASKS_PER_SESSION` | `20` | Completed tasks that earn leaves in one session (anti leaf-farming) |
 
 ### Production checklist

@@ -154,4 +154,49 @@
     <string name="settings_restore_none">Keine aktiven Käufe zum Wiederherstellen gefunden.</string>
     <string name="settings_danger_warning">Sobald Sie Ihr Konto löschen, gibt es kein Zurück mehr. Bitte seien Sie sicher.</string>
     <string name="settings_delete_button">Konto löschen</string>
+
+    <!-- Café hours -->
+    <plurals name="cafe_people_now">
+        <item quantity="one">%d Person gerade im Café</item>
+        <item quantity="other">%d Personen gerade im Café</item>
+    </plurals>
+    <string name="cafe_quiet_now">Im Café ist es gerade ruhig</string>
+    <string name="cafe_open_title">Das Café ist geöffnet</string>
+    <string name="cafe_open_until">Café-Stunde bis %1$s</string>
+    <string name="cafe_opens_in">Das Café öffnet in %1$s</string>
+    <string name="cafe_opens_at">Öffnet um %1$s</string>
+    <string name="cafe_next_today">Nächste Café-Stunde heute um %1$s</string>
+    <string name="cafe_next_tomorrow">Nächste Café-Stunde morgen um %1$s</string>
+    <string name="cafe_in">in %1$s</string>
+    <plurals name="cafe_seats_saved">
+        <item quantity="one">%d Platz reserviert</item>
+        <item quantity="other">%d Plätze reserviert</item>
+    </plurals>
+    <string name="cafe_save_seat">Halt mir einen Platz frei</string>
+    <string name="cafe_seat_saved">Platz reserviert</string>
+    <string name="cafe_cancel_seat">Meinen Platz freigeben</string>
+    <string name="cafe_duration_m">%1$d Min.</string>
+    <string name="cafe_duration_h">%1$d Std.</string>
+    <string name="cafe_duration_hm">%1$d Std. %2$d Min.</string>
+    <string name="cafe_room_open">Café-Stunde · geöffnet bis %1$s</string>
+    <string name="cafe_room_next">Nächste Café-Stunde um %1$s · in %2$s</string>
+    <string name="cafe_nudge_text">Schalte Benachrichtigungen ein, um kurz vor der Café-Stunde erinnert zu werden und zu sehen, wenn sich ein Freund hinsetzt.</string>
+    <string name="cafe_nudge_turn_on">Einschalten</string>
+    <string name="cafe_nudge_not_now">Nicht jetzt</string>
+    <string name="settings_label_cafe_push">Café-Stunden-Erinnerungen</string>
+    <string name="settings_cafe_push_subtitle">Ein kurzer Hinweis, bevor das Café öffnet</string>
+    <string name="notif_channel_cafe_name">Café-Stunden</string>
+    <string name="notif_channel_cafe_desc">Ein kurzer Hinweis, bevor das Café öffnet</string>
+    <string name="cafe_push_heads_up_title">Das Café öffnet in %1$d Minuten</string>
+    <plurals name="cafe_push_heads_up_body">
+        <item quantity="one">%d Person hat einen Platz reserviert. Setz dich dazu.</item>
+        <item quantity="other">%d Personen haben einen Platz reserviert. Setz dich dazu.</item>
+    </plurals>
+    <string name="cafe_push_heads_up_body_empty">Nimm deine Aufgabe mit und such dir einen Platz.</string>
+    <string name="cafe_push_open_title">Das Café ist geöffnet</string>
+    <plurals name="cafe_push_open_body">
+        <item quantity="one">Dein Platz ist bereit. %d Person ist schon da.</item>
+        <item quantity="other">Dein Platz ist bereit. %d Personen sind schon da.</item>
+    </plurals>
+    <string name="cafe_push_open_body_empty">Dein Platz ist bereit. Komm und setz dich.</string>
 </resources>

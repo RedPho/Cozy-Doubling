@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Refresh
@@ -45,6 +46,8 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
+    LaunchedEffect(Unit) { viewModel.onOpenSettings() }
+
     SettingsPage(
         uiState = uiState,
         onBackClick = onBackClick,
@@ -52,6 +55,7 @@ fun SettingsScreen(
         onOpenBlockedUsers = { viewModel.onOpenBlockedUsers() },
         onUnblockUser = { viewModel.onUnblockUser(it) },
         onTogglePip = { viewModel.onTogglePip(it) },
+        onToggleCafePush = { viewModel.onToggleCafePush(it) },
         onSignOut = { viewModel.onSignOut() },
         onDeleteAccount = {
             viewModel.onDeleteAccount { message ->
@@ -79,6 +83,7 @@ fun SettingsPage(
     onOpenBlockedUsers: () -> Unit,
     onUnblockUser: (String) -> Unit,
     onTogglePip: (Boolean) -> Unit,
+    onToggleCafePush: (Boolean) -> Unit = {},
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onManageSubscription: () -> Unit,
@@ -159,6 +164,14 @@ fun SettingsPage(
                     icon = Icons.Default.PictureInPictureAlt,
                     checked = uiState.isPipEnabled,
                     onCheckedChange = onTogglePip
+                )
+
+                SettingsToggleItem(
+                    label = stringResource(R.string.settings_label_cafe_push),
+                    subtitle = stringResource(R.string.settings_cafe_push_subtitle),
+                    icon = Icons.Default.LocalCafe,
+                    checked = uiState.isCafePushEnabled,
+                    onCheckedChange = onToggleCafePush
                 )
 
                 val blockedSummary = if (uiState.blockedUsers.isEmpty()) {

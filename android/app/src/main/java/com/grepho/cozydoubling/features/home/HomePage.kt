@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.components.CozyTopBar
+import com.grepho.cozydoubling.features.cafe.CafeHomeCard
+import com.grepho.cozydoubling.features.cafe.CafeViewModel
 
 // --- THE SCREEN ENTRY POINT ---
 @Composable
@@ -28,7 +30,8 @@ fun HomeScreen(
     onNavigateToFocus: () -> Unit,
     onNavigateToShop: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = viewModel(),
+    cafeViewModel: CafeViewModel = viewModel()
 ) {
     // 1. Collect the profile state from the ViewModel
     // We use a default value while it's loading
@@ -44,7 +47,8 @@ fun HomeScreen(
                 onSettingsClick = onNavigateToSettings
             )
         },
-        onFocusClick = onNavigateToFocus
+        onFocusClick = onNavigateToFocus,
+        cafeCard = { CafeHomeCard(cafeViewModel, modifier = Modifier.padding(top = 8.dp)) }
     )
 }
 
@@ -53,6 +57,7 @@ fun HomeScreen(
 fun HomePage(
     topBar: @Composable () -> Unit,
     onFocusClick: () -> Unit,
+    cafeCard: @Composable () -> Unit = {},
 ) {
 
     val ringColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -66,59 +71,70 @@ fun HomePage(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // The Central Ring
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(300.dp)
-                // Optional: Add a subtle glow/shadow here
-            ) {
-                // Outer Ring
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = ringColor,
-                        style = Stroke(width = 12.dp.toPx())
-                    )
-                }
+            // Café hours banner: the next café hour, who is here now, "Save me a seat".
+            cafeCard()
 
-                // Start Focus Capsule Button
-                Button(
-                    onClick = onFocusClick,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                // The Central Ring (shrinks on short screens so the café banner always fits)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .sizeIn(maxWidth = 300.dp, maxHeight = 300.dp)
+                        .aspectRatio(1f)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.home_start_focus),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onTertiary
+                    // Outer Ring
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            color = ringColor,
+                            style = Stroke(width = 12.dp.toPx())
                         )
                     }
+
+                    // Start Focus Capsule Button
+                    Button(
+                        onClick = onFocusClick,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.home_start_focus),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onTertiary
+                            )
+                        }
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // Description Text
+                Text(
+                    text = stringResource(R.string.home_ready_prompt),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                )
             }
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            // Description Text
-            Text(
-                text = stringResource(R.string.home_ready_prompt),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
         }
     }
 }

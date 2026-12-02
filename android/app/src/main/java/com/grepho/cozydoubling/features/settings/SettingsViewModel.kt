@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
+import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository
@@ -17,6 +18,7 @@ import com.grepho.cozydoubling.features.friends.FriendsRepository
 import com.grepho.cozydoubling.features.room.FocusRoomRepository
 import com.grepho.cozydoubling.features.room.LocalTaskDataSource
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,7 +33,8 @@ class SettingsViewModel(
     private val safetyRepository: SafetyRepository = ServiceLocator.safetyRepository,
     private val friendsRepository: FriendsRepository = ServiceLocator.friendsRepository,
     private val focusSessionController: FocusSessionLifecycleController = ServiceLocator.focusSessionController,
-    private val focusRoomRepository: FocusRoomRepository = ServiceLocator.focusRoomRepository
+    private val focusRoomRepository: FocusRoomRepository = ServiceLocator.focusRoomRepository,
+    private val cafeRepository: CafeRepository = ServiceLocator.cafeRepository
 ) : ViewModel() {
 
     constructor() : this(
@@ -42,20 +45,27 @@ class SettingsViewModel(
         safetyRepository = ServiceLocator.safetyRepository,
         friendsRepository = ServiceLocator.friendsRepository,
         focusSessionController = ServiceLocator.focusSessionController,
-        focusRoomRepository = ServiceLocator.focusRoomRepository
+        focusRoomRepository = ServiceLocator.focusRoomRepository,
+        cafeRepository = ServiceLocator.cafeRepository
     )
+
+    // Shows the switch's new position at once while the server saves it; cleared afterwards.
+    private val pendingCafePush = MutableStateFlow<Boolean?>(null)
 
     // Map profile, blocked users, and PiP preference into Settings UI State
     val uiState: StateFlow<SettingsUiState> = combine(
         profileRepository.profile,
         safetyRepository.blockedUsers,
-        focusSessionController.isPipEnabled
-    ) { profile, blockedUsers, isPipEnabled ->
+        focusSessionController.isPipEnabled,
+        cafeRepository.status,
+        pendingCafePush
+    ) { profile, blockedUsers, isPipEnabled, cafeStatus, pendingCafe ->
         SettingsUiState(
             username = profile?.displayName ?: "Loading...",
             isSupporter = profile?.isSupporter ?: false,
             blockedUsers = blockedUsers,
-            isPipEnabled = isPipEnabled
+            isPipEnabled = isPipEnabled,
+            isCafePushEnabled = pendingCafe ?: cafeStatus?.pushEnabled ?: true
         )
     }.stateIn(
         scope = viewModelScope,
@@ -88,6 +98,19 @@ class SettingsViewModel(
 
     fun onTogglePip(enabled: Boolean) {
         focusSessionController.setPipEnabled(enabled)
+    }
+
+    fun onToggleCafePush(enabled: Boolean) {
+        pendingCafePush.value = enabled
+        viewModelScope.launch {
+            // On failure the switch falls back to what the server last said.
+            cafeRepository.setPushEnabled(enabled)
+            pendingCafePush.value = null
+        }
+    }
+
+    fun onOpenSettings() {
+        viewModelScope.launch { cafeRepository.refresh() }
     }
 
     fun onUpdateUsername(newName: String) {
