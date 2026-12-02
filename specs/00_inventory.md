@@ -80,7 +80,7 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | Layer | Command | Coverage |
 |---|---|---|
 | **Backend API & Live WebSocket** | `python backend/run_tests.py` | 25 tests covering auth, profile, sessions, friends, shop, inventory, subscriptions, safety, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | ViewModel logic, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | ViewModel logic, repository integration, `ArchitectureBoundaryTest` clean-architecture guard, and `StringResourcesTest` translation parity across all 6 languages ([UI-02]) |
 | **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 11 suites/scenarios (4 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---

@@ -104,4 +104,4 @@ An executive overview of product domains, goals, current implementation status, 
 **Goal:** Keep layouts crisp and legible across accessibility font settings, enforce clean input limits, and support complete multilingual translations.  
 **Stories:**
 - `[UI-01]` Typography Font-Scale Cap & Input Length Guardrails *(Implemented)*
-- `[UI-02]` Multi-Language Localization Parity (`tr`, `de`, `es`, `fr`, `it`) *(Planned — Medium)*
+- `[UI-02]` Multi-Language Localization Parity (`tr`, `de`, `es`, `fr`, `it`) *(Implemented)*

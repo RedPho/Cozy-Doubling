@@ -1316,13 +1316,20 @@ As a user with large system accessibility font sizes or entering long text, I wa
 
 ## [UI-02] Multi-Language Localization Parity
 **Priority:** Medium  
-**Status:** `Planned`
+**Status:** `Implemented`
 
 ### Description
 As an international user whose device uses Turkish, German, Spanish, French, or Italian, I want all newer UI notices, status badges, and settings strings to appear in my selected language rather than falling back to English.
 
 ### Business Rules & Constraints
-- Audit `values-tr`, `values-de`, `values-es`, `values-fr`, and `values-it` against base `values/strings.xml` so every newly added key (PiP, Blocked Users, Session Summary closure/offline-gap banners, Focus Room connection status pills) has verified translations.
+- Every translatable key in base `values/strings.xml` exists in `values-tr`, `values-de`, `values-es`, `values-fr`, and `values-it`, including the focus notification shown during a session, PiP, Blocked Users, the friend-removal dialog, Focus Room connection status, and the Session Summary closure/offline-gap notices.
+- Translations follow each locale's existing terms (Leaves = yaprak / Blätter / hojas / feuilles / foglie; French calls a session *séance*) and the locale's form of address (`sen` / `du` / `tú` / `vous` / `tu`), worded gender-neutrally where the language allows.
+- A translation keeps the English placeholders (`%1$s`, `%1$d` …); counts are phrased as "Label: %1$d" where a language would otherwise need a plural.
+- Apostrophes are escaped (`\'`); a bare one fails the resource build.
+- `StringResourcesTest` (Android unit test) reads every `values*/strings.xml` and fails on a missing, empty or stale key, a placeholder mismatch, or an unescaped apostrophe. Languages are discovered from the `values-*` folders, so a new language is checked too.
 
 ### Acceptance Criteria
-- [ ] Zero untranslated non-brand string keys missing from any supported locale `strings.xml`.
+- [x] Zero untranslated non-brand string keys missing from any supported locale `strings.xml` (`StringResourcesTest.everyEnglishStringIsTranslatedIntoEveryLanguage`; `lintDebug` reports no `MissingTranslation`).
+- [x] Every translation keeps the English placeholders (`translationsKeepTheEnglishPlaceholders`).
+- [x] No locale keeps a key the English file no longer has (`noLanguageKeepsStringsTheAppNoLongerHas`).
+- [x] No string in any language has an unescaped apostrophe (`apostrophesAreEscapedEverywhere`).

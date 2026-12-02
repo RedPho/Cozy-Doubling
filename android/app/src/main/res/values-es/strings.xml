@@ -154,4 +154,45 @@
     <string name="settings_restore_none">No se encontraron compras activas para restaurar.</string>
     <string name="settings_danger_warning">Una vez que elimines tu cuenta, no hay vuelta atrás. Por favor, asegúrate.</string>
     <string name="settings_delete_button">Eliminar cuenta</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Eliminar de amigos</string>
+    <string name="friends_remove_confirm_title">¿Eliminar a %1$s?</string>
+    <string name="friends_remove_confirm_message">Esta persona saldrá de tu vecindario. Puedes enviarle una nueva solicitud de amistad cuando quieras.</string>
+    <string name="action_remove">Eliminar</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">ENFOQUE Y SEGURIDAD</string>
+    <string name="settings_label_blocked_users">Usuarios bloqueados</string>
+    <string name="settings_blocked_count">Bloqueados: %1$d</string>
+    <string name="settings_blocked_none">Ninguno</string>
+    <string name="settings_blocked_empty">No has bloqueado a nadie.</string>
+    <string name="action_unblock">Desbloquear</string>
+    <string name="settings_unblock_confirm_title">¿Desbloquear a %1$s?</string>
+    <string name="settings_unblock_confirm_message">Esta persona podrá volver a aparecer en las salas de enfoque y enviarte solicitudes de amistad.</string>
+    <string name="settings_label_pip_mode">Miniwidget flotante (PiP)</string>
+    <string name="settings_pip_subtitle">Mostrar una píldora de enfoque compacta al cambiar de app</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Sesión de enfoque activa</string>
+    <string name="notification_focus_channel_description">Mantiene activos tu conexión en directo con la sala de enfoque y el temporizador mientras usas otras apps.</string>
+    <string name="notification_focus_content">Enfocándose ahora: %1$d • %2$d/%3$d hechas</string>
+    <string name="notification_action_complete_task">Completar tarea</string>
+    <string name="notification_action_finish">Terminar</string>
+    <string name="room_enter_pip_label">Miniwidget flotante</string>
+    <string name="room_status_connecting">Conectando…</string>
+    <string name="room_status_reconnecting">Reconectando…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">La sesión terminó automáticamente tras más de 30 minutos fuera de la sala de enfoque. Se guardó tu tiempo de enfoque activo verificado.</string>
+    <string name="summary_notice_capped_max">Para que el jardín de hojas sea justo, cada sesión cuenta como máximo 12 horas de enfoque verificado.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">La última sesión se cerró inesperadamente</string>
+    <string name="summary_subheader_app_closed">Guardamos el progreso de enfoque que pudimos verificar antes de que se cerrara la app.</string>
+    <string name="summary_header_abandoned">La sesión anterior terminó automáticamente</string>
+    <string name="summary_subheader_abandoned">Estuviste fuera un rato, así que cerramos tu última sesión.</string>
+    <string name="summary_notice_app_closed">Tu sesión de enfoque anterior terminó porque la app se cerró durante la sesión. Se guardaron tu tiempo de enfoque verificado y las tareas completadas.</string>
+    <string name="summary_notice_offline_gap">El tiempo sin conexión de más de 10 minutos no se contó en tu tiempo de enfoque verificado.</string>
+    <string name="summary_notice_load_error">Ahora mismo no pudimos conectar con el servidor para ver las estadísticas completas, pero tu última sesión se cerró correctamente.</string>
 </resources>

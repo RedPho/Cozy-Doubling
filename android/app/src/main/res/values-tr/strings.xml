@@ -154,4 +154,45 @@
     <string name="settings_restore_none">Geri yüklenecek aktif satın alım bulunamadı.</string>
     <string name="settings_danger_warning">Hesabınızı bir kez sildiğinizde, geri dönüş yoktur. Lütfen emin olun.</string>
     <string name="settings_delete_button">Hesabı Sil</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Arkadaşlıktan Çıkar</string>
+    <string name="friends_remove_confirm_title">%1$s çıkarılsın mı?</string>
+    <string name="friends_remove_confirm_message">Mahallenden çıkarılacak. Daha sonra istediğin zaman yeni bir arkadaşlık isteği gönderebilirsin.</string>
+    <string name="action_remove">Çıkar</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">ODAK &amp; GÜVENLİK</string>
+    <string name="settings_label_blocked_users">Engellenen Kullanıcılar</string>
+    <string name="settings_blocked_count">Engellenen: %1$d</string>
+    <string name="settings_blocked_none">Yok</string>
+    <string name="settings_blocked_empty">Kimseyi engellemedin.</string>
+    <string name="action_unblock">Engeli Kaldır</string>
+    <string name="settings_unblock_confirm_title">%1$s için engel kaldırılsın mı?</string>
+    <string name="settings_unblock_confirm_message">Bu kişi yeniden Odak Odalarında görünebilecek ve sana arkadaşlık isteği gönderebilecek.</string>
+    <string name="settings_label_pip_mode">Yüzen Mini Pencere (PiP)</string>
+    <string name="settings_pip_subtitle">Uygulama değiştirirken küçük odak balonunu göster</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Aktif Odak Oturumu</string>
+    <string name="notification_focus_channel_description">Başka uygulamaları kullanırken Odak Odası bağlantını ve zamanlayıcını açık tutar.</string>
+    <string name="notification_focus_content">Şu an %1$d kişi odaklanıyor • %2$d/%3$d tamamlandı</string>
+    <string name="notification_action_complete_task">Görevi Tamamla</string>
+    <string name="notification_action_finish">Bitir</string>
+    <string name="room_enter_pip_label">Yüzen Mini Pencere</string>
+    <string name="room_status_connecting">Bağlanıyor…</string>
+    <string name="room_status_reconnecting">Yeniden bağlanıyor…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">Odak Odasından 30 dakikadan uzun süre uzak kaldığın için oturum otomatik olarak bitti. Doğrulanmış aktif odak süren kaydedildi.</string>
+    <string name="summary_notice_capped_max">Yaprak bahçesi adil kalsın diye bir oturumda en fazla 12 saatlik doğrulanmış odak sayılır.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">Son Oturum Beklenmedik Şekilde Kapandı</string>
+    <string name="summary_subheader_app_closed">Uygulama kapanmadan önce doğrulayabildiğimiz odak ilerlemeni kaydettik.</string>
+    <string name="summary_header_abandoned">Önceki Oturum Otomatik Olarak Bitti</string>
+    <string name="summary_subheader_abandoned">Bir süredir uzaktaydın, bu yüzden son oturumunu biz toparladık.</string>
+    <string name="summary_notice_app_closed">Oturum sırasında uygulama kapandığı için önceki odak oturumun bitti. Doğrulanmış odak süren ve tamamlanan görevlerin kaydedildi.</string>
+    <string name="summary_notice_offline_gap">10 dakikayı aşan çevrimdışı süre doğrulanmış odak sürene sayılmadı.</string>
+    <string name="summary_notice_load_error">Şu an tüm oturum istatistikleri için sunucuya ulaşamadık, ama son oturumun düzgünce kapatıldı.</string>
 </resources>
