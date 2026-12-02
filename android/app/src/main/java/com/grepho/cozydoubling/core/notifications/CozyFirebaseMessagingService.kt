@@ -34,6 +34,18 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         println("DEBUG: FCM - Message received from: ${message.from}")
 
+        val cafePush = CafePushText.parse(message.data)
+        if (cafePush != null) {
+            showCafeNotification(cafePush, message.data)
+            return
+        }
+
+        val friendRequestPush = FriendRequestPushText.parse(message.data)
+        if (friendRequestPush != null) {
+            showFriendRequestNotification(friendRequestPush)
+            return
+        }
+
         // Handle data payload
         val title = message.notification?.title ?: message.data["title"] ?: "Cozy Doubling"
         val body = message.notification?.body ?: message.data["body"] ?: "A friend is focusing!"
@@ -41,17 +53,68 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         showNotification(title, body)
     }
 
-    private fun showNotification(title: String, body: String) {
+    /** The Long Table pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
+    private fun showCafeNotification(push: CafePush, data: Map<String, String>) {
+        val (title, body) = when (push) {
+            is CafePush.HeadsUp -> getString(R.string.cafe_push_heads_up_title, push.minutes) to
+                if (push.multiplier > 1) getString(R.string.cafe_push_heads_up_body_leaves, push.multiplier)
+                else getString(R.string.cafe_push_heads_up_body)
+            is CafePush.Opening -> getString(R.string.cafe_push_open_title) to
+                if (push.multiplier > 1) getString(R.string.cafe_push_open_body_leaves, push.multiplier)
+                else getString(R.string.cafe_push_open_body)
+        }
+        // The same tag replaces rather than stacks, so a repeated delivery never shows twice.
+        showNotification(
+            title = title,
+            body = body,
+            channelId = CAFE_CHANNEL_ID,
+            channelName = getString(R.string.notif_channel_cafe_name),
+            channelDescription = getString(R.string.notif_channel_cafe_desc),
+            tag = data["tag"] ?: "cafe",
+            notificationId = CAFE_NOTIFICATION_ID
+        )
+    }
+
+    /** Friend requests ([SOC-09]): own channel, wording in the phone's language, one per sender. */
+    private fun showFriendRequestNotification(push: FriendRequestPush) {
+        val name = push.name
+        val (title, body) = when (push) {
+            is FriendRequestPush.Received -> getString(R.string.friend_request_push_title) to
+                if (name != null) getString(R.string.friend_request_push_body, name)
+                else getString(R.string.friend_request_push_body_unnamed)
+            is FriendRequestPush.Accepted -> getString(R.string.friend_accepted_push_title) to
+                if (name != null) getString(R.string.friend_accepted_push_body, name)
+                else getString(R.string.friend_accepted_push_body_unnamed)
+        }
+        showNotification(
+            title = title,
+            body = body,
+            channelId = FRIEND_REQUESTS_CHANNEL_ID,
+            channelName = getString(R.string.notif_channel_friend_requests_name),
+            channelDescription = getString(R.string.notif_channel_friend_requests_desc),
+            tag = push.tag,
+            notificationId = FRIEND_REQUEST_NOTIFICATION_ID
+        )
+    }
+
+    private fun showNotification(
+        title: String,
+        body: String,
+        channelId: String = FRIEND_CHANNEL_ID,
+        channelName: String = "Friend Activity",
+        channelDescription: String = "Notifications when friends enter focus rooms",
+        tag: String? = null,
+        notificationId: Int = CAFE_NOTIFICATION_ID
+    ) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "friend_activity_channel"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Friend Activity",
+                channelName,
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Notifications when friends enter focus rooms"
+                description = channelDescription
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -74,6 +137,18 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        if (tag != null) {
+            notificationManager.notify(tag, notificationId, notification)
+        } else {
+            notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        }
+    }
+
+    private companion object {
+        const val FRIEND_CHANNEL_ID = "friend_activity_channel"
+        const val CAFE_CHANNEL_ID = "cafe_hours_channel"
+        const val CAFE_NOTIFICATION_ID = 7_001
+        const val FRIEND_REQUESTS_CHANNEL_ID = "friend_requests_channel"
+        const val FRIEND_REQUEST_NOTIFICATION_ID = 7_002
     }
 }

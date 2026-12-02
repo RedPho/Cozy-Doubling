@@ -3,7 +3,13 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
 from app.models.profile import Profile
-from app.schemas.profile import ProfileResponse, ProfileUpdateRequest, FcmTokenUpdateRequest
+from app.schemas.profile import (
+    FcmTokenUpdateRequest,
+    NotificationPreferencesResponse,
+    NotificationPreferencesUpdateRequest,
+    ProfileResponse,
+    ProfileUpdateRequest,
+)
 from app.services.auth import get_current_user_and_profile
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
@@ -40,6 +46,7 @@ def update_fcm_token(
             {Profile.fcm_token: None}, synchronize_session=False
         )
     profile.fcm_token = token
+    profile.fcm_app_version = req.app_version if token else None
     db.commit()
     return {"ok": True, "message": "FCM token updated"}
 
@@ -53,3 +60,26 @@ def clear_fcm_token(
     profile.fcm_token = None
     db.commit()
     return {"ok": True, "message": "FCM token cleared"}
+
+@router.get("/notification-preferences", response_model=NotificationPreferencesResponse)
+def get_notification_preferences(
+    user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
+):
+    _, profile = user_and_profile
+    return NotificationPreferencesResponse.of(profile)
+
+@router.patch("/notification-preferences", response_model=NotificationPreferencesResponse)
+def update_notification_preferences(
+    req: NotificationPreferencesUpdateRequest,
+    user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
+    db: Session = Depends(get_db)
+):
+    """[NOTIF-01] Café hour reminders ([CAFE-03]) and friend activity ([SOC-07]) switches."""
+    _, profile = user_and_profile
+    if req.cafe_reminders is not None:
+        profile.cafe_push_enabled = req.cafe_reminders
+    if req.friend_activity is not None:
+        profile.friend_push_enabled = req.friend_activity
+    db.commit()
+    db.refresh(profile)
+    return NotificationPreferencesResponse.of(profile)

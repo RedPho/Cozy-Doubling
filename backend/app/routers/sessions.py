@@ -16,6 +16,7 @@ from app.schemas.session import (
 )
 from app.services.auth import get_current_user_and_profile
 from app.services.notification import send_friend_focus_notification
+from app.services import long_table
 from app.services.session_lifecycle import (
     auto_finalize_stale_sessions,
     finalize_open_sessions_on_new_start,
@@ -73,10 +74,13 @@ def start_session(
         eligible_friend_ids = [fid for fid in friend_ids if fid not in blocked_set]
 
         if eligible_friend_ids:
-            profiles = db.query(Profile.fcm_token).filter(
-                (Profile.id.in_(eligible_friend_ids)) &
-                (Profile.fcm_token.isnot(None))
-            ).all()
+            token_filter = (
+                Profile.id.in_(eligible_friend_ids)
+                & Profile.fcm_token.isnot(None)
+                # Settings > Notifications > Friend activity ([SOC-07]).
+                & Profile.friend_push_enabled.is_(True)
+            )
+            profiles = db.query(Profile.fcm_token).filter(token_filter).all()
             tokens = [t[0] for t in profiles if t[0]]
             if tokens:
                 # Sync endpoints run in a worker thread without an event loop, so the previous
@@ -125,7 +129,7 @@ def finish_session(
         forced_end_reason=forced_reason,
     )
 
-    return FocusSessionResponse.from_orm_model(session)
+    return long_table.session_response(db, session)
 
 @router.get("/{session_id}", response_model=FocusSessionResponse)
 def get_session(
@@ -147,4 +151,4 @@ def get_session(
             detail="Session not found"
         )
 
-    return FocusSessionResponse.from_orm_model(session)
+    return long_table.session_response(db, session)

@@ -43,6 +43,7 @@ SINGLE_DEVICE_CLASSES = [
     "com.grepho.cozydoubling.e2e.single.FocusRoomAndSummaryE2eTest",
     "com.grepho.cozydoubling.e2e.single.ShopInventoryJourneyE2eTest",
     "com.grepho.cozydoubling.e2e.single.FriendsSingleDeviceEdgeCasesE2eTest",
+    "com.grepho.cozydoubling.e2e.single.CafeHoursE2eTest",
 ]
 
 TWO_DEVICE_SCENARIOS = [
@@ -233,6 +234,12 @@ def list_online_devices(adb: str) -> list[str]:
         if len(parts) >= 2 and parts[1] == "device":
             devices.append(parts[0])
     return sorted(devices)
+
+
+def cafe_hour_hours_ahead(hours: int) -> str:
+    """HH:MM in UTC, `hours` from now (for the isolated backend's CAFE_HOURS_UTC)."""
+    t = time.gmtime(time.time() + hours * 3600)
+    return f"{t.tm_hour:02d}:{t.tm_min:02d}"
 
 
 def wait_for_backend_health(port: int, server_proc: subprocess.Popen, timeout_s: int = 30) -> None:
@@ -458,6 +465,9 @@ def main() -> int:
         backend_env = os.environ.copy()
         backend_env["DATABASE_URL"] = db_url
         backend_env["PYTHONUNBUFFERED"] = "1"
+        # The Long Table (café hour) about 3 hours ahead: Home stays in the calm "The Long Table · today at" state with
+        # "Pull up a chair" available, and no café push fires while the suite runs ([E2E-12]).
+        backend_env["CAFE_HOURS_UTC"] = cafe_hour_hours_ahead(3)
         server_cmd = [
             sys.executable, "-m", "uvicorn", "app.main:app",
             "--host", "127.0.0.1",

@@ -25,5 +25,10 @@ class FocusSession(Base):
     last_activity_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=True)
     end_reason = Column(String, nullable=True)
     was_capped = Column(Boolean, default=False, nullable=False)
+    # The Long Table ([CAFE-06], [CAFE-07]): extra Leaves for minutes at the table (already part of
+    # earned_leaves), stamps this session collected, and the card reward it completed, if any.
+    cafe_bonus_leaves = Column(Integer, default=0, nullable=False)
+    cafe_stamps_earned = Column(Integer, default=0, nullable=False)
+    cafe_card_reward = Column(String, nullable=True)  # "theme" or "leaves"
 
     profile = relationship("Profile", back_populates="focus_sessions")

@@ -32,6 +32,9 @@ def list_shop_items(
     response: List[ShopItemResponse] = []
     for item in items:
         is_owned = item.id in owned_ids or (item.is_premium and profile.is_supporter)
+        if item.reward_only and not is_owned:
+            # Earned at The Long Table ([CAFE-07]), never sold: invisible until it is yours.
+            continue
         is_equipped = (item.id == profile.equipped_theme_id)
 
         palette_schema = None
@@ -95,7 +98,14 @@ def buy_item(
             detail="Premium items are unlocked via a Supporter Pass and cannot be bought with leaves."
         )
 
-    # 2. Check already owned
+    # 2. Rewards are earned, never bought ([CAFE-07])
+    if item.reward_only:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This theme is earned at The Long Table and cannot be bought."
+        )
+
+    # 3. Check already owned
     existing_inv = db.query(UserInventory).filter(
         (UserInventory.user_id == my_id) & (UserInventory.item_id == req.item_id)
     ).first()
@@ -105,14 +115,14 @@ def buy_item(
             detail="You already own this item."
         )
 
-    # 3. Balance check
+    # 4. Balance check
     if profile.leaves < item.leaf_price:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Not enough leaves."
         )
 
-    # 4. Atomic deduct + add to inventory
+    # 5. Atomic deduct + add to inventory
     profile.leaves -= item.leaf_price
     db.add(UserInventory(user_id=my_id, item_id=item.id))
     db.commit()

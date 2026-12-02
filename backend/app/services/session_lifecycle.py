@@ -6,6 +6,7 @@ from app.config import settings
 from app.models.profile import Profile
 from app.models.session import FocusSession
 from app.services.leaf_calc import calculate_verified_rewards
+from app.services import long_table
 
 
 def _utcnow(now: Optional[datetime.datetime] = None) -> datetime.datetime:
@@ -121,7 +122,12 @@ def finalize_session(
         or final_reason in ("capped_max_duration", "completed_with_offline_gap")
     )
 
+    # The Long Table ([CAFE-06]): minutes at the table earn the multiplier, from verified minutes only.
+    cafe_bonus = long_table.bonus_leaves(session.start_time, end_time, duration_mins)
+    earned += cafe_bonus
+
     session.end_time = end_time
+    session.cafe_bonus_leaves = cafe_bonus
     session.tasks_completed = max(0, tasks_completed)
     session.last_task_text = last_task_text
     session.duration_minutes = duration_mins
@@ -137,6 +143,14 @@ def finalize_session(
         profile.total_minutes_focused += duration_mins
 
     db.commit()
+
+    # The Long Table stamp card ([CAFE-07]), after the Leaves are safe: a stamp race never undoes them.
+    stamps = long_table.grant_stamps(db, session, current_time)
+    if stamps.stamps_earned:
+        session.cafe_stamps_earned = stamps.stamps_earned
+        session.cafe_card_reward = stamps.card_reward
+        db.commit()
+
     db.refresh(session)
     return session
 

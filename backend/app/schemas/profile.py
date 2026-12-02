@@ -1,6 +1,6 @@
 from typing import Optional
 import datetime
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 class ProfileResponse(BaseModel):
     id: str
@@ -45,3 +45,26 @@ class ProfileUpdateRequest(BaseModel):
 
 class FcmTokenUpdateRequest(BaseModel):
     fcm_token: Optional[str] = None
+    # The app's versionCode. Apps before 2.1.0 don't send it.
+    app_version: Optional[int] = Field(None, ge=1, le=2_100_000_000)
+
+class NotificationPreferencesResponse(BaseModel):
+    """Settings > Notifications. Each switch only decides what the server sends; whether the phone
+    shows anything at all is the phone's own setting."""
+    cafe_reminders: bool
+    friend_activity: bool
+
+    @classmethod
+    def of(cls, p) -> "NotificationPreferencesResponse":
+        return cls(cafe_reminders=bool(p.cafe_push_enabled), friend_activity=bool(p.friend_push_enabled))
+
+class NotificationPreferencesUpdateRequest(BaseModel):
+    """Partial update: send only the switch that changed."""
+    cafe_reminders: Optional[bool] = None
+    friend_activity: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def at_least_one(self) -> "NotificationPreferencesUpdateRequest":
+        if self.cafe_reminders is None and self.friend_activity is None:
+            raise ValueError("Send cafe_reminders, friend_activity or both")
+        return self

@@ -17,9 +17,11 @@ import com.grepho.cozydoubling.features.friends.FriendsRepository
 import com.grepho.cozydoubling.features.room.FocusRoomRepository
 import com.grepho.cozydoubling.features.room.LocalTaskDataSource
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,17 +47,31 @@ class SettingsViewModel(
         focusRoomRepository = ServiceLocator.focusRoomRepository
     )
 
-    // Map profile, blocked users, and PiP preference into Settings UI State
+    // Switches show their new position at once while the server saves them; cleared afterwards.
+    private val pendingNotifications = MutableStateFlow(PendingNotificationChanges())
+    // Whether the phone lets the app notify at all; reported by the screen on every resume.
+    private val systemNotificationsEnabled = MutableStateFlow(true)
+
+    private val notificationsUi = combine(
+        systemNotificationsEnabled,
+        notificationRepository.preferences,
+        pendingNotifications,
+        NotificationSettingsPresenter::present
+    )
+
+    // Map profile, blocked users, PiP and notification preferences into Settings UI State
     val uiState: StateFlow<SettingsUiState> = combine(
         profileRepository.profile,
         safetyRepository.blockedUsers,
-        focusSessionController.isPipEnabled
-    ) { profile, blockedUsers, isPipEnabled ->
+        focusSessionController.isPipEnabled,
+        notificationsUi
+    ) { profile, blockedUsers, isPipEnabled, notifications ->
         SettingsUiState(
             username = profile?.displayName ?: "Loading...",
             isSupporter = profile?.isSupporter ?: false,
             blockedUsers = blockedUsers,
-            isPipEnabled = isPipEnabled
+            isPipEnabled = isPipEnabled,
+            notifications = notifications
         )
     }.stateIn(
         scope = viewModelScope,
@@ -88,6 +104,31 @@ class SettingsViewModel(
 
     fun onTogglePip(enabled: Boolean) {
         focusSessionController.setPipEnabled(enabled)
+    }
+
+    fun onNotificationsEnabledChanged(enabled: Boolean) {
+        systemNotificationsEnabled.value = enabled
+    }
+
+    fun onToggleCafeReminders(enabled: Boolean) {
+        pendingNotifications.update { it.copy(cafeReminders = enabled) }
+        viewModelScope.launch {
+            // On failure the switch falls back to what the server last said.
+            notificationRepository.updatePreferences(cafeReminders = enabled)
+            pendingNotifications.update { NotificationSettingsPresenter.settled(it, cafeReminders = enabled) }
+        }
+    }
+
+    fun onToggleFriendActivity(enabled: Boolean) {
+        pendingNotifications.update { it.copy(friendActivity = enabled) }
+        viewModelScope.launch {
+            notificationRepository.updatePreferences(friendActivity = enabled)
+            pendingNotifications.update { NotificationSettingsPresenter.settled(it, friendActivity = enabled) }
+        }
+    }
+
+    fun onOpenSettings() {
+        viewModelScope.launch { notificationRepository.refreshPreferences() }
     }
 
     fun onUpdateUsername(newName: String) {

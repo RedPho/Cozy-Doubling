@@ -27,9 +27,20 @@ class FocusSessionResponse(BaseModel):
     last_task_text: Optional[str] = None
     end_reason: Optional[str] = None
     was_capped: bool = False
+    # The Long Table ([CAFE-06], [CAFE-07]). cafe_bonus_leaves is already part of earned_leaves.
+    cafe_bonus_leaves: int = 0
+    stamp_earned: bool = False
+    # "theme" (first full card) or "leaves" (every later card), when this session completed a card.
+    card_reward: Optional[str] = None
+    card_reward_leaves: int = 0
+    # Stamps on the card right after this session (a card it completed counts as full), when known.
+    stamps_on_card: Optional[int] = None
+    stamps_per_card: Optional[int] = None
 
     @classmethod
-    def from_orm_model(cls, s):
+    def from_orm_model(cls, s, stamps_on_card: Optional[int] = None, stamps_per_card: Optional[int] = None,
+                       card_leaves: int = 0):
+        card_reward = getattr(s, "cafe_card_reward", None)
         return cls(
             id=s.id,
             user_id=s.user_id,
@@ -42,4 +53,10 @@ class FocusSessionResponse(BaseModel):
             last_task_text=s.last_task_text,
             end_reason=getattr(s, "end_reason", None),
             was_capped=bool(getattr(s, "was_capped", False)),
+            cafe_bonus_leaves=getattr(s, "cafe_bonus_leaves", 0) or 0,
+            stamp_earned=(getattr(s, "cafe_stamps_earned", 0) or 0) > 0,
+            card_reward=card_reward,
+            card_reward_leaves=card_leaves if card_reward == "leaves" else 0,
+            stamps_on_card=stamps_on_card,
+            stamps_per_card=stamps_per_card,
         )

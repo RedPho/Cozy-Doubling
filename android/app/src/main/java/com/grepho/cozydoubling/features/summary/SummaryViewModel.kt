@@ -52,7 +52,8 @@ class SummaryViewModel(
                             wasCapped = session.wasCapped,
                             isLoading = false,
                             wasInterrupted = interrupted,
-                            loadError = false
+                            loadError = false,
+                            longTable = session.longTable
                         )
                     }
                 } else {

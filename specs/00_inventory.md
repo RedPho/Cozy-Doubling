@@ -35,7 +35,8 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | **Billing / Subscriptions** | `ShopPage.kt`, `SettingsPage.kt` | `ShopViewModel`, `SettingsViewModel` | `core/billing/BillingRepository` | `RemoteBillingRepository` |
 | **Journey** | `JourneyPage.kt` (Oasis tab) | `JourneyViewModel` | `ProfileRepository` | `RemoteProfileRepository` |
 | **Safety** | `FocusRoomPage.kt`, `FriendsPage.kt` | `FocusRoomViewModel`, `FriendsViewModel` | `core/safety/SafetyRepository` | `RemoteSafetyRepository` |
-| **Notifications** | `CozyFirebaseMessagingService.kt` | `MainActivity`, `SettingsViewModel` | `core/notifications/NotificationRepository` | `RemoteNotificationRepository` |
+| **Notifications** | `CozyFirebaseMessagingService.kt`, `SettingsPage.kt` (Notifications group), `core/components/NotificationPermission.kt` | `MainActivity`, `SettingsViewModel`, `NotificationNudgePolicy`, `NotificationSettingsPresenter` | `core/notifications/NotificationRepository` (push token + preferences), `NotificationNudgeStore` | `RemoteNotificationRepository`, `SharedPrefsNotificationNudgeStore` |
+| **The Long Table (café hours)** | `HomePage.kt` (`CafeHomeCard`: seat line, chips, stamp cups), `FocusRoomPage.kt` (`CafeRoomLine`), `CafeUi.kt`, Summary (`LongTableSummaryRows`) | `CafeViewModel`, `CafePresenter` (`seatLine`, `newSinceSaved`), `CafeClock`, `resolveLongTableSummary` | `core/cafe/CafeRepository`, `SeatMemoryStore` | `RemoteCafeRepository`, `SharedPrefsSeatMemoryStore` |
 | **Connectivity** | `ConnectionErrorDialog.kt` | `ConnectionStateManager`, `ConnectivityObserver` | *(Local Android `ConnectivityManager`)* | — |
 
 ---
@@ -46,14 +47,15 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Router (`backend/app/routers/`) | Endpoints | Responsibility |
 |---|---|---|
-| `auth.py` (`/api/auth`) | `POST /register`, `POST /login`, `POST /google`, `GET /me`, `POST /logout`, `DELETE /account` | JWT issuance, Bcrypt hashing, profile & 8-char tag provisioning, 7-step ordered cascade account deletion |
-| `profile.py` (`/api/profile`) | `GET ""`, `PATCH ""`, `POST /fcm-token` | Profile read, whitelisted display-name update (non-blank validated), push token registration |
-| `sessions.py` (`/api/sessions`) | `POST /start`, `POST /{session_id}/finish`, `GET /{session_id}` | Server-timestamped session creation, friend push notification dispatch, single-processing reward calculation (`max(1, duration_min * 1 + tasks * 3)`) |
-| `friends.py` (`/api/friends`) | `POST /request`, `POST /{sender_id}/accept`, `POST /{sender_id}/reject`, `DELETE /{friend_id}`, `GET ""`, `GET /requests` | Tag lookup (case/`#` normalized), canonical `(user_id_1 < user_id_2)` uniqueness, mutual auto-accept, unfriend, block-filtered friend stories & incoming requests |
-| `shop.py` (`/api/shop`) | `GET /items`, `POST /buy` | Seeded catalog with Material 3 palettes (`System Default`, `Peach Blossom`, `Midnight Velvet`, supporter passes), atomic leaf purchase |
+| `auth.py` (`/api/auth`) | `POST /register`, `POST /login`, `POST /google`, `GET /me`, `POST /logout`, `DELETE /account` | JWT issuance, Bcrypt hashing, profile & 8-char tag provisioning, 8-step ordered cascade account deletion (`[AUTH-07]`) |
+| `profile.py` (`/api/profile`) | `GET ""`, `PATCH ""`, `POST /fcm-token`, `DELETE /fcm-token`, `GET /notification-preferences`, `PATCH /notification-preferences` | Profile read, whitelisted display-name update (non-blank validated), push token registration (with the app's `app_version`) and sign-out clearing, Long Table reminders & friend activity switches (`[NOTIF-01]`) |
+| `sessions.py` (`/api/sessions`) | `POST /start`, `POST /{session_id}/finish`, `GET /{session_id}` | Server-timestamped session creation, friend push notification dispatch (respects blocks and the friend activity switch, never muted by café hour, `[ROOM-05]`), single-processing reward calculation (`max(1, duration_min * 1 + tasks * 3)` plus the Long Table bonus, `[CAFE-06]`), stamps right after (`services/long_table.py`, `[CAFE-07]`); finish and get return the bonus and the caller's card |
+| `cafe.py` (`/api/cafe`) | `GET /status`, `POST /seat`, `DELETE /seat` | The Long Table schedule and live counts (people in the room, seats saved, never who), idempotent seat save/cancel, Leaves multiplier and the caller's own stamp card with what filling it gives (`next_card_reward`, `reward_theme_palette`) (`[CAFE-01]`, `[CAFE-02]`, `[CAFE-06]`, `[CAFE-07]`). The café push scheduler runs in `main.py` every 30 s (`services/cafe_hours.py`, `[CAFE-03]`). Config: `CAFE_HOURS_UTC`, `CAFE_HOUR_MINUTES`, `CAFE_HEADS_UP_MINUTES`, `CAFE_LEAF_MULTIPLIER` (3), `CAFE_STAMP_MINUTES` (15), `CAFE_STAMPS_PER_CARD` (10), `CAFE_CARD_LEAVES` (500) |
+| `friends.py` (`/api/friends`) | `POST /request`, `POST /{sender_id}/accept`, `POST /{sender_id}/reject`, `DELETE /{friend_id}`, `GET ""`, `GET /requests` | Tag lookup (case/`#` normalized), canonical `(user_id_1 < user_id_2)` uniqueness, mutual auto-accept, unfriend, block-filtered friend stories & incoming requests, phone pushes for a new request and an acceptance (`[SOC-09]`) |
+| `shop.py` (`/api/shop`) | `GET /items`, `POST /buy` | Seeded catalog with Material 3 palettes (`System Default`, `Peach Blossom`, `Midnight Velvet`, supporter passes), atomic leaf purchase. `reward_only` items (The Long Table theme) are listed only to their owner and refused by `/buy` with `403` (`[CAFE-07]`) |
 | `inventory.py` (`/api/inventory`) | `GET ""`, `POST /equip`, `POST /unequip` | Owned + supporter-unlocked themes, ownership-validated equipping, revert to `system_default` |
 | `subscriptions.py` (`/api/subscriptions`) | `POST /webhook`, `POST /sync` | Entitlement activation (`INITIAL_PURCHASE`/`RENEWAL`/`RESTORE`/`TRANSFER`) & expiration (`EXPIRATION`/`REVOCATION`) with automatic premium-theme reversion |
-| `safety.py` (`/api/safety`) | `POST /block`, `POST /unblock`, `GET /blocks`, `POST /report` | Idempotent blocking/unblocking, real-time WebSocket notifications to both users, room separation, conduct violation reporting |
+| `safety.py` (`/api/safety`) | `POST /block`, `POST /unblock`, `GET /blocks`, `GET /blocked-profiles`, `POST /report` | Idempotent blocking/unblocking, real-time WebSocket notifications to both users, room separation, conduct violation reporting |
 
 ### 3.2 Real-Time WebSockets (`backend/app/main.py` & `websockets/`)
 
@@ -67,11 +69,14 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | Table | Key Columns & Constraints |
 |---|---|
 | `users` | `id` (PK), `email` (unique, normalized lowercase), `hashed_password` (nullable for Google) |
-| `profiles` | `id` (PK/FK `users.id`), `display_name`, `player_tag` (unique 8-char charset `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`), `equipped_theme_id`, `leaves`, `total_minutes_focused`, `is_supporter`, `fcm_token`, `created_at` |
-| `focus_sessions` | `id` (PK), `user_id`, `start_time`, `end_time`, `duration_minutes`, `tasks_completed`, `earned_leaves`, `last_task_text`, `is_processed` |
+| `profiles` | `id` (PK/FK `users.id`), `display_name`, `player_tag` (unique 8-char charset `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`), `equipped_theme_id`, `leaves`, `total_minutes_focused`, `is_supporter`, `fcm_token`, `fcm_app_version` (versionCode of the app that sent the token; null for 2.0.0, which never gets Long Table pushes), `cafe_push_enabled` (default `true`), `friend_push_enabled` (default `true`), `created_at`. New columns are added to existing databases on boot by `ensure_schema_migrations` |
+| `focus_sessions` | `id` (PK), `user_id`, `start_time`, `end_time`, `duration_minutes`, `tasks_completed`, `earned_leaves` (includes `cafe_bonus_leaves`), `last_task_text`, `is_processed`, `cafe_bonus_leaves`, `cafe_stamps_earned`, `cafe_card_reward` (`[CAFE-06]`, `[CAFE-07]`) |
 | `friendships` | Composite PK `(user_id_1, user_id_2)` with canonical `user_id_1 < user_id_2`, `requester_id`, `status` (`pending`/`accepted`), `accepted_at` |
-| `item_categories`, `items`, `theme_details`, `user_inventory` | Seeded catalog + 18-token Material 3 palette + per-user owned items |
+| `item_categories`, `items`, `theme_details`, `user_inventory` | Seeded catalog + 18-token Material 3 palette + per-user owned items. `items.reward_only` marks themes that are earned, never sold |
 | `user_blocks`, `user_reports` | Bidirectional block filtering + conduct violation audit trail |
+| `cafe_seats` | Composite PK `(user_id, hour_start)`, `user_id` FK `users.id` `ON DELETE CASCADE`, `created_at`; deleted a day after the hour (`[CAFE-02]`) |
+| `cafe_pushes` | Composite PK `(hour_start, kind)` claimed **before** sending so each push goes out at most once, `claimed_at`, `recipients` (`[CAFE-03]`) |
+| `cafe_stamps` | Composite PK `(user_id, hour_start)`, one stamp per Long Table hour, `user_id` FK `users.id` `ON DELETE CASCADE`, `created_at`; kept for the account's life, deleted with it (`[CAFE-07]`) |
 
 ---
 
@@ -79,14 +84,16 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Layer | Command | Coverage |
 |---|---|---|
-| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 25 tests covering auth, profile, sessions, friends, shop, inventory, subscriptions, safety, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | ViewModel logic, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
-| **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 11 suites/scenarios (4 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
+| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 181 tests (December 2026) covering auth, profile, push token app version, notification preferences, sessions, friends, friend request pushes, shop, inventory, subscriptions, safety, The Long Table (schedule, seats, never-twice pushes only to apps that have it, 3× Leaves, stamp card), migrations, and live Uvicorn WebSocket concurrency/pool checks |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 96 tests (December 2026): ViewModel and presenter logic, café clock and nudge policy, Long Table seat lines, chips and summary, string parity across 6 languages, push parsing, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 12 suites/scenarios (5 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---
 
 ## 5. Known Gaps Tracked in Backlog
-- **Unfriend UI (`[SOC-05]`):** Backend `DELETE /api/friends/{friend_id}` exists; Android `FriendsPage` / `FriendsRepository` UI wiring needed.
-- **Unblock UI (`[SAFE-04]`):** Backend `POST /api/safety/unblock` exists; Settings "Blocked Users" management screen needed.
-- **Background Focus Continuity (`[ROOM-06]`):** Android foreground service, persistent notification, and optional floating mini-widget needed so backgrounding does not drop sessions or WebSockets.
-- **Persistent Auth Token Storage (`[AUTH-09]`):** `ApiClient.authToken` is currently in-memory only; encrypted local token persistence is needed to survive cold app restarts.
+- **1.x account migration (`[AUTH-12]`):** release blocker; Supabase accounts must move to the new backend.
+- **Password reset (`[AUTH-10]`):** no "Forgot password?" flow yet.
+- **Targeted invites (`[SOC-08]`):** friend pushes are broadcast on session start only.
+- **Localization parity (`[UI-02]`):** Android lint reports 31 `MissingTranslation` errors for older strings in `tr`/`de`/`es`/`fr`/`it`.
+- **First device runs pending:** `[E2E-12]` is automated but has not run on an emulator yet; the notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` need a manual check on a phone.
+- Every other `Planned` story is listed in [epics.md](epics.md).
