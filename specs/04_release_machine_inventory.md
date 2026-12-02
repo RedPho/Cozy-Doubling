@@ -1,6 +1,6 @@
 # Release Secrets & Build Flow
 
-> 1.1.0 (`versionCode 9`, commit `b949621`, Supabase) is live on Play. 2.0 ships as a beta first, then the same build is promoted.
+> 2.0.0 (`versionCode 10`) is live on Play since 2026-11-29; it replaced 1.1.0 (`versionCode 9`, commit `b949621`, Supabase). Next: 2.1.0 (`versionCode 11`). Every release goes to a testing track first, then the same build is promoted.
 >
 > - **Secrets** live in the repo's git-ignored **`secrets/`** folder on the development PC. Never commit them.
 > - **Server secrets** are pasted into the hosting provider's environment-variables page.
