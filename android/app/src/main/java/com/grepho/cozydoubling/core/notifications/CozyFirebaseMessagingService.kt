@@ -53,8 +53,13 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         showNotification(title, body)
     }
 
-    /** Café hour pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
+    /** The Long Table pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
     private fun showCafeNotification(push: CafePush, data: Map<String, String>) {
+        val multiplier = when (push) {
+            is CafePush.HeadsUp -> push.multiplier
+            is CafePush.Opening -> push.multiplier
+        }
+        val leaves = if (multiplier > 1) " " + getString(R.string.cafe_push_leaves_suffix, multiplier) else ""
         val (title, body) = when (push) {
             is CafePush.HeadsUp -> getString(R.string.cafe_push_heads_up_title, push.minutes) to
                 if (push.seats > 0) {
@@ -68,7 +73,7 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
                 } else {
                     getString(R.string.cafe_push_open_body_empty)
                 }
-        }
+        }.let { (title, body) -> title to body + leaves }
         // The same tag replaces rather than stacks, so a repeated delivery never shows twice.
         showNotification(
             title = title,

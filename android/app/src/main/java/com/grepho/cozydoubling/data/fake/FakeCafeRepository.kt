@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** In-memory café hours: one 60 minute hour a day at 18:00 UTC, like the default server config. */
+/** In-memory café hours (The Long Table): one 60 minute hour a day at 18:00 UTC with 3× Leaves, like the default server config. */
 class FakeCafeRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     private val openAtUtcMinute: Int = 18 * 60,
@@ -17,6 +17,8 @@ class FakeCafeRepository(
     var peopleInRoom: Int = 0
     /** Seats saved by other (pretend) people, for previews and tests. */
     var otherSeats: Int = 0
+    var leafMultiplier: Int = 3
+    var stampsOnCard: Int = 0
     private val seatStarts = mutableSetOf<Long>()
 
     private val _status = MutableStateFlow<CafeStatus?>(null)
@@ -46,7 +48,9 @@ class FakeCafeRepository(
             peopleInRoom = peopleInRoom,
             seatHour = seatHour,
             seatsSaved = otherSeats + if (mine) 1 else 0,
-            mySeat = mine
+            mySeat = mine,
+            leafMultiplier = leafMultiplier,
+            stampsOnCard = stampsOnCard
         )
     }
 

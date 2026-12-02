@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.Color
 import com.grepho.cozydoubling.core.profile.Profile
 import com.grepho.cozydoubling.core.safety.BlockedUser
 import com.grepho.cozydoubling.core.theming.ThemePalette
+import com.grepho.cozydoubling.features.room.CardReward
 import com.grepho.cozydoubling.features.room.FocusSession
+import com.grepho.cozydoubling.features.room.LongTableResult
 import com.grepho.cozydoubling.features.room.ParticipantPresence
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,7 +74,14 @@ data class FocusSessionDto(
     @SerialName("is_processed") val isProcessed: Boolean = false,
     @SerialName("duration_minutes") val durationMinutes: Int = 0,
     @SerialName("end_reason") val endReason: String? = null,
-    @SerialName("was_capped") val wasCapped: Boolean = false
+    @SerialName("was_capped") val wasCapped: Boolean = false,
+    // The Long Table ([CAFE-06], [CAFE-07]); cafe_bonus_leaves is already part of earned_leaves.
+    @SerialName("cafe_bonus_leaves") val cafeBonusLeaves: Long = 0,
+    @SerialName("stamp_earned") val stampEarned: Boolean = false,
+    @SerialName("card_reward") val cardReward: String? = null,
+    @SerialName("card_reward_leaves") val cardRewardLeaves: Long = 0,
+    @SerialName("stamps_on_card") val stampsOnCard: Int? = null,
+    @SerialName("stamps_per_card") val stampsPerCard: Int? = null
 ) {
     fun toDomain(): FocusSession = FocusSession(
         id = id,
@@ -84,7 +93,19 @@ data class FocusSessionDto(
         isProcessed = isProcessed,
         durationMinutes = durationMinutes,
         endReason = endReason,
-        wasCapped = wasCapped
+        wasCapped = wasCapped,
+        longTable = LongTableResult(
+            bonusLeaves = cafeBonusLeaves.coerceAtLeast(0),
+            stampEarned = stampEarned,
+            cardReward = when (cardReward) {
+                "theme" -> CardReward.THEME
+                "leaves" -> CardReward.LEAVES
+                else -> null
+            },
+            cardRewardLeaves = cardRewardLeaves.coerceAtLeast(0),
+            stampsOnCard = stampsOnCard,
+            stampsPerCard = stampsPerCard
+        )
     )
 }
 

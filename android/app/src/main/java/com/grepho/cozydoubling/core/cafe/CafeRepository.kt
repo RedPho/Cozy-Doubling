@@ -9,7 +9,7 @@ data class CafeHourWindow(
 )
 
 /**
- * What the server said about café hours, plus how far the phone's clock is off from the server's,
+ * What the server said about café hours ("The Long Table" in the app), plus how far the phone's clock is off from the server's,
  * so countdowns stay right on phones with a wrong clock.
  */
 data class CafeStatus(
@@ -22,8 +22,23 @@ data class CafeStatus(
     val seatsSaved: Int,
     val mySeat: Boolean,
     /** serverTime - deviceTime when this status arrived. Add it to the device clock. */
-    val clockOffsetMs: Long = 0
+    val clockOffsetMs: Long = 0,
+    /** The Long Table rewards ([CAFE-06], [CAFE-07]): Leaves per focus minute at the table. */
+    val leafMultiplier: Int = 1,
+    /** Focus minutes at the table that earn that hour's stamp. */
+    val stampMinutes: Int = 15,
+    /** The caller's own loyalty card. */
+    val stampsOnCard: Int = 0,
+    val stampsPerCard: Int = 10
 )
+
+/** How many chairs were saved when I saved mine, for "+2 since you saved" ([CAFE-05]). Phone only. */
+data class SeatMemory(val hourStartMs: Long, val seatsWhenSaved: Int)
+
+interface SeatMemoryStore {
+    fun load(): SeatMemory?
+    fun save(memory: SeatMemory?)
+}
 
 interface CafeRepository {
     /** Latest known status; null until the first successful refresh. */

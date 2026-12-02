@@ -327,6 +327,17 @@ def test_finish_response_reports_bonus_and_stamp(client, long_table_on, monkeypa
     assert body["stamp_earned"] is True
     assert (body["stamps_on_card"], body["stamps_per_card"]) == (1, 10)
     assert (body["card_reward"], body["card_reward_leaves"]) == (None, 0)
+    # The summary screen reads the same numbers back.
+    again = client.get(f"/api/sessions/{sid}", headers=alice["headers"]).json()
+    assert {k: again[k] for k in ("cafe_bonus_leaves", "stamp_earned", "stamps_on_card", "stamps_per_card")} == {
+        k: body[k] for k in ("cafe_bonus_leaves", "stamp_earned", "stamps_on_card", "stamps_per_card")}
+
+
+def test_an_open_session_has_no_card_numbers(client, long_table_on):
+    alice = create_user_helper(client, "alice@cozy.com")
+    sid = client.post("/api/sessions/start", headers=alice["headers"]).json()["session_id"]
+    body = client.get(f"/api/sessions/{sid}", headers=alice["headers"]).json()
+    assert (body["stamps_on_card"], body["stamp_earned"], body["cafe_bonus_leaves"]) == (None, False, 0)
 
 
 def test_finish_response_shows_a_completed_card_as_full(client, long_table_on, monkeypatch):

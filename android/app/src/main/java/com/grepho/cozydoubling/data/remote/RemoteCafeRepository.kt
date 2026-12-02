@@ -33,7 +33,12 @@ data class CafeStatusDto(
     @SerialName("people_in_room") val peopleInRoom: Int = 0,
     @SerialName("seat_hour") val seatHour: CafeHourDto,
     @SerialName("seats_saved") val seatsSaved: Int = 0,
-    @SerialName("my_seat") val mySeat: Boolean = false
+    @SerialName("my_seat") val mySeat: Boolean = false,
+    // The Long Table rewards; defaults keep an older server readable.
+    @SerialName("leaf_multiplier") val leafMultiplier: Int = 1,
+    @SerialName("stamp_minutes") val stampMinutes: Int = 15,
+    @SerialName("stamps_on_card") val stampsOnCard: Int = 0,
+    @SerialName("stamps_per_card") val stampsPerCard: Int = 10
 ) {
     fun toDomain(deviceNowMs: Long) = CafeStatus(
         isOpen = isOpen,
@@ -44,7 +49,11 @@ data class CafeStatusDto(
         seatHour = seatHour.toDomain(),
         seatsSaved = seatsSaved,
         mySeat = mySeat,
-        clockOffsetMs = serverTimeMs - deviceNowMs
+        clockOffsetMs = serverTimeMs - deviceNowMs,
+        leafMultiplier = leafMultiplier.coerceAtLeast(1),
+        stampMinutes = stampMinutes.coerceAtLeast(1),
+        stampsPerCard = stampsPerCard.coerceAtLeast(1),
+        stampsOnCard = stampsOnCard.coerceIn(0, stampsPerCard.coerceAtLeast(1))
     )
 }
 

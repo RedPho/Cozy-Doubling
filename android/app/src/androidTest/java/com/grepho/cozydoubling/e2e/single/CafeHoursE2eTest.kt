@@ -22,11 +22,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Single-device E2E for E2E-12: café hours on Home ([CAFE-01], [CAFE-02]) and
- * Settings > Notifications ([NOTIF-01], [SOC-07]).
+ * Single-device E2E for E2E-12: The Long Table (café hours) on Home ([CAFE-01], [CAFE-02], [CAFE-05],
+ * [CAFE-06], [CAFE-07]) and Settings > Notifications ([NOTIF-01], [SOC-07]).
  *
- * scripts/run_e2e.py starts the backend with café hour about 3 hours ahead, so Home is always in
- * the calm "Next café hour …" state and "Save me a seat" is available.
+ * scripts/run_e2e.py starts the backend with the table about 3 hours ahead, so Home is always in
+ * the calm "The Long Table · today at …" state and "Pull up a chair" is available.
  */
 @RunWith(AndroidJUnit4::class)
 class CafeHoursE2eTest {
@@ -53,17 +53,23 @@ class CafeHoursE2eTest {
         val password = "StrongPassword1!"
         composeRule.registerWithEmailUi(email, password)
 
-        // Home: the café card shows the next café hour and the live count line.
+        // Home: the card shows the next Long Table, who is coming, 3× Leaves and an empty stamp card.
         composeRule.waitUntilNodeExists(hasTestTag("cafe_home_card"))
-        composeRule.waitUntilNodeExists(hasText("Next café hour", substring = true))
+        composeRule.waitUntilNodeExists(hasText("The Long Table · ", substring = true))
         composeRule.onNodeWithTag("cafe_people_now").assertIsDisplayed()
+        composeRule.onNodeWithTag("cafe_seat_line").assertIsDisplayed()
+        composeRule.onNodeWithTag("cafe_leaves_chip").assertIsDisplayed()
+        composeRule.waitUntilNodeExists(hasText("0/10 stamps", substring = true))
 
-        // Save me a seat, then cancel it.
+        // Pull up a chair: the line now counts me in; then give it up again.
         composeRule.onNodeWithTag("cafe_seat_button").performClick()
-        composeRule.waitUntilNodeExists(hasText("Seat saved"))
-        composeRule.waitUntilNodeExists(hasText("1 seat saved", substring = true))
+        composeRule.waitUntilNodeExists(hasText("Your chair is saved"))
+        composeRule.waitUntilNodeExists(
+            hasTestTag("cafe_seat_line") and (hasText("You're first at the table", substring = true) or
+                hasText("You and ", substring = true))
+        )
         composeRule.onNodeWithTag("cafe_seat_button").performClick()
-        composeRule.waitUntilNodeExists(hasText("Save me a seat"))
+        composeRule.waitUntilNodeExists(hasText("Pull up a chair"))
 
         // Notifications are allowed by the harness, so neither banner shows.
         composeRule.onNodeWithTag("cafe_notification_nudge").assertDoesNotExist()

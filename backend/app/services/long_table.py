@@ -76,9 +76,11 @@ def stamps_on_card(total: int, per_card: int) -> int:
     return total % per_card
 
 
-def finish_response(db: Session, session: FocusSession):
-    """The finish response, with where the stamp card stands right after this session."""
+def session_response(db: Session, session: FocusSession):
+    """A session for the API; once finished, with where the stamp card stands (the summary shows it)."""
     from app.schemas.session import FocusSessionResponse
+    if not session.is_processed:
+        return FocusSessionResponse.from_orm_model(session)
     try:
         rules = LongTableRules.from_settings()
     except ValueError:  # pragma: no cover - startup refuses a bad configuration

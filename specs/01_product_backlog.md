@@ -285,9 +285,10 @@ As a user, I want to permanently delete my account and data from Settings so tha
   3. All focus sessions associated with the user are deleted.
   4. All blocks by or against the user are deleted.
   5. Reports against the user are deleted; reports the user filed are kept with the reporter unlinked.
-  6. All café hour seats of the user are deleted (`[CAFE-02]`).
-  7. The user profile is deleted (including its notification preferences, `[NOTIF-01]`).
-  8. The underlying authentication record is deleted.
+  6. All Long Table (café hour) seats of the user are deleted (`[CAFE-02]`).
+  7. All Long Table stamps of the user are deleted (`[CAFE-07]`).
+  8. The user profile is deleted (including its notification preferences, `[NOTIF-01]`).
+  9. The underlying authentication record is deleted.
 - After server-side deletion, the app executes the local sign-out and cleanup sequence ([AUTH-06]).
 
 ### Acceptance Criteria
@@ -467,7 +468,7 @@ As a focusing user, I want my friends to be notified when I enter a focus room s
   - Body: `"[Display Name] just entered the focus room."` (Falls back to `"A friend just entered the focus room."` if name is unavailable).
 - Users who have blocked the entering player or are blocked by the entering player must not receive the notification.
 - Friends who turned off **Settings > Notifications > Friend activity** are skipped (`[SOC-07]`).
-- Café hour never mutes friend pushes: a friend sitting down notifies as usual before, during and after café hour (`[CAFE-03]`).
+- The Long Table (café hour) never mutes friend pushes: a friend sitting down notifies as usual before, during and after it (`[CAFE-03]`).
 - Sent on the Android `"Friend Activity"` notification channel. Targeted invites to one friend are planned in `[SOC-08]`.
 
 ### Acceptance Criteria
@@ -475,7 +476,7 @@ As a focusing user, I want my friends to be notified when I enter a focus room s
 - [ ] Given user A and user C have a pending (unaccepted) friendship request, when user A enters the room, then user C receives no notification.
 - [ ] Given user A and user D are mutual friends but user D has blocked user A, then user D receives no notification.
 - [x] Given friend B turned Friend activity off, when user A starts a session, then B receives no notification; turned back on, B receives it again (`backend/tests/test_notification_preferences.py`).
-- [x] Given café hour starts in 5 minutes, then only friends with café hour reminders off are notified; 6 hours away, all friends are (`backend/tests/test_cafe_hours.py`).
+- [x] Given The Long Table starts in 5 minutes, has just started, or is 6 hours away, then every friend with Friend activity on is notified, Long Table reminders on or off (`backend/tests/test_cafe_hours.py`).
 
 ### Open Questions
 - None.
@@ -884,7 +885,7 @@ As a user with many friends, I want to turn off the "a friend sat down in the ro
 ### Acceptance Criteria
 - [x] Given user B turns Friend activity off, when user A starts a focus session, then user B receives no push notification (`backend/tests/test_notification_preferences.py`).
 - [x] Given user B turns it back on, then the next session start notifies B again.
-- [x] Given user B turns café hour reminders off, then friend pushes to B are unchanged.
+- [x] Given user B turns Long Table reminders off, then friend pushes to B are unchanged.
 - [x] Given an existing database without the column, then boot adds it with every account switched on.
 
 ### Open Questions
@@ -1388,20 +1389,23 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 ---
 ---
 
-# Epic: Café Hours
+# Epic: The Long Table (Café Hours)
 
-**Goal:** Turn a quiet room into a shared moment. Once a day everyone is invited to sit down at the same time, so nobody body-doubles alone, and the design works without the developer being there.  
+**Goal:** Turn a quiet room into a shared moment. Once a day everyone is invited to sit down at one long café table at the same time, so nobody body-doubles alone, and the design works without the developer being there. Something is in it for the people who come: 3× Leaves and a loyalty stamp card.  
 **Scope:**
-- Server-configured daily café hour(s) and countdown
-- "Save me a seat" and a live, counts-only "people in the café" line
+- Server-configured daily Long Table hour(s) and countdown
+- "Pull up a chair" (a saved seat), direct seat lines and a live, counts-only "people in the café" line
 - Heads-up and seat pushes that are never sent twice
-- Home café card, room line and a calm notifications nudge
+- Home card, room line and a calm notifications nudge
+- 3× Leaves for focus minutes at the table and a stamp card with rewards
 
-**Wording rule:** the focus room never closes. Café hour is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
+**Naming rule:** people read **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
+
+**Wording rule:** the focus room never closes. The Long Table is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
 
 ---
 
-## [CAFE-01] Daily Café Hour Schedule & Countdown
+## [CAFE-01] Daily Long Table Schedule & Countdown
 **Priority:** High  
 **Status:** `Implemented`
 
@@ -1410,14 +1414,15 @@ As someone who body-doubles, I want one shared time each day when everyone sits 
 
 ### Business Rules & Constraints
 - Server config: `CAFE_HOURS_UTC` (default `18:00`; a comma-separated list adds more hours without an app release), `CAFE_HOUR_MINUTES` (default `60`), `CAFE_HEADS_UP_MINUTES` (default `15`). An invalid value refuses to boot.
-- `GET /api/cafe/status` returns `server_time_ms`, `is_open`, `current`, `next` (ISO and epoch ms), `heads_up_minutes`, `people_in_room`, `seat_hour`, `seats_saved`, `my_seat`. Counts only; it never says who.
+- `GET /api/cafe/status` returns `server_time_ms`, `is_open`, `current`, `next` (ISO and epoch ms), `heads_up_minutes`, `people_in_room`, `seat_hour`, `seats_saved`, `my_seat`, and the rewards (`leaf_multiplier`, `stamp_minutes`, and the caller's own `stamps_on_card` / `stamps_per_card`, `[CAFE-06]`, `[CAFE-07]`). Counts only; it never says who.
 - The app shows times in the phone's timezone and 12/24-hour setting, corrects a wrong phone clock with the server time offset, and refreshes at once when the status no longer matches the present.
 - Live counts (people in the café, seats saved) refresh every 15 s while the café card or room line is on screen and the app is in the foreground, and on the first tick after coming back. Nothing polls in the background. The phone that saves or cancels a seat sees its own change at once.
-- Home café card:
-  - Later: `"Next café hour today at 21:00"` / `"…tomorrow at 21:00"`, `"in 2h 15m"`.
-  - Within an hour: `"Café hour starts in 25 min"`, `"Everyone sits down together at 21:00"`.
-  - During: `"Café hour is on"`, `"Until 22:00, come sit with everyone"`.
-- Focus room line under the title: `"Next café hour at 21:00 · in 2h 15m"` or `"Café hour now · until 22:00"`.
+- Home card:
+  - Later: `"The Long Table · today at 21:00"` / `"…tomorrow at 21:00"`, `"in 2h 15m"`.
+  - Within an hour: `"The Long Table starts in 25 min"`, `"Everyone sits down together at 21:00"`.
+  - During: `"The Long Table is on"`.
+  - Then the seat line (`[CAFE-05]`), the `"3× Leaves"` chip (`[CAFE-06]`) and the stamp cups (`[CAFE-07]`).
+- Focus room line under the title: `"Next Long Table at 21:00 · in 2h 15m · 3× Leaves"` or `"The Long Table now · until 22:00 · 3× Leaves"` (the Leaves part only when the multiplier is above 1).
 - All copy in the 6 app languages (`en`, `tr`, `de`, `es`, `fr`, `it`).
 
 ### Acceptance Criteria
@@ -1426,23 +1431,23 @@ As someone who body-doubles, I want one shared time each day when everyone sits 
 - [x] Given the phone clock is 5 minutes behind the server, then the countdown is still right (`CafeHoursTest`).
 - [x] Local time is right in Istanbul, Berlin, New York, Los Angeles and Kolkata, across both daylight-saving switches; "today"/"tomorrow" follows the local day.
 - [x] Countdowns round minutes up and never show 0.
-- [ ] Given café hour is about 3 hours away, then Home shows `"Next café hour …"` (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given the table is about 3 hours away, then Home shows `"The Long Table · …"`, the seat line, the `"3× Leaves"` chip and `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending).
 
 ### Open Questions
 - Is one café hour a day the right number? A second hour is a config change.
 
 ---
 
-## [CAFE-02] Save Me a Seat & Live "People in the Café" Count
+## [CAFE-02] Pull Up a Chair (Saved Seat) & Live "People in the Café" Count
 **Priority:** High  
 **Status:** `Implemented`
 
 ### Description
-As someone planning to come to café hour, I want to save a seat and see that others are coming, so showing up feels like meeting people rather than hoping someone is there.
+As someone planning to come to The Long Table, I want to save a chair and see that others are coming, so showing up feels like meeting people rather than hoping someone is there.
 
 ### Business Rules & Constraints
-- `POST`/`DELETE /api/cafe/seat` save or cancel a seat for the café hour that is on, else the next one. Both are idempotent and return the café status.
-- "Save me a seat" shows before café hour starts and hides while it is on.
+- `POST`/`DELETE /api/cafe/seat` save or cancel a seat for the hour that is on, else the next one. Both are idempotent and return the café status.
+- The button says `"Pull up a chair"`; once saved, `"Your chair is saved"` (tapping it again gives the chair up). It shows before the table starts and hides while it is on.
 - After a café hour ends, seats refer to the next one. Seats are deleted a day after their hour and on account deletion (`[AUTH-07]`, step 6).
 - Home shows `"N people in the café now"` (distinct people in the room) all day, or `"The café is quiet right now"`.
 - Seat counts are shown, never who saved them.
@@ -1452,7 +1457,7 @@ As someone planning to come to café hour, I want to save a seat and see that ot
 - [x] Given today's café hour has ended, then seats refer to tomorrow's.
 - [x] Given the account is deleted, then its seats are gone.
 - [x] Given another phone has Home open, then a seat saved elsewhere shows there within 15 s; nothing polls while the app is in the background (`CafeHoursTest` cadence; lifecycle-aware collection in `CafeUi.kt`).
-- [ ] Given a signed-in user taps "Save me a seat", then it shows `"Seat saved"` and `"1 seat saved"`; tapping again cancels (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a signed-in user taps "Pull up a chair", then it shows `"Your chair is saved"` and the seat line counts them in; tapping again gives the chair up (`[E2E-12]`, automated; first emulator run pending).
 
 ### Open Questions
 - None.
@@ -1464,26 +1469,26 @@ As someone planning to come to café hour, I want to save a seat and see that ot
 **Status:** `Implemented`
 
 ### Description
-As someone who wants to join café hour, I want one calm reminder before it starts, and a "your seat is ready" ping if I saved a seat, without ever being buzzed twice.
+As someone who wants to join The Long Table, I want one calm reminder before it starts, and a "your chair is ready" ping if I saved one, without ever being buzzed twice.
 
 ### Business Rules & Constraints
-- Heads-up `CAFE_HEADS_UP_MINUTES` before café hour starts, to everyone with café hour reminders on and a push token, except people already in the room.
+- Heads-up `CAFE_HEADS_UP_MINUTES` before the table starts, to everyone with Long Table reminders on and a push token, except people already in the room.
 - When café hour starts, only to people who saved a seat (with reminders on), except people already in the room.
 - A scheduler runs every 30 s and claims `(hour, kind)` in `cafe_pushes` (composite primary key) **before** sending: only the claim that succeeds sends, across restarts, redeploys and several workers. If the server dies mid-send, that push is skipped rather than doubled.
 - Server down at the time? A late heads-up still goes out until café hour starts; a late start ping until 10 minutes after; anything later is skipped.
-- FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel `"Café hours"`.
+- FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel, named `"The Long Table"` (id `cafe_hours_channel` unchanged, so people who muted it stay muted).
 - A push token FCM says no longer exists (`UNREGISTERED`, sender mismatch) is forgotten right away, so it stops failing; the app sends its current token on every start. Other failures (payload, quota, FCM down) keep tokens. The log names failure reasons by type, never tokens. A push that failed is not retried (never twice wins over late).
-- Pushes carry counts so the phone words them in its own language. English fallback: `"Café hour starts in 15 minutes"` / `"N people saved a seat. Come sit down together."`, and `"Café hour has started"` / `"Your seat is ready. N people are already here."`.
+- Pushes carry counts and the Leaves `multiplier` so the phone words them in its own language. The heads-up reaches seat holders too, so it never says "don't let them sit alone". English fallback: `"The Long Table starts in 15 minutes"` / `"N people have pulled up a chair. Join them. 3× Leaves at the table."` (nobody yet: `"Be the first to pull up a chair."`), and `"The Long Table has started"` / `"Your chair is ready. N people are already at the table. 3× Leaves at the table."` (nobody yet: `"…Be the first to sit down."`). The Leaves sentence is left out when the multiplier is 1.
 - Friend pushes are separate and never muted by café hour: people want to know when a friend sits down, café hour or not (`[ROOM-05]`).
-- Switched by **Settings > Notifications > Café hour reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
+- Switched by **Settings > Notifications > Long Table reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
 
 ### Acceptance Criteria
 - [x] Repeated ticks, a restart and 8 concurrent workers on one database send each push once (`backend/tests/test_cafe_hours.py`; breaking the claim on purpose makes these fail).
 - [x] The heads-up reaches reminder-on users not in the room; the start ping reaches only seat holders.
 - [x] Late pushes inside the grace windows go out; later ones are skipped.
 - [x] Fallback wording matches the event framing.
-- [x] The app parses café push data and leaves friend pushes alone (`CafeHoursTest`).
-- [x] Given café hour is about to start, has just started, or is hours away, when a friend starts a session, then every friend with Friend activity on is notified, café hour reminders on or off (`backend/tests/test_cafe_hours.py`).
+- [x] The app parses café push data (with the multiplier, 1 when an older server leaves it out) and leaves friend pushes alone (`CafeHoursTest`, `LongTableTest`).
+- [x] Given café hour is about to start, has just started, or is hours away, when a friend starts a session, then every friend with Friend activity on is notified, Long Table reminders on or off (`backend/tests/test_cafe_hours.py`).
 - [x] Given a seat holder's token is gone, then the start ping still reaches the others, counts only them, and forgets that token; a payload or quota error never wipes tokens (`backend/tests/test_cafe_hours.py`).
 
 ### Open Questions
@@ -1491,26 +1496,115 @@ As someone who wants to join café hour, I want one calm reminder before it star
 
 ---
 
-## [CAFE-04] Home Café Banner & Calm Notifications Nudge
+## [CAFE-04] Home Long Table Banner & Calm Notifications Nudge
 **Priority:** Medium  
 **Status:** `Implemented`
 
 ### Description
-As someone who keeps notifications off, I still want to notice café hour, and to be asked about notifications at the right moment without being nagged.
+As someone who keeps notifications off, I still want to notice The Long Table, and to be asked about notifications at the right moment without being nagged.
 
 ### Business Rules & Constraints
-- The Home café card turns into a warm highlighted banner from 60 minutes before café hour until it ends.
+- The Home card turns into a warm highlighted banner from 60 minutes before the table starts until it ends.
 - Inside the card, a small banner offers to turn notifications on, only while the phone blocks the app's notifications: hidden for a week after "Not now", gone for good after 3 "Not now"s, and shown again right after saving a seat (the moment it matters). The snooze is stored on the phone only.
 - "Turn on" asks for the Android 13+ permission, and opens the app's notification settings only when Android skipped its prompt (answered in under 600 ms). Older Android opens the settings directly.
 - Settings has its own, always-on banner (`[NOTIF-01]`).
 
 ### Acceptance Criteria
-- [x] Highlight starts an hour before and the seat button hides while café hour is on (`CafeHoursTest`).
+- [x] Highlight starts an hour before and the seat button hides while the table is on (`CafeHoursTest`).
 - [x] The nudge shows only while notifications are off, snoozes for a week, stops after 3 dismissals, and returns after saving a seat.
 - [ ] On a real phone with notifications off, the nudge appears and "Turn on" leads to the prompt or settings (manual check pending).
 
 ### Open Questions
 - None.
+
+## [CAFE-05] The Long Table Name & Direct Seat Lines
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone new, I want the daily café hour to feel like an invitation with real people behind it, so I don't ignore it like any other reminder.
+
+### Business Rules & Constraints
+- User-facing name everywhere (Home card, room line, Settings, Android channel name, pushes, privacy policy): **The Long Table**, translated per the naming rule above.
+- A seat line replaces the bare seat count. Small numbers become an invitation, never "0 seats":
+
+  | When | Seats | Mine? | Line |
+  |---|---|---|---|
+  | before | 0 | – | `"Nobody at the table yet. Be the first to pull up a chair."` |
+  | before | 1 | yes | `"You're first at the table. We'll keep your chair warm."` |
+  | before | 1 | no | `"1 person is coming. Don't let them sit alone."` |
+  | before | N ≥ 2 | yes | `"You and N−1 others are coming."` |
+  | before | N ≥ 2 | no | `"N people are coming. Join them?"` |
+  | during | 0 in the room | – | `"The table is set until 22:00. Be the first to sit down."` |
+  | during | N in the room | – | `"N people at the table now · until 22:00"` |
+
+  "Before" is both the calm and the highlighted state; "during" counts people in the room, not seats. While the table is on, the separate "people in the café" line is hidden (the seat line says it).
+- Every count goes through Android plurals in all 6 languages; the copy is gender-neutral where the language allows.
+- **"+N since you saved"** chip: the phone remembers how many chairs were saved right after it saved its own (on this phone only, per hour). While my chair is saved, new chairs since then show as a chip; it never goes negative and is forgotten when I give the chair up or the hour changes.
+
+### Acceptance Criteria
+- [x] Every row of the table, mine and not mine, before (calm and highlighted) and during (`LongTableTest`; breaking the one-seat rule on purpose makes it fail).
+- [x] The chip counts only new chairs for my hour, never negative, and disappears after giving the chair up (`LongTableTest`).
+- [x] Every new string exists in all 6 languages with the same placeholders and escaped apostrophes (`LongTableTest`).
+- [ ] On two phones, one pulls up a chair: it reads "You're first at the table…", the other "1 person is coming…" within 15 s (manual check pending).
+
+### Open Questions
+- None.
+
+---
+
+## [CAFE-06] 3× Leaves at The Long Table
+**Priority:** High  
+**Status:** `Implemented`
+
+### Description
+As someone deciding whether to come, I want a real reason to focus at the shared time, so the hour is worth planning around.
+
+### Business Rules & Constraints
+- Focus minutes inside a Long Table hour earn `CAFE_LEAF_MULTIPLIER` (default `3`, 1–10) Leaves instead of 1. Task Leaves are unchanged.
+- Worked out on the server when a session is finalized (`finalize_session`), from verified minutes only (`[ECON-01]`): the session's verified minutes are spread evenly over its wall-clock time, and the share that fell inside an hour is "at the table". It never pays more than the verified minutes, including after the 12-hour cap; sessions across midnight or two hours count each part.
+- Bonus = minutes at the table × (multiplier − 1). It is part of `earned_leaves` and also stored as `focus_sessions.cafe_bonus_leaves` (added on boot to existing databases, default 0).
+- Session responses (`POST …/finish` and `GET /api/sessions/{id}`) return `cafe_bonus_leaves`. The summary shows `"Long Table bonus · +N Leaves"`.
+- The Home card shows a `"3× Leaves"` chip all day (from `leaf_multiplier` in the status); hidden when the multiplier is 1.
+
+### Acceptance Criteria
+- [x] Inside, partly inside, after closing, before, a whole hour inside a longer session, offline time, across midnight, two hours, the 12-hour cap, an abandoned session with no verified time, and the multiplier read from config (`backend/tests/test_long_table_rewards.py`; removing the multiplier on purpose makes 5 tests fail).
+- [x] Unrelated backend tests pin the multiplier to 1, so a test run across 18:00 UTC never changes their Leaves (`backend/tests/conftest.py`).
+- [x] The app parses the bonus, and an older server without it reads as no bonus (`LongTableTest`).
+- [ ] Focusing through the start of a table shows the bonus on the summary (manual check pending).
+
+### Open Questions
+- Is 3× too generous for the economy? It is one config value.
+
+---
+
+## [CAFE-07] Long Table Stamp Card
+**Priority:** Medium  
+**Status:** `Implemented`
+
+### Description
+As a regular, I want my visits to add up to something, without a streak that punishes a missed day.
+
+### Business Rules & Constraints
+- At least `CAFE_STAMP_MINUTES` (default `15`, at most the hour's length) of verified focus inside one Long Table hour earns that hour's stamp. One stamp per hour, however many sessions.
+- Stored as `cafe_stamps(user_id, hour_start)`; the composite primary key is the never-twice guard. Granted right after the session's Leaves are committed, in its own transaction with its card reward; the losing insert of a race is rolled back whole. A stamp problem never fails finishing the session.
+- A card holds `CAFE_STAMPS_PER_CARD` (default `10`) stamps. The **first full card** unlocks the **"The Long Table"** theme (warm wood and amber); every later card gives `CAFE_CARD_LEAVES` (default `500`) Leaves. Then a fresh card starts. Missing a day costs nothing.
+- The Long Table theme is `reward_only` (`items.reward_only`, added on boot): `GET /api/shop/items` lists it only to its owner, `POST /api/shop/buy` refuses it with `403`, and once earned it equips like any owned theme.
+- `GET /api/cafe/status` returns the caller's own `stamps_on_card` and `stamps_per_card`, and `stamp_minutes`. Session responses return `stamp_earned`, `stamps_on_card`, `stamps_per_card`, `card_reward` (`"theme"`, `"leaves"` or null) and `card_reward_leaves`; a card this session filled shows as full (`10/10`), not as the fresh card.
+- Home shows a row of cups, filled for stamps on the card, with `"4/10 stamps · 15 min at the table earns one"`. The summary shows `"Stamp collected · 4/10"`, or `"Card complete! The Long Table theme is yours."` / `"Card complete! +500 Leaves"`.
+- Stamps are the user's own data: nobody else sees them. Kept while the account exists; deleted with it (`[AUTH-07]`, step 7).
+
+### Acceptance Criteria
+- [x] 14 minutes give no stamp, 15 give one; two sessions in one hour give one; 8 racing finalizes in one hour give one (`backend/tests/test_long_table_rewards.py`; removing the key on purpose makes these fail).
+- [x] The first full card unlocks the theme once; later cards give Leaves; the status shows only the caller's card.
+- [x] The theme is hidden and refused by the shop until earned, then listed as owned and usable.
+- [x] An invalid `CAFE_*` reward value refuses to boot; an existing database gets the new columns on boot.
+- [x] Deleting the account deletes its stamps.
+- [x] The app maps bonus, stamp and card rewards to summary lines, and an older server to none (`LongTableTest`).
+- [ ] Given a fresh account, then Home shows `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending).
+
+### Open Questions
+- A locked "N/10 stamps" preview of the theme on the Themes tab, once the Themes tab and this branch are both merged.
 
 ---
 ---
@@ -1534,10 +1628,10 @@ As a user, I want one place in Settings to see whether notifications reach me an
 
 ### Business Rules & Constraints
 - **Settings > Notifications** sits above Focus & Safety and contains, in order:
-  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before café hour starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
-  2. **Café hour reminders** switch (`[CAFE-03]`).
+  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
+  2. **Long Table reminders** switch (`[CAFE-03]`).
   3. **Friend activity** switch (`[SOC-07]`).
-  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Café hours"`, `"Friend Activity"` and `"Friend requests"` channels).
+  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"The Long Table"`, `"Friend Activity"` and `"Friend requests"` channels).
 - The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
 - Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
 - A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.

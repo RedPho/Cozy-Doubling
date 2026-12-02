@@ -6,6 +6,8 @@ import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
+import com.grepho.cozydoubling.core.cafe.SeatMemory
+import com.grepho.cozydoubling.core.cafe.SeatMemoryStore
 import com.grepho.cozydoubling.core.notifications.NotificationNudgePolicy
 import com.grepho.cozydoubling.core.notifications.NotificationNudgeState
 import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
@@ -19,6 +21,30 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/**
+ * The line that says who is coming to The Long Table ([CAFE-05]). Direct and warm, never a bare
+ * "0 seats": small numbers are turned into an invitation instead of an empty room.
+ */
+sealed class SeatLine {
+    /** Before opening, nobody has pulled up a chair. */
+    object NobodyYet : SeatLine()
+    /** Before opening, mine is the only chair. */
+    object FirstIsMe : SeatLine()
+    /** Before opening, one other person's chair. */
+    object OneComing : SeatLine()
+    /** Before opening, me and [others] more. */
+    data class MeAndOthers(val others: Int) : SeatLine()
+    /** Before opening, [people] chairs, none mine. */
+    data class Coming(val people: Int) : SeatLine()
+    /** Open, nobody in the room yet: the table is set until [endsAtMs]. */
+    data class TableSet(val endsAtMs: Long) : SeatLine()
+    /** Open, [people] focusing right now, until [endsAtMs]. */
+    data class AtTable(val people: Int, val endsAtMs: Long) : SeatLine()
+}
+
+/** The cups on the card: filled for stamps on the card in use ([CAFE-07]). */
+data class StampRow(val filled: Int, val total: Int, val stampMinutes: Int)
+
 data class CafeUiState(
     val phase: CafePhase = CafePhase.Unknown,
     val peopleInRoom: Int = 0,
@@ -26,7 +52,13 @@ data class CafeUiState(
     val mySeat: Boolean = false,
     val headsUpMinutes: Int = 15,
     val showNotificationNudge: Boolean = false,
-    val seatBusy: Boolean = false
+    val seatBusy: Boolean = false,
+    val seatLine: SeatLine? = null,
+    /** "3× Leaves" chip; 1 hides it. */
+    val leafMultiplier: Int = 1,
+    /** "+2 since you saved": chairs pulled up after mine, while mine is saved. 0 hides it. */
+    val newSinceSaved: Int = 0,
+    val stamps: StampRow = StampRow(0, 10, 15)
 ) {
     /** From an hour before opening until closing, the home card becomes a warm banner. */
     val highlighted: Boolean get() = phase is CafePhase.Open || phase is CafePhase.Soon
@@ -43,22 +75,60 @@ object CafePresenter {
         notificationsEnabled: Boolean,
         nudge: NotificationNudgeState,
         nudgeRequestedBySeat: Boolean,
-        seatBusy: Boolean
+        seatBusy: Boolean,
+        seatMemory: SeatMemory? = null
     ): CafeUiState {
         val showNudge = if (nudgeRequestedBySeat) {
             NotificationNudgePolicy.shouldShowAfterSavingSeat(notificationsEnabled, nudge)
         } else {
             NotificationNudgePolicy.shouldShow(notificationsEnabled, nudge, deviceNowMs)
         }
+        val phase = CafeClock.phase(status, deviceNowMs)
+        val seats = status?.seatsSaved ?: 0
+        val mySeat = status?.mySeat ?: false
+        val people = status?.peopleInRoom ?: 0
         return CafeUiState(
-            phase = CafeClock.phase(status, deviceNowMs),
-            peopleInRoom = status?.peopleInRoom ?: 0,
-            seatsSaved = status?.seatsSaved ?: 0,
-            mySeat = status?.mySeat ?: false,
+            phase = phase,
+            peopleInRoom = people,
+            seatsSaved = seats,
+            mySeat = mySeat,
             headsUpMinutes = status?.headsUpMinutes ?: 15,
             showNotificationNudge = showNudge,
-            seatBusy = seatBusy
+            seatBusy = seatBusy,
+            seatLine = seatLine(phase, seats, mySeat, people),
+            leafMultiplier = status?.leafMultiplier ?: 1,
+            newSinceSaved = newSinceSaved(status, seatMemory),
+            stamps = StampRow(
+                filled = status?.stampsOnCard ?: 0,
+                total = status?.stampsPerCard ?: 10,
+                stampMinutes = status?.stampMinutes ?: 15
+            )
         )
+    }
+
+    /** Who is coming, or who is at the table ([CAFE-05]). Null while the phase is unknown. */
+    fun seatLine(phase: CafePhase, seats: Int, mySeat: Boolean, peopleNow: Int): SeatLine? = when (phase) {
+        CafePhase.Unknown -> null
+        is CafePhase.Open -> if (peopleNow > 0) SeatLine.AtTable(peopleNow, phase.endsAtMs) else SeatLine.TableSet(phase.endsAtMs)
+        is CafePhase.Soon, is CafePhase.Later -> when {
+            seats <= 0 -> SeatLine.NobodyYet
+            // My own chair always counts, even if a slow refresh says 0 or 1 other.
+            mySeat && seats == 1 -> SeatLine.FirstIsMe
+            mySeat -> SeatLine.MeAndOthers(seats - 1)
+            seats == 1 -> SeatLine.OneComing
+            else -> SeatLine.Coming(seats)
+        }
+    }
+
+    /** What to remember after the server answered a seat toggle: the count right after mine, or nothing. */
+    fun memoryAfterToggle(status: CafeStatus): SeatMemory? =
+        if (status.mySeat) SeatMemory(status.seatHour.startsAtMs, status.seatsSaved) else null
+
+    /** Chairs pulled up since I saved mine, for the same hour; 0 when not mine or none new. */
+    fun newSinceSaved(status: CafeStatus?, memory: SeatMemory?): Int {
+        if (status == null || memory == null || !status.mySeat) return 0
+        if (memory.hourStartMs != status.seatHour.startsAtMs) return 0
+        return (status.seatsSaved - memory.seatsWhenSaved).coerceAtLeast(0)
     }
 
     /** Refresh on a steady beat for the live count, and at once when the status went stale. */
@@ -72,10 +142,16 @@ object CafePresenter {
 class CafeViewModel(
     private val cafeRepository: CafeRepository = ServiceLocator.cafeRepository,
     private val nudgeStore: NotificationNudgeStore = ServiceLocator.notificationNudgeStore,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val seatMemoryStore: SeatMemoryStore = ServiceLocator.seatMemoryStore
 ) : ViewModel() {
 
-    constructor() : this(ServiceLocator.cafeRepository, ServiceLocator.notificationNudgeStore, System::currentTimeMillis)
+    constructor() : this(
+        ServiceLocator.cafeRepository,
+        ServiceLocator.notificationNudgeStore,
+        System::currentTimeMillis,
+        ServiceLocator.seatMemoryStore
+    )
 
     companion object {
         const val TICK_MS = 5_000L
@@ -92,6 +168,7 @@ class CafeViewModel(
     private val nudgeState = MutableStateFlow(nudgeStore.load())
     private val nudgeRequestedBySeat = MutableStateFlow(false)
     private val seatBusy = MutableStateFlow(false)
+    private val seatMemory = MutableStateFlow(seatMemoryStore.load())
     private var lastRefreshAttemptMs = 0L
 
     // Ticks only while the screen is shown and the app is in the foreground (the UI collects with
@@ -113,18 +190,20 @@ class CafeViewModel(
         Triple(enabled, state, bySeat)
     }
 
+    private val seatInputs = combine(seatBusy, seatMemory) { busy, memory -> busy to memory }
+
     val uiState: StateFlow<CafeUiState> = combine(
         cafeRepository.status,
         ticker,
         nudgeInputs,
-        seatBusy
-    ) { status, now, (enabled, nudge, bySeat), busy ->
-        CafePresenter.present(status, now, enabled, nudge, bySeat, busy)
+        seatInputs
+    ) { status, now, (enabled, nudge, bySeat), (busy, memory) ->
+        CafePresenter.present(status, now, enabled, nudge, bySeat, busy, memory)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = CafePresenter.present(
-            cafeRepository.status.value, clock(), true, nudgeState.value, false, false
+            cafeRepository.status.value, clock(), true, nudgeState.value, false, false, seatMemory.value
         )
     )
 
@@ -140,9 +219,15 @@ class CafeViewModel(
         seatBusy.value = true
         viewModelScope.launch {
             val result = if (hadSeat) cafeRepository.cancelSeat() else cafeRepository.saveSeat()
+            result.onSuccess { status -> rememberSeat(CafePresenter.memoryAfterToggle(status)) }
             seatBusy.value = false
             if (result.isSuccess && !hadSeat) nudgeRequestedBySeat.value = true
         }
+    }
+
+    private fun rememberSeat(memory: SeatMemory?) {
+        seatMemoryStore.save(memory)
+        seatMemory.value = memory
     }
 
     fun onNudgeNotNow() {

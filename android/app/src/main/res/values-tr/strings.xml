@@ -155,57 +155,87 @@
     <string name="settings_danger_warning">Hesabınızı bir kez sildiğinizde, geri dönüş yoktur. Lütfen emin olun.</string>
     <string name="settings_delete_button">Hesabı Sil</string>
 
-    <!-- Café hours -->
+    <!-- The Long Table (café hours; code names keep "cafe") -->
     <plurals name="cafe_people_now">
         <item quantity="one">Kafede şu an %d kişi var</item>
         <item quantity="other">Kafede şu an %d kişi var</item>
     </plurals>
     <string name="cafe_quiet_now">Kafe şu an sakin</string>
-    <string name="cafe_open_title">Kafe saati sürüyor</string>
-    <string name="cafe_open_until">Gel, herkesle otur · bitiş %1$s</string>
-    <string name="cafe_opens_in">Kafe saati %1$s sonra başlıyor</string>
+    <string name="cafe_open_title">Uzun Masa kuruldu</string>
+    <string name="cafe_opens_in">Uzun Masa %1$s sonra başlıyor</string>
     <string name="cafe_opens_at">Herkes aynı anda oturuyor · saat %1$s</string>
-    <string name="cafe_next_today">Sıradaki kafe saati bugün %1$s</string>
-    <string name="cafe_next_tomorrow">Sıradaki kafe saati yarın %1$s</string>
+    <string name="cafe_next_today">Uzun Masa · bugün %1$s</string>
+    <string name="cafe_next_tomorrow">Uzun Masa · yarın %1$s</string>
     <string name="cafe_in">%1$s sonra</string>
-    <plurals name="cafe_seats_saved">
-        <item quantity="one">%d kişi yer ayırttı</item>
-        <item quantity="other">%d kişi yer ayırttı</item>
-    </plurals>
-    <string name="cafe_save_seat">Bana da yer ayır</string>
-    <string name="cafe_seat_saved">Yerin ayrıldı</string>
-    <string name="cafe_cancel_seat">Yerimi iptal et</string>
+    <string name="cafe_save_seat">Bir sandalye çek</string>
+    <string name="cafe_seat_saved">Sandalyen ayrıldı</string>
+    <string name="cafe_cancel_seat">Sandalyemi bırak</string>
     <string name="cafe_duration_m">%1$d dk</string>
     <string name="cafe_duration_h">%1$d sa</string>
     <string name="cafe_duration_hm">%1$d sa %2$d dk</string>
-    <string name="cafe_room_open">Kafe saati sürüyor · bitiş %1$s</string>
-    <string name="cafe_room_next">Sıradaki kafe saati %1$s · %2$s sonra</string>
-    <string name="cafe_nudge_text">Kafe saati başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için bildirimleri aç.</string>
+    <string name="cafe_room_open">Uzun Masa şimdi · bitiş %1$s</string>
+    <string name="cafe_room_next">Sıradaki Uzun Masa %1$s · %2$s sonra</string>
+    <string name="cafe_nudge_text">Uzun Masa başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için bildirimleri aç.</string>
     <string name="cafe_nudge_turn_on">Aç</string>
     <string name="cafe_nudge_not_now">Şimdi değil</string>
-    <string name="settings_label_cafe_push">Kafe saati hatırlatmaları</string>
-    <string name="settings_cafe_push_subtitle">Kafe saati başlamadan önce kısa bir haber</string>
+    <string name="settings_label_cafe_push">Uzun Masa hatırlatmaları</string>
+    <string name="settings_cafe_push_subtitle">Uzun Masa başlamadan önce kısa bir haber</string>
     <string name="settings_group_notifications">Bildirimler</string>
-    <string name="settings_notifications_off">Cozy Doubling için bildirimler kapalı. Kafe saati başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için aç.</string>
+    <string name="settings_notifications_off">Cozy Doubling için bildirimler kapalı. Uzun Masa başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için aç.</string>
     <string name="settings_notifications_turn_on">Aç</string>
     <string name="settings_label_friend_activity">Arkadaş etkinliği</string>
     <string name="settings_friend_activity_subtitle">Bir arkadaşın odada oturduğunda</string>
     <string name="settings_label_phone_notifications">Telefonun bildirim ayarları</string>
     <string name="settings_phone_notifications_subtitle">Ses, titreşim ve her bildirim türü</string>
-    <string name="notif_channel_cafe_name">Kafe saatleri</string>
-    <string name="notif_channel_cafe_desc">Kafe saati başlamadan önce kısa bir haber</string>
-    <string name="cafe_push_heads_up_title">Kafe saati %1$d dakika sonra başlıyor</string>
+    <string name="notif_channel_cafe_name">Uzun Masa</string>
+    <string name="notif_channel_cafe_desc">Uzun Masa başlamadan önce kısa bir haber</string>
+    <string name="cafe_push_heads_up_title">Uzun Masa %1$d dakika sonra başlıyor</string>
     <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d kişi yer ayırttı. Gel, birlikte oturalım.</item>
-        <item quantity="other">%d kişi yer ayırttı. Gel, birlikte oturalım.</item>
+        <item quantity="one">%d kişi sandalyesini çekti. Sen de gel.</item>
+        <item quantity="other">%d kişi sandalyesini çekti. Sen de gel.</item>
     </plurals>
-    <string name="cafe_push_heads_up_body_empty">Görevini al, herkes aynı anda oturuyor.</string>
-    <string name="cafe_push_open_title">Kafe saati başladı</string>
+    <string name="cafe_push_heads_up_body_empty">İlk sandalyeyi sen çek.</string>
+    <string name="cafe_push_open_title">Uzun Masa başladı</string>
     <plurals name="cafe_push_open_body">
-        <item quantity="one">Yerin hazır. Şu an %d kişi burada.</item>
-        <item quantity="other">Yerin hazır. Şu an %d kişi burada.</item>
+        <item quantity="one">Sandalyen hazır. Masada şu an %d kişi var.</item>
+        <item quantity="other">Sandalyen hazır. Masada şu an %d kişi var.</item>
     </plurals>
-    <string name="cafe_push_open_body_empty">Yerin hazır. Gel otur.</string>
+    <string name="cafe_push_open_body_empty">Sandalyen hazır. İlk oturan sen ol.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_push_leaves_suffix">Masada %1$d× Yaprak.</string>
+    <string name="cafe_line_nobody_yet">Masada henüz kimse yok. İlk sandalyeyi sen çek.</string>
+    <string name="cafe_line_first_is_me">Masaya ilk sen geldin. Sandalyeni sıcak tutacağız.</string>
+    <string name="cafe_line_one_coming">1 kişi geliyor. Yalnız oturmasın.</string>
+    <string name="cafe_line_table_set">Masa %1$s saatine kadar kurulu. İlk oturan sen ol.</string>
+    <string name="cafe_leaves_chip">%1$d× Yaprak</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d damga · masada %3$d dk bir damga kazandırır</string>
+    <string name="summary_long_table_bonus">Uzun Masa bonusu</string>
+    <string name="summary_stamp_collected">Damga kazandın · %1$d/%2$d</string>
+    <string name="summary_card_theme">Kart doldu! Uzun Masa teması artık senin.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">Sen ve %d kişi daha geliyorsunuz.</item>
+        <item quantity="other">Sen ve %d kişi daha geliyorsunuz.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">%d kişi geliyor. Sen de katılır mısın?</item>
+        <item quantity="other">%d kişi geliyor. Sen de katılır mısın?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">Masada şu an %1$d kişi · bitiş %2$s</item>
+        <item quantity="other">Masada şu an %1$d kişi · bitiş %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">Sen ayırdığından beri +%d</item>
+        <item quantity="other">Sen ayırdığından beri +%d</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Yaprak</item>
+        <item quantity="other">+%d Yaprak</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">Kart doldu! +%d Yaprak</item>
+        <item quantity="other">Kart doldu! +%d Yaprak</item>
+    </plurals>
     <string name="notif_channel_friend_requests_name">Arkadaşlık istekleri</string>
     <string name="notif_channel_friend_requests_desc">Biri sana arkadaşlık isteği gönderdiğinde veya isteğini kabul ettiğinde</string>
     <string name="friend_request_push_title">Yeni arkadaşlık isteği</string>

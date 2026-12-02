@@ -129,7 +129,7 @@ def finish_session(
         forced_end_reason=forced_reason,
     )
 
-    return long_table.finish_response(db, session)
+    return long_table.session_response(db, session)
 
 @router.get("/{session_id}", response_model=FocusSessionResponse)
 def get_session(
@@ -151,4 +151,4 @@ def get_session(
             detail="Session not found"
         )
 
-    return FocusSessionResponse.from_orm_model(session)
+    return long_table.session_response(db, session)

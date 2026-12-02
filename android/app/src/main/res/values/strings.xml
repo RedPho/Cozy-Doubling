@@ -195,57 +195,87 @@
     <string name="summary_notice_offline_gap">Offline time over 10 minutes wasn\'t counted toward your verified focus time.</string>
     <string name="summary_notice_load_error">We couldn\'t reach the server for full session stats right now, but your last session has been closed cleanly.</string>
 
-    <!-- Café hours -->
+    <!-- The Long Table (café hours; code names keep "cafe") -->
     <plurals name="cafe_people_now">
         <item quantity="one">%d person in the café now</item>
         <item quantity="other">%d people in the café now</item>
     </plurals>
     <string name="cafe_quiet_now">The café is quiet right now</string>
-    <string name="cafe_open_title">Café hour is on</string>
-    <string name="cafe_open_until">Until %1$s, come sit with everyone</string>
-    <string name="cafe_opens_in">Café hour starts in %1$s</string>
+    <string name="cafe_open_title">The Long Table is on</string>
+    <string name="cafe_opens_in">The Long Table starts in %1$s</string>
     <string name="cafe_opens_at">Everyone sits down together at %1$s</string>
-    <string name="cafe_next_today">Next café hour today at %1$s</string>
-    <string name="cafe_next_tomorrow">Next café hour tomorrow at %1$s</string>
+    <string name="cafe_next_today">The Long Table · today at %1$s</string>
+    <string name="cafe_next_tomorrow">The Long Table · tomorrow at %1$s</string>
     <string name="cafe_in">in %1$s</string>
-    <plurals name="cafe_seats_saved">
-        <item quantity="one">%d seat saved</item>
-        <item quantity="other">%d seats saved</item>
-    </plurals>
-    <string name="cafe_save_seat">Save me a seat</string>
-    <string name="cafe_seat_saved">Seat saved</string>
-    <string name="cafe_cancel_seat">Cancel my seat</string>
+    <string name="cafe_save_seat">Pull up a chair</string>
+    <string name="cafe_seat_saved">Your chair is saved</string>
+    <string name="cafe_cancel_seat">Give up my chair</string>
     <string name="cafe_duration_m">%1$d min</string>
     <string name="cafe_duration_h">%1$dh</string>
     <string name="cafe_duration_hm">%1$dh %2$dm</string>
-    <string name="cafe_room_open">Café hour now · until %1$s</string>
-    <string name="cafe_room_next">Next café hour at %1$s · in %2$s</string>
-    <string name="cafe_nudge_text">Turn on notifications for a heads-up before café hour starts, and to know when a friend sits down.</string>
+    <string name="cafe_room_open">The Long Table now · until %1$s</string>
+    <string name="cafe_room_next">Next Long Table at %1$s · in %2$s</string>
+    <string name="cafe_nudge_text">Turn on notifications for a heads-up before The Long Table starts, and to know when a friend sits down.</string>
     <string name="cafe_nudge_turn_on">Turn on</string>
     <string name="cafe_nudge_not_now">Not now</string>
-    <string name="settings_label_cafe_push">Café hour reminders</string>
-    <string name="settings_cafe_push_subtitle">A heads-up before café hour starts</string>
+    <string name="settings_label_cafe_push">Long Table reminders</string>
+    <string name="settings_cafe_push_subtitle">A heads-up before The Long Table starts</string>
     <string name="settings_group_notifications">Notifications</string>
-    <string name="settings_notifications_off">Notifications are off for Cozy Doubling. Turn them on for a heads-up before café hour starts and to know when a friend sits down.</string>
+    <string name="settings_notifications_off">Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down.</string>
     <string name="settings_notifications_turn_on">Turn on</string>
     <string name="settings_label_friend_activity">Friend activity</string>
     <string name="settings_friend_activity_subtitle">When a friend sits down in the room</string>
     <string name="settings_label_phone_notifications">Phone notification settings</string>
     <string name="settings_phone_notifications_subtitle">Sound, vibration and each kind of notification</string>
-    <string name="notif_channel_cafe_name">Café hours</string>
-    <string name="notif_channel_cafe_desc">A heads-up before café hour starts</string>
-    <string name="cafe_push_heads_up_title">Café hour starts in %1$d minutes</string>
+    <string name="notif_channel_cafe_name">The Long Table</string>
+    <string name="notif_channel_cafe_desc">A heads-up before The Long Table starts</string>
+    <string name="cafe_push_heads_up_title">The Long Table starts in %1$d minutes</string>
     <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d person saved a seat. Come sit down together.</item>
-        <item quantity="other">%d people saved a seat. Come sit down together.</item>
+        <item quantity="one">%d person has pulled up a chair. Join them.</item>
+        <item quantity="other">%d people have pulled up a chair. Join them.</item>
     </plurals>
-    <string name="cafe_push_heads_up_body_empty">Bring your task, everyone sits down at once.</string>
-    <string name="cafe_push_open_title">Café hour has started</string>
+    <string name="cafe_push_heads_up_body_empty">Be the first to pull up a chair.</string>
+    <string name="cafe_push_open_title">The Long Table has started</string>
     <plurals name="cafe_push_open_body">
-        <item quantity="one">Your seat is ready. %d person is already here.</item>
-        <item quantity="other">Your seat is ready. %d people are already here.</item>
+        <item quantity="one">Your chair is ready. %d person is already at the table.</item>
+        <item quantity="other">Your chair is ready. %d people are already at the table.</item>
     </plurals>
-    <string name="cafe_push_open_body_empty">Your seat is ready. Come sit down.</string>
+    <string name="cafe_push_open_body_empty">Your chair is ready. Be the first to sit down.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_push_leaves_suffix">%1$d× Leaves at the table.</string>
+    <string name="cafe_line_nobody_yet">Nobody at the table yet. Be the first to pull up a chair.</string>
+    <string name="cafe_line_first_is_me">You\'re first at the table. We\'ll keep your chair warm.</string>
+    <string name="cafe_line_one_coming">1 person is coming. Don\'t let them sit alone.</string>
+    <string name="cafe_line_table_set">The table is set until %1$s. Be the first to sit down.</string>
+    <string name="cafe_leaves_chip">%1$d× Leaves</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d stamps · %3$d min at the table earns one</string>
+    <string name="summary_long_table_bonus">Long Table bonus</string>
+    <string name="summary_stamp_collected">Stamp collected · %1$d/%2$d</string>
+    <string name="summary_card_theme">Card complete! The Long Table theme is yours.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">You and %d other person are coming.</item>
+        <item quantity="other">You and %d others are coming.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">%d person is coming. Join them?</item>
+        <item quantity="other">%d people are coming. Join them?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">%1$d person at the table now · until %2$s</item>
+        <item quantity="other">%1$d people at the table now · until %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">+%d since you saved</item>
+        <item quantity="other">+%d since you saved</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Leaf</item>
+        <item quantity="other">+%d Leaves</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">Card complete! +%d Leaf</item>
+        <item quantity="other">Card complete! +%d Leaves</item>
+    </plurals>
     <string name="notif_channel_friend_requests_name">Friend requests</string>
     <string name="notif_channel_friend_requests_desc">When someone sends or accepts a friend request</string>
     <string name="friend_request_push_title">New friend request</string>

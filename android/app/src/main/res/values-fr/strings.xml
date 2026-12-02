@@ -155,57 +155,87 @@
     <string name="settings_danger_warning">Une fois que vous aurez supprimé votre compte, il n\'y aura plus de retour en arrière. S\'il vous plaît, soyez sûr.</string>
     <string name="settings_delete_button">Supprimer le compte</string>
 
-    <!-- Café hours -->
+    <!-- The Long Table (café hours; code names keep "cafe") -->
     <plurals name="cafe_people_now">
         <item quantity="one">%d personne au café en ce moment</item>
         <item quantity="other">%d personnes au café en ce moment</item>
     </plurals>
     <string name="cafe_quiet_now">Le café est calme en ce moment</string>
-    <string name="cafe_open_title">C\'est l\'heure du café</string>
-    <string name="cafe_open_until">Jusqu\'à %1$s, viens t\'asseoir avec tout le monde</string>
-    <string name="cafe_opens_in">L\'heure du café commence dans %1$s</string>
+    <string name="cafe_open_title">La grande table est dressée</string>
+    <string name="cafe_opens_in">La grande table commence dans %1$s</string>
     <string name="cafe_opens_at">Tout le monde s\'installe ensemble à %1$s</string>
-    <string name="cafe_next_today">Prochaine heure du café aujourd\'hui à %1$s</string>
-    <string name="cafe_next_tomorrow">Prochaine heure du café demain à %1$s</string>
+    <string name="cafe_next_today">La grande table · aujourd\'hui à %1$s</string>
+    <string name="cafe_next_tomorrow">La grande table · demain à %1$s</string>
     <string name="cafe_in">dans %1$s</string>
-    <plurals name="cafe_seats_saved">
-        <item quantity="one">%d place gardée</item>
-        <item quantity="other">%d places gardées</item>
-    </plurals>
-    <string name="cafe_save_seat">Garde-moi une place</string>
-    <string name="cafe_seat_saved">Place gardée</string>
-    <string name="cafe_cancel_seat">Annuler ma place</string>
+    <string name="cafe_save_seat">Prends une chaise</string>
+    <string name="cafe_seat_saved">Ta chaise est réservée</string>
+    <string name="cafe_cancel_seat">Libérer ma chaise</string>
     <string name="cafe_duration_m">%1$d min</string>
     <string name="cafe_duration_h">%1$d h</string>
     <string name="cafe_duration_hm">%1$d h %2$d min</string>
-    <string name="cafe_room_open">Heure du café en cours · jusqu\'à %1$s</string>
-    <string name="cafe_room_next">Prochaine heure du café à %1$s · dans %2$s</string>
-    <string name="cafe_nudge_text">Active les notifications pour être prévenu avant le début de l\'heure du café et savoir quand un ami s\'installe.</string>
+    <string name="cafe_room_open">La grande table maintenant · jusqu\'à %1$s</string>
+    <string name="cafe_room_next">Prochaine grande table à %1$s · dans %2$s</string>
+    <string name="cafe_nudge_text">Active les notifications pour être prévenu avant le début de la grande table et savoir quand un ami s\'installe.</string>
     <string name="cafe_nudge_turn_on">Activer</string>
     <string name="cafe_nudge_not_now">Pas maintenant</string>
-    <string name="settings_label_cafe_push">Rappels de l\'heure du café</string>
-    <string name="settings_cafe_push_subtitle">Un petit rappel avant le début de l\'heure du café</string>
+    <string name="settings_label_cafe_push">Rappels de la grande table</string>
+    <string name="settings_cafe_push_subtitle">Un petit rappel avant le début de la grande table</string>
     <string name="settings_group_notifications">Notifications</string>
-    <string name="settings_notifications_off">Les notifications de Cozy Doubling sont désactivées. Active-les pour être prévenu avant le début de l\'heure du café et savoir quand un ami s\'installe.</string>
+    <string name="settings_notifications_off">Les notifications de Cozy Doubling sont désactivées. Active-les pour être prévenu avant le début de la grande table et savoir quand un ami s\'installe.</string>
     <string name="settings_notifications_turn_on">Activer</string>
     <string name="settings_label_friend_activity">Activité des amis</string>
     <string name="settings_friend_activity_subtitle">Quand un ami s\'installe dans la salle</string>
     <string name="settings_label_phone_notifications">Réglages des notifications du téléphone</string>
     <string name="settings_phone_notifications_subtitle">Son, vibration et chaque type de notification</string>
-    <string name="notif_channel_cafe_name">Heures du café</string>
-    <string name="notif_channel_cafe_desc">Un petit rappel avant le début de l\'heure du café</string>
-    <string name="cafe_push_heads_up_title">L\'heure du café commence dans %1$d minutes</string>
+    <string name="notif_channel_cafe_name">La grande table</string>
+    <string name="notif_channel_cafe_desc">Un petit rappel avant le début de la grande table</string>
+    <string name="cafe_push_heads_up_title">La grande table commence dans %1$d minutes</string>
     <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d personne a gardé une place. Viens t\'installer avec tout le monde.</item>
-        <item quantity="other">%d personnes ont gardé une place. Viens t\'installer avec tout le monde.</item>
+        <item quantity="one">%d personne a pris une chaise. Rejoins-la.</item>
+        <item quantity="other">%d personnes ont pris une chaise. Rejoins-les.</item>
     </plurals>
-    <string name="cafe_push_heads_up_body_empty">Prends ta tâche, tout le monde s\'installe en même temps.</string>
-    <string name="cafe_push_open_title">L\'heure du café a commencé</string>
+    <string name="cafe_push_heads_up_body_empty">Prends la première chaise.</string>
+    <string name="cafe_push_open_title">La grande table a commencé</string>
     <plurals name="cafe_push_open_body">
-        <item quantity="one">Ta place est prête. %d personne est déjà là.</item>
-        <item quantity="other">Ta place est prête. %d personnes sont déjà là.</item>
+        <item quantity="one">Ta chaise est prête. %d personne est déjà à table.</item>
+        <item quantity="other">Ta chaise est prête. %d personnes sont déjà à table.</item>
     </plurals>
-    <string name="cafe_push_open_body_empty">Ta place est prête. Viens t\'asseoir.</string>
+    <string name="cafe_push_open_body_empty">Ta chaise est prête. Sois la première personne à t\'installer.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_push_leaves_suffix">%1$d× Feuilles à table.</string>
+    <string name="cafe_line_nobody_yet">Personne à table pour l\'instant. Prends la première chaise.</string>
+    <string name="cafe_line_first_is_me">Tu es la première personne à table. On garde ta chaise au chaud.</string>
+    <string name="cafe_line_one_coming">1 personne arrive. Ne la laisse pas seule.</string>
+    <string name="cafe_line_table_set">La table est dressée jusqu\'à %1$s. Sois la première personne à t\'installer.</string>
+    <string name="cafe_leaves_chip">%1$d× Feuilles</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d tampons · %3$d min à table en rapportent un</string>
+    <string name="summary_long_table_bonus">Bonus de la grande table</string>
+    <string name="summary_stamp_collected">Tampon obtenu · %1$d/%2$d</string>
+    <string name="summary_card_theme">Carte complète ! Le thème La grande table est à toi.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">Toi et %d autre personne arrivez.</item>
+        <item quantity="other">Toi et %d autres personnes arrivez.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">%d personne arrive. Tu la rejoins ?</item>
+        <item quantity="other">%d personnes arrivent. Tu les rejoins ?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">%1$d personne à table maintenant · jusqu\'à %2$s</item>
+        <item quantity="other">%1$d personnes à table maintenant · jusqu\'à %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">+%d depuis ta réservation</item>
+        <item quantity="other">+%d depuis ta réservation</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Feuille</item>
+        <item quantity="other">+%d Feuilles</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">Carte complète ! +%d Feuille</item>
+        <item quantity="other">Carte complète ! +%d Feuilles</item>
+    </plurals>
     <string name="notif_channel_friend_requests_name">Demandes d\'ami</string>
     <string name="notif_channel_friend_requests_desc">Quand quelqu\'un t\'envoie ou accepte une demande d\'ami</string>
     <string name="friend_request_push_title">Nouvelle demande d\'ami</string>
