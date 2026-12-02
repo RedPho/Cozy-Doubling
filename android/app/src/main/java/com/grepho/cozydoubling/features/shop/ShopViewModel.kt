@@ -7,6 +7,7 @@ import com.grepho.cozydoubling.core.billing.BillingRepository
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository
+import com.grepho.cozydoubling.ui.theme.CozyPalettes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -62,15 +63,45 @@ class ShopViewModel(
             initialValue = false
         )
 
-    fun onBuyWithLeavesClicked(itemId: String) {
+    /** Every theme, each with the one thing its button does ([THEME-01]). */
+    val themeCards: StateFlow<List<ThemeCardUi>> = combine(
+        economyRepository.shopItems,
+        profileRepository.profile
+    ) { items, profile ->
+        ThemeShelfPresenter.present(
+            items = items,
+            defaultTheme = DEFAULT_THEME,
+            equippedThemeId = profile?.equippedThemeId,
+            isSupporter = profile?.isSupporter ?: false,
+            leaves = profile?.leaves ?: 0
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Applies an owned theme; System Default clears the equipped theme. */
+    fun onUseClicked(themeId: String) {
         viewModelScope.launch {
-            try {
-                economyRepository.purchaseWithLeaves(itemId)
-                profileRepository.refreshProfile()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            ThemeActions.use(economyRepository, themeId)
+            profileRepository.refreshProfile()
         }
+    }
+
+    /** Buys a theme with Leaves and, when that worked, applies it straight away ([SHOP-02]). */
+    fun onBuyWithLeavesClicked(itemId: String, onFailed: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (!ThemeActions.buyAndUse(economyRepository, itemId)) onFailed()
+            profileRepository.refreshProfile()
+        }
+    }
+
+    private companion object {
+        val DEFAULT_THEME = ShopItemUiState.Theme(
+            id = ThemeShelfPresenter.DEFAULT_THEME_ID,
+            name = "System Default",
+            isPremium = false,
+            isOwned = true,
+            palette = CozyPalettes.SystemDefault,
+            leafPrice = 0
+        )
     }
 
     fun onBuyWithCashClicked(activity: Activity, itemId: String, onResult: (String) -> Unit) {

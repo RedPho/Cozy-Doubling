@@ -43,7 +43,22 @@ data class FocusSession(
     val isProcessed: Boolean = false,
     val durationMinutes: Int = 0,
     val endReason: String? = null,
-    val wasCapped: Boolean = false
+    val wasCapped: Boolean = false,
+    val longTable: LongTableResult = LongTableResult()
+)
+
+enum class CardReward { THEME, LEAVES }
+
+/** What a finished session earned at The Long Table ([CAFE-06], [CAFE-07]). */
+data class LongTableResult(
+    /** Extra Leaves for minutes at the table; already counted in earnedLeaves. */
+    val bonusLeaves: Long = 0,
+    val stampEarned: Boolean = false,
+    /** Set when this session filled the card. */
+    val cardReward: CardReward? = null,
+    val cardRewardLeaves: Long = 0,
+    val stampsOnCard: Int? = null,
+    val stampsPerCard: Int? = null
 )
 
 sealed class RoomSessionEvent {

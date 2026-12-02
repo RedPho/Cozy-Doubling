@@ -1,10 +1,10 @@
 import datetime
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models.user import User
 from app.models.profile import Profile
 from app.models.friendship import Friendship
@@ -16,9 +16,19 @@ from app.schemas.friendship import (
     FriendStoryResponse,
 )
 from app.services.auth import get_current_user_and_profile
+from app.services.friend_request_pushes import FRIEND_ACCEPTED, FRIEND_REQUEST, push_friend_request_event
 from app.websockets.friends_manager import friends_manager
 
 router = APIRouter(prefix="/api/friends", tags=["friends"])
+
+
+def _queue_friend_push(background_tasks: BackgroundTasks, kind: str, recipient: Profile, sender: Profile) -> None:
+    """Phone push for a friend request event ([SOC-09]), sent after the response."""
+    if recipient.fcm_token:
+        background_tasks.add_task(
+            push_friend_request_event, kind, recipient.fcm_token, sender.id, sender.display_name, SessionLocal
+        )
+
 
 def canonical_pair(id1: str, id2: str) -> tuple[str, str]:
     return (id1, id2) if id1 < id2 else (id2, id1)
@@ -46,6 +56,7 @@ def get_block_direction(my_id: str, target_id: str, db: Session) -> Optional[str
 @router.post("/request")
 async def send_friend_request(
     req: FriendRequestInput,
+    background_tasks: BackgroundTasks,
     user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
     db: Session = Depends(get_db)
 ):
@@ -112,6 +123,8 @@ async def send_friend_request(
             "type": "request_accepted",
             "from_user_id": target.id,
         })
+        # The other person sent the first request; they learn it was accepted.
+        _queue_friend_push(background_tasks, FRIEND_ACCEPTED, recipient=target, sender=profile)
         return {"ok": True, "message": "Friend request accepted!"}
 
     new_friendship = Friendship(
@@ -126,11 +139,13 @@ async def send_friend_request(
         "type": "request_received",
         "from_user_id": my_id,
     })
+    _queue_friend_push(background_tasks, FRIEND_REQUEST, recipient=target, sender=profile)
     return {"ok": True, "message": "Friend request sent!"}
 
 @router.post("/{sender_id}/accept")
 async def accept_friend(
     sender_id: str,
+    background_tasks: BackgroundTasks,
     user_and_profile: tuple[User, Profile] = Depends(get_current_user_and_profile),
     db: Session = Depends(get_db)
 ):
@@ -175,6 +190,9 @@ async def accept_friend(
         "type": "request_accepted",
         "from_user_id": sender_id,
     })
+    requester = db.query(Profile).filter(Profile.id == sender_id).first()
+    if requester is not None:
+        _queue_friend_push(background_tasks, FRIEND_ACCEPTED, recipient=requester, sender=profile)
     return {"ok": True, "message": "Friend request accepted"}
 
 @router.post("/{sender_id}/reject")

@@ -219,6 +219,31 @@ object BackendTestHelper {
         )
     }
 
+    fun loginTokenViaApi(email: String, password: String): String {
+        val loginBody = buildJsonObject {
+            put("email", email.trim().lowercase())
+            put("password", password)
+        }.toString()
+        return executeJson(
+            Request.Builder()
+                .url("${BuildConfig.API_BASE_URL}/api/auth/login")
+                .post(loginBody.toRequestBody(jsonMediaType))
+                .build()
+        )["access_token"]!!.jsonPrimitive.content
+    }
+
+    /** What the server stored for Settings > Notifications ([NOTIF-01]): cafe_reminders, friend_activity. */
+    fun notificationPreferencesViaApi(token: String): Map<String, Boolean> {
+        val body = executeJson(
+            Request.Builder()
+                .url("${BuildConfig.API_BASE_URL}/api/profile/notification-preferences")
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+        )
+        return body.mapValues { it.value.jsonPrimitive.content.toBoolean() }
+    }
+
     /** Registers an email/password account; tolerates "Email already registered". */
     fun ensureEmailAccountViaApi(email: String, password: String) {
         val body = buildJsonObject {

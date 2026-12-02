@@ -37,7 +37,6 @@
     <string name="action_cancel">Cancelar</string>
     <string name="action_save">Guardar</string>
     <string name="action_delete">Eliminar</string>
-    <string name="action_unlock">Desbloquear</string>
     <string name="action_accept">Aceptar</string>
     <string name="action_reject">Rechazar</string>
     <string name="action_continue">Continuar</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Inicio</string>
     <string name="tab_oasis">Oasis</string>
-    <string name="tab_shop">Tienda</string>
-    <string name="tab_inventory">Inventario</string>
+    <string name="tab_shop">Temas</string>
     <string name="tab_journey">Viaje</string>
     <string name="tab_friends">Amigos</string>
     <string name="nav_settings">Ajustes</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">¿Estás seguro? Esto eliminará permanentemente tus estadísticas, hojas y lista de amigos. No se puede deshacer.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Desbloquear tema</string>
-    <string name="shop_unlock_theme_confirm">¿Te gustaría desbloquear \'%1$s\' por %2$d hojas?</string>
-    <string name="shop_owned_themes">Temas en propiedad</string>
+    <string name="shop_unlock_theme_title">¿Desbloquear y usar?</string>
+    <string name="shop_unlock_theme_confirm">¿Desbloquear \'%1$s\' por %2$d hojas y usarlo ya?</string>
     <string name="shop_basic_theme">Tema básico</string>
     <string name="shop_leaves_price">%1$d Hojas</string>
+    <string name="theme_action_use">Usar</string>
+    <string name="theme_in_use">En uso</string>
+    <string name="theme_unlock_and_use">Desbloquear y usar</string>
+    <string name="theme_unlock_failed">No se pudo desbloquear el tema. Inténtalo de nuevo.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">Te falta %1$d hoja</item>
+        <item quantity="other">Te faltan %1$d hojas</item>
+    </plurals>
 
     <string name="shop_supporter_title">Colaborador Cozy</string>
     <string name="shop_supporter_active">¡Gracias por ser colaborador! ✨ Tu contribución ayuda a mantener Cozy Doubling independiente, sin anuncios y tranquilo para todos.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Tema Premium</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Equipado</string>
-    <string name="inventory_themes_count">%1$d temas</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">¡Buen trabajo por venir hoy!</string>
@@ -154,4 +157,133 @@
     <string name="settings_restore_none">No se encontraron compras activas para restaurar.</string>
     <string name="settings_danger_warning">Una vez que elimines tu cuenta, no hay vuelta atrás. Por favor, asegúrate.</string>
     <string name="settings_delete_button">Eliminar cuenta</string>
+
+    <!-- The Long Table (café hours; code names keep "cafe") -->
+    <plurals name="cafe_people_now">
+        <item quantity="one">%d persona en el café ahora</item>
+        <item quantity="other">%d personas en el café ahora</item>
+    </plurals>
+    <string name="cafe_quiet_now">El café está tranquilo ahora</string>
+    <string name="cafe_open_title">La mesa larga está puesta</string>
+    <string name="cafe_opens_in">La mesa larga empieza en %1$s</string>
+    <string name="cafe_opens_at">Todos se sientan juntos a las %1$s</string>
+    <string name="cafe_next_today">La mesa larga · hoy a las %1$s</string>
+    <string name="cafe_next_tomorrow">La mesa larga · mañana a las %1$s</string>
+    <string name="cafe_in">en %1$s</string>
+    <string name="cafe_save_seat">Acerca una silla</string>
+    <string name="cafe_seat_saved">Tu silla está guardada</string>
+    <string name="cafe_cancel_seat">Dejar mi silla</string>
+    <string name="cafe_duration_m">%1$d min</string>
+    <string name="cafe_duration_h">%1$d h</string>
+    <string name="cafe_duration_hm">%1$d h %2$d min</string>
+    <string name="cafe_room_open">La mesa larga ahora · hasta las %1$s</string>
+    <string name="cafe_room_next">Próxima mesa larga a las %1$s · en %2$s</string>
+    <string name="cafe_nudge_text">Activa las notificaciones para recibir un aviso antes de que empiece la mesa larga y saber cuándo se sienta un amigo.</string>
+    <string name="cafe_nudge_turn_on">Activar</string>
+    <string name="cafe_nudge_not_now">Ahora no</string>
+    <string name="settings_label_cafe_push">Recordatorios de la mesa larga</string>
+    <string name="settings_cafe_push_subtitle">Un aviso antes de que empiece la mesa larga</string>
+    <string name="settings_group_notifications">Notificaciones</string>
+    <string name="settings_notifications_off">Las notificaciones de Cozy Doubling están desactivadas. Actívalas para recibir un aviso antes de que empiece la mesa larga y saber cuándo se sienta un amigo.</string>
+    <string name="settings_notifications_turn_on">Activar</string>
+    <string name="settings_label_friend_activity">Actividad de amigos</string>
+    <string name="settings_friend_activity_subtitle">Cuando un amigo se sienta en la sala</string>
+    <string name="settings_label_phone_notifications">Ajustes de notificaciones del teléfono</string>
+    <string name="settings_phone_notifications_subtitle">Sonido, vibración y cada tipo de notificación</string>
+    <string name="notif_channel_cafe_name">La mesa larga</string>
+    <string name="notif_channel_cafe_desc">Un aviso antes de que empiece la mesa larga</string>
+    <string name="cafe_push_heads_up_title">La mesa larga empieza en %1$d minutos</string>
+    <string name="cafe_push_open_title">La mesa larga ha empezado</string>
+    <string name="cafe_push_heads_up_body">Acerca una silla. Todos se sientan juntos.</string>
+    <string name="cafe_push_heads_up_body_leaves">Acerca una silla. %1$d× Hojas por cada minuto de concentración en la mesa.</string>
+    <string name="cafe_push_open_body">Tu silla está lista. Ven a sentarte.</string>
+    <string name="cafe_push_open_body_leaves">Tu silla está lista. %1$d× Hojas por cada minuto de concentración en la mesa.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_line_nobody_yet">Aún no hay nadie en la mesa. Sé la primera persona en acercar una silla.</string>
+    <string name="cafe_line_first_is_me">Eres la primera persona en la mesa. Te guardamos la silla calentita.</string>
+    <string name="cafe_line_one_coming">Viene 1 persona. Que no se siente sola.</string>
+    <string name="cafe_line_table_set">La mesa está puesta hasta las %1$s. Sé la primera persona en sentarse.</string>
+    <string name="cafe_leaves_chip">%1$d× Hojas</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d sellos · %3$d min en la mesa dan uno</string>
+    <string name="cafe_card_reward_theme">Completa la tarjeta y desbloquea el tema La mesa larga</string>
+    <plurals name="cafe_card_reward_leaves">
+        <item quantity="one">Completa la tarjeta: +%d Hoja</item>
+        <item quantity="other">Completa la tarjeta: +%d Hojas</item>
+    </plurals>
+    <string name="summary_long_table_bonus">Bonus de la mesa larga</string>
+    <string name="summary_stamp_collected">Sello conseguido · %1$d/%2$d</string>
+    <string name="summary_card_theme">¡Tarjeta completa! El tema La mesa larga es tuyo.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">Vienes tú y %d persona más.</item>
+        <item quantity="other">Vienes tú y %d personas más.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">Viene %d persona. ¿Te unes?</item>
+        <item quantity="other">Vienen %d personas. ¿Te unes?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">%1$d persona en la mesa ahora · hasta las %2$s</item>
+        <item quantity="other">%1$d personas en la mesa ahora · hasta las %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">+%d desde que guardaste tu silla</item>
+        <item quantity="other">+%d desde que guardaste tu silla</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Hoja</item>
+        <item quantity="other">+%d Hojas</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">¡Tarjeta completa! +%d Hoja</item>
+        <item quantity="other">¡Tarjeta completa! +%d Hojas</item>
+    </plurals>
+    <string name="notif_channel_friend_requests_name">Solicitudes de amistad</string>
+    <string name="notif_channel_friend_requests_desc">Cuando alguien te envía o acepta una solicitud de amistad</string>
+    <string name="friend_request_push_title">Nueva solicitud de amistad</string>
+    <string name="friend_request_push_body">%1$s quiere concentrarse contigo.</string>
+    <string name="friend_request_push_body_unnamed">Alguien quiere concentrarse contigo.</string>
+    <string name="friend_accepted_push_title">Solicitud de amistad aceptada</string>
+    <string name="friend_accepted_push_body">%1$s y tú ya son amigos.</string>
+    <string name="friend_accepted_push_body_unnamed">Tienes una nueva amistad.</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Eliminar de amigos</string>
+    <string name="friends_remove_confirm_title">¿Eliminar a %1$s?</string>
+    <string name="friends_remove_confirm_message">Esta persona saldrá de tu vecindario. Puedes enviarle una nueva solicitud de amistad cuando quieras.</string>
+    <string name="action_remove">Eliminar</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">ENFOQUE Y SEGURIDAD</string>
+    <string name="settings_label_blocked_users">Usuarios bloqueados</string>
+    <string name="settings_blocked_count">Bloqueados: %1$d</string>
+    <string name="settings_blocked_none">Ninguno</string>
+    <string name="settings_blocked_empty">No has bloqueado a nadie.</string>
+    <string name="action_unblock">Desbloquear</string>
+    <string name="settings_unblock_confirm_title">¿Desbloquear a %1$s?</string>
+    <string name="settings_unblock_confirm_message">Esta persona podrá volver a aparecer en las salas de enfoque y enviarte solicitudes de amistad.</string>
+    <string name="settings_label_pip_mode">Miniwidget flotante (PiP)</string>
+    <string name="settings_pip_subtitle">Mostrar una píldora de enfoque compacta al cambiar de app</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Sesión de enfoque activa</string>
+    <string name="notification_focus_channel_description">Mantiene activos tu conexión en directo con la sala de enfoque y el temporizador mientras usas otras apps.</string>
+    <string name="notification_focus_content">Enfocándose ahora: %1$d • %2$d/%3$d hechas</string>
+    <string name="notification_action_complete_task">Completar tarea</string>
+    <string name="notification_action_finish">Terminar</string>
+    <string name="room_enter_pip_label">Miniwidget flotante</string>
+    <string name="room_status_connecting">Conectando…</string>
+    <string name="room_status_reconnecting">Reconectando…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">La sesión terminó automáticamente tras más de 30 minutos fuera de la sala de enfoque. Se guardó tu tiempo de enfoque activo verificado.</string>
+    <string name="summary_notice_capped_max">Para que el jardín de hojas sea justo, cada sesión cuenta como máximo 12 horas de enfoque verificado.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">La última sesión se cerró inesperadamente</string>
+    <string name="summary_subheader_app_closed">Guardamos el progreso de enfoque que pudimos verificar antes de que se cerrara la app.</string>
+    <string name="summary_header_abandoned">La sesión anterior terminó automáticamente</string>
+    <string name="summary_subheader_abandoned">Estuviste fuera un rato, así que cerramos tu última sesión.</string>
+    <string name="summary_notice_app_closed">Tu sesión de enfoque anterior terminó porque la app se cerró durante la sesión. Se guardaron tu tiempo de enfoque verificado y las tareas completadas.</string>
+    <string name="summary_notice_offline_gap">El tiempo sin conexión de más de 10 minutos no se contó en tu tiempo de enfoque verificado.</string>
+    <string name="summary_notice_load_error">Ahora mismo no pudimos conectar con el servidor para ver las estadísticas completas, pero tu última sesión se cerró correctamente.</string>
 </resources>

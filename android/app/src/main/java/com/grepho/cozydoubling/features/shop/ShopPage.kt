@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -35,17 +36,24 @@ import kotlinx.coroutines.launch
 // --- THE SCREEN ENTRY POINT ---
 @Composable
 fun ShopScreen(viewModel: ShopViewModel = viewModel()) {
-    // 1. Collect the correct flow (items, not themes)
     val items by viewModel.items.collectAsState()
+    val themeCards by viewModel.themeCards.collectAsState()
     val isSupporter by viewModel.isSupporter.collectAsState()
 
     val context = LocalContext.current
     val activity = context as? Activity
+    val unlockFailed = stringResource(R.string.theme_unlock_failed)
 
     ShopPage(
-        items = items,
+        themeCards = themeCards,
+        supporterSection = items.filterIsInstance<ShopItemUiState.SupporterSection>().firstOrNull(),
         isSupporter = isSupporter,
-        onBuyWithLeaves = { id -> viewModel.onBuyWithLeavesClicked(id) },
+        onUse = { id -> viewModel.onUseClicked(id) },
+        onBuyWithLeaves = { id ->
+            viewModel.onBuyWithLeavesClicked(id) {
+                Toast.makeText(context, unlockFailed, Toast.LENGTH_SHORT).show()
+            }
+        },
         onBuyWithCash = { id ->
             activity?.let {
                 viewModel.onBuyWithCashClicked(it, id) { message ->
@@ -57,46 +65,44 @@ fun ShopScreen(viewModel: ShopViewModel = viewModel()) {
 }
 
 // --- THE UI COMPONENT ---
+/** One Themes tab: every theme can be seen, bought and used here ([THEME-01], [SHOP-01]). */
 @Composable
 fun ShopPage(
-    items: List<ShopItemUiState>, // Changed from themes
+    themeCards: List<ThemeCardUi>,
+    supporterSection: ShopItemUiState.SupporterSection?,
     isSupporter: Boolean,
+    onUse: (String) -> Unit,
     onBuyWithLeaves: (String) -> Unit,
     onBuyWithCash: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var pendingThemePurchase by remember { mutableStateOf<ShopItemUiState.Theme?>(null) }
-    
+
     LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp)
-            .testTag("shop_list"),
+            .testTag("themes_list"),
         contentPadding = PaddingValues(vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(items) { item ->
-            when (item) {
-                is ShopItemUiState.SupporterSection -> {
-                    SupporterSectionCard(item, isSupporter = isSupporter, onBuy = { onBuyWithCash(it) })
+        items(themeCards, key = { it.theme.id }) { card ->
+            ThemeShopCard(
+                card = card,
+                onUse = { onUse(card.theme.id) },
+                onBuy = { pendingThemePurchase = card.theme },
+                onGetSupporter = {
+                    // The Supporter card is the last item in the list.
+                    coroutineScope.launch { listState.animateScrollToItem(themeCards.size) }
                 }
-                is ShopItemUiState.Theme -> {
-                    ThemeShopCard(
-                        theme = item,
-                        isSupporter = isSupporter,
-                        onBuyWithLeaves = { pendingThemePurchase = item },
-                        onBuyWithCash = {
-                            // 2. SCROLL TO TOP when clicking "Get Pass"
-                            coroutineScope.launch {
-                                listState.animateScrollToItem(0)
-                            }
-                        }
-                    )
-                }
-                is ShopItemUiState.Pass -> {
-                    null
+            )
+        }
+        if (supporterSection != null) {
+            item(key = "supporter_section") {
+                Box(modifier = Modifier.testTag("supporter_card")) {
+                    SupporterSectionCard(supporterSection, isSupporter = isSupporter, onBuy = { onBuyWithCash(it) })
                 }
             }
         }
@@ -112,9 +118,10 @@ fun ShopPage(
                     onClick = {
                         pendingThemePurchase?.let { onBuyWithLeaves(it.id) }
                         pendingThemePurchase = null
-                    }
+                    },
+                    modifier = Modifier.testTag("theme_unlock_confirm")
                 ) {
-                    Text(stringResource(R.string.action_unlock))
+                    Text(stringResource(R.string.theme_unlock_and_use))
                 }
             },
             dismissButton = {
@@ -128,20 +135,21 @@ fun ShopPage(
 
 @Composable
 fun ThemeShopCard(
-    theme: ShopItemUiState.Theme, // Changed to use the new sealed class variant
-    isSupporter: Boolean,
-    onBuyWithLeaves: (String) -> Unit,
-    onBuyWithCash: (String) -> Unit
+    card: ThemeCardUi,
+    onUse: () -> Unit,
+    onBuy: () -> Unit,
+    onGetSupporter: () -> Unit
 ) {
-    // NEW LOGIC: Available if owned (basic) OR user has a pass (premium)
-    val isAvailable = if (theme.isPremium) isSupporter else theme.isOwned
+    val theme = card.theme
+    val action = card.action
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("shop_theme_card_${theme.id}"),
+            .testTag("theme_card_${theme.id}"),
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+        border = if (action == ThemeAction.InUse) BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             ThemeMockupPreview(palette = theme.palette, modifier = Modifier.fillMaxWidth().height(200.dp))
@@ -154,29 +162,65 @@ fun ThemeShopCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = theme.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(text = stringResource(if (theme.isPremium) R.string.shop_premium_theme else R.string.shop_basic_theme), style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    val subtitle = when (action) {
+                        is ThemeAction.NeedLeaves -> pluralStringResource(R.plurals.theme_need_more_leaves, action.missing, action.missing)
+                        else -> stringResource(if (theme.isPremium) R.string.shop_premium_theme else R.string.shop_basic_theme)
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = if (action is ThemeAction.NeedLeaves) Modifier.testTag("theme_need_leaves_${theme.id}") else Modifier
+                    )
                 }
 
-                if (isAvailable) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .testTag("shop_theme_owned_${theme.id}")
-                    )
-                } else {
-                    Button(
-                        onClick = { if (theme.isPremium) onBuyWithCash(theme.id) else onBuyWithLeaves(theme.id) },
-                        modifier = Modifier.testTag("shop_theme_buy_${theme.id}"),
+                when (action) {
+                    ThemeAction.InUse -> Surface(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape,
+                        modifier = Modifier.testTag("theme_in_use_${theme.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.theme_in_use), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        }
+                    }
+                    ThemeAction.Use -> Button(
+                        onClick = onUse,
+                        modifier = Modifier.testTag("theme_use_${theme.id}"),
+                        shape = CircleShape
+                    ) {
+                        Text(stringResource(R.string.theme_action_use))
+                    }
+                    is ThemeAction.Buy -> Button(
+                        onClick = onBuy,
+                        modifier = Modifier.testTag("theme_buy_${theme.id}"),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (theme.isPremium) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (theme.isPremium) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     ) {
-                        Text(if (theme.isPremium) stringResource(R.string.shop_get_pass) else stringResource(R.string.shop_leaves_price, theme.leafPrice))
+                        Text(stringResource(R.string.shop_leaves_price, action.price))
+                    }
+                    is ThemeAction.NeedLeaves -> OutlinedButton(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.testTag("theme_buy_${theme.id}"),
+                        shape = CircleShape
+                    ) {
+                        Text(stringResource(R.string.shop_leaves_price, action.price))
+                    }
+                    ThemeAction.GetSupporter -> Button(
+                        onClick = onGetSupporter,
+                        modifier = Modifier.testTag("theme_supporter_${theme.id}"),
+                        shape = CircleShape
+                    ) {
+                        Text(stringResource(R.string.shop_get_pass))
                     }
                 }
             }

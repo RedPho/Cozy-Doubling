@@ -1,5 +1,8 @@
 package com.grepho.cozydoubling.features.summary
 
+import com.grepho.cozydoubling.features.room.CardReward
+import com.grepho.cozydoubling.features.room.LongTableResult
+
 data class SummaryUiState(
     val focusedMinutes: Int = 0,
     val tasksFinished: Int = 0,
@@ -8,8 +11,35 @@ data class SummaryUiState(
     val wasCapped: Boolean = false,
     val isLoading: Boolean = false,
     val wasInterrupted: Boolean = false,
-    val loadError: Boolean = false
+    val loadError: Boolean = false,
+    val longTable: LongTableResult = LongTableResult()
 )
+
+/** What the summary says about The Long Table ([CAFE-06], [CAFE-07]), in order. */
+sealed class LongTableSummaryLine {
+    data class Bonus(val leaves: Int) : LongTableSummaryLine()
+    data class Stamp(val onCard: Int, val perCard: Int) : LongTableSummaryLine()
+    object CardTheme : LongTableSummaryLine()
+    data class CardLeaves(val leaves: Int) : LongTableSummaryLine()
+}
+
+/** A full card replaces the stamp line with its reward; nothing at all for a session away from the table. */
+fun resolveLongTableSummary(result: LongTableResult): List<LongTableSummaryLine> {
+    val lines = mutableListOf<LongTableSummaryLine>()
+    if (result.bonusLeaves > 0) lines += LongTableSummaryLine.Bonus(result.bonusLeaves.toInt())
+    when (result.cardReward) {
+        CardReward.THEME -> lines += LongTableSummaryLine.CardTheme
+        CardReward.LEAVES -> lines += LongTableSummaryLine.CardLeaves(result.cardRewardLeaves.toInt())
+        null -> {
+            val onCard = result.stampsOnCard
+            val perCard = result.stampsPerCard
+            if (result.stampEarned && onCard != null && perCard != null && perCard > 0) {
+                lines += LongTableSummaryLine.Stamp(onCard.coerceIn(0, perCard), perCard)
+            }
+        }
+    }
+    return lines
+}
 
 enum class SummaryHeaderKind {
     NORMAL,

@@ -37,7 +37,6 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
     <string name="action_delete">Delete</string>
-    <string name="action_unlock">Unlock</string>
     <string name="action_accept">Accept</string>
     <string name="action_reject">Reject</string>
     <string name="action_continue">Continue</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Home</string>
     <string name="tab_oasis">Oasis</string>
-    <string name="tab_shop">Shop</string>
-    <string name="tab_inventory">Inventory</string>
+    <string name="tab_shop">Themes</string>
     <string name="tab_journey">Journey</string>
     <string name="tab_friends">Friends</string>
     <string name="nav_settings">Settings</string>
@@ -89,11 +87,18 @@
     <string name="settings_delete_confirm_text">Are you sure? This will permanently delete your stats, leaves, and friends list. This cannot be undone.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Unlock Theme</string>
-    <string name="shop_unlock_theme_confirm">Would you like to unlock \'%1$s\' for %2$d leaves?</string>
-    <string name="shop_owned_themes">Owned Themes</string>
+    <string name="shop_unlock_theme_title">Unlock and use?</string>
+    <string name="shop_unlock_theme_confirm">Unlock \'%1$s\' for %2$d Leaves and use it now?</string>
     <string name="shop_basic_theme">Basic Theme</string>
     <string name="shop_leaves_price">%1$d Leaves</string>
+    <string name="theme_action_use">Use</string>
+    <string name="theme_in_use">In use</string>
+    <string name="theme_unlock_and_use">Unlock and use</string>
+    <string name="theme_unlock_failed">Couldn\'t unlock this theme. Please try again.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">%1$d more Leaf needed</item>
+        <item quantity="other">%1$d more Leaves needed</item>
+    </plurals>
 
     <string name="shop_supporter_title">Cozy Supporter</string>
     <string name="shop_supporter_active">Thank you for being a supporter! ✨ Your contribution helps keep Cozy Doubling independent, ad-free, and calm for everyone.</string>
@@ -106,8 +111,6 @@
     <string name="pass_lifetime">Lifetime</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Equipped</string>
-    <string name="inventory_themes_count">%1$d Themes</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">Great job showing up today!</string>
@@ -194,4 +197,92 @@
     <string name="summary_notice_app_closed">Your previous focus session ended because the app was closed during the session. Your verified focus time and completed tasks were saved.</string>
     <string name="summary_notice_offline_gap">Offline time over 10 minutes wasn\'t counted toward your verified focus time.</string>
     <string name="summary_notice_load_error">We couldn\'t reach the server for full session stats right now, but your last session has been closed cleanly.</string>
+
+    <!-- The Long Table (café hours; code names keep "cafe") -->
+    <plurals name="cafe_people_now">
+        <item quantity="one">%d person in the café now</item>
+        <item quantity="other">%d people in the café now</item>
+    </plurals>
+    <string name="cafe_quiet_now">The café is quiet right now</string>
+    <string name="cafe_open_title">The Long Table is on</string>
+    <string name="cafe_opens_in">The Long Table starts in %1$s</string>
+    <string name="cafe_opens_at">Everyone sits down together at %1$s</string>
+    <string name="cafe_next_today">The Long Table · today at %1$s</string>
+    <string name="cafe_next_tomorrow">The Long Table · tomorrow at %1$s</string>
+    <string name="cafe_in">in %1$s</string>
+    <string name="cafe_save_seat">Pull up a chair</string>
+    <string name="cafe_seat_saved">Your chair is saved</string>
+    <string name="cafe_cancel_seat">Give up my chair</string>
+    <string name="cafe_duration_m">%1$d min</string>
+    <string name="cafe_duration_h">%1$dh</string>
+    <string name="cafe_duration_hm">%1$dh %2$dm</string>
+    <string name="cafe_room_open">The Long Table now · until %1$s</string>
+    <string name="cafe_room_next">Next Long Table at %1$s · in %2$s</string>
+    <string name="cafe_nudge_text">Turn on notifications for a heads-up before The Long Table starts, and to know when a friend sits down.</string>
+    <string name="cafe_nudge_turn_on">Turn on</string>
+    <string name="cafe_nudge_not_now">Not now</string>
+    <string name="settings_label_cafe_push">Long Table reminders</string>
+    <string name="settings_cafe_push_subtitle">A heads-up before The Long Table starts</string>
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_notifications_off">Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down.</string>
+    <string name="settings_notifications_turn_on">Turn on</string>
+    <string name="settings_label_friend_activity">Friend activity</string>
+    <string name="settings_friend_activity_subtitle">When a friend sits down in the room</string>
+    <string name="settings_label_phone_notifications">Phone notification settings</string>
+    <string name="settings_phone_notifications_subtitle">Sound, vibration and each kind of notification</string>
+    <string name="notif_channel_cafe_name">The Long Table</string>
+    <string name="notif_channel_cafe_desc">A heads-up before The Long Table starts</string>
+    <string name="cafe_push_heads_up_title">The Long Table starts in %1$d minutes</string>
+    <string name="cafe_push_open_title">The Long Table has started</string>
+    <string name="cafe_push_heads_up_body">Pull up a chair. Everyone sits down together.</string>
+    <string name="cafe_push_heads_up_body_leaves">Pull up a chair. %1$d× Leaves for every focus minute at the table.</string>
+    <string name="cafe_push_open_body">Your chair is ready. Come sit down.</string>
+    <string name="cafe_push_open_body_leaves">Your chair is ready. %1$d× Leaves for every focus minute at the table.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_line_nobody_yet">Nobody at the table yet. Be the first to pull up a chair.</string>
+    <string name="cafe_line_first_is_me">You\'re first at the table. We\'ll keep your chair warm.</string>
+    <string name="cafe_line_one_coming">1 person is coming. Don\'t let them sit alone.</string>
+    <string name="cafe_line_table_set">The table is set until %1$s. Be the first to sit down.</string>
+    <string name="cafe_leaves_chip">%1$d× Leaves</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d stamps · %3$d min at the table earns one</string>
+    <string name="cafe_card_reward_theme">Fill the card to unlock The Long Table theme</string>
+    <plurals name="cafe_card_reward_leaves">
+        <item quantity="one">Fill the card: +%d Leaf</item>
+        <item quantity="other">Fill the card: +%d Leaves</item>
+    </plurals>
+    <string name="summary_long_table_bonus">Long Table bonus</string>
+    <string name="summary_stamp_collected">Stamp collected · %1$d/%2$d</string>
+    <string name="summary_card_theme">Card complete! The Long Table theme is yours.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">You and %d other person are coming.</item>
+        <item quantity="other">You and %d others are coming.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">%d person is coming. Join them?</item>
+        <item quantity="other">%d people are coming. Join them?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">%1$d person at the table now · until %2$s</item>
+        <item quantity="other">%1$d people at the table now · until %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">+%d since you saved</item>
+        <item quantity="other">+%d since you saved</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Leaf</item>
+        <item quantity="other">+%d Leaves</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">Card complete! +%d Leaf</item>
+        <item quantity="other">Card complete! +%d Leaves</item>
+    </plurals>
+    <string name="notif_channel_friend_requests_name">Friend requests</string>
+    <string name="notif_channel_friend_requests_desc">When someone sends or accepts a friend request</string>
+    <string name="friend_request_push_title">New friend request</string>
+    <string name="friend_request_push_body">%1$s wants to focus with you.</string>
+    <string name="friend_request_push_body_unnamed">Someone wants to focus with you.</string>
+    <string name="friend_accepted_push_title">Friend request accepted</string>
+    <string name="friend_accepted_push_body">%1$s is now your friend.</string>
+    <string name="friend_accepted_push_body_unnamed">You have a new friend.</string>
 </resources>

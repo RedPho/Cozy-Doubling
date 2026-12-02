@@ -2,6 +2,9 @@ package com.grepho.cozydoubling.data.fake
 
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
+import com.grepho.cozydoubling.core.cafe.CafeRepository
+import com.grepho.cozydoubling.core.cafe.SeatMemoryStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.di.AppContainer
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
@@ -22,4 +25,7 @@ class FakeAppContainer : AppContainer {
     override val notificationRepository: NotificationRepository by lazy { FakeNotificationRepository() }
     override val billingRepository: BillingRepository by lazy { FakeBillingRepository(fakeProfileRepository) }
     override val focusSessionController: FocusSessionLifecycleController by lazy { NoOpFocusSessionLifecycleController() }
+    override val cafeRepository: CafeRepository by lazy { FakeCafeRepository() }
+    override val notificationNudgeStore: NotificationNudgeStore by lazy { InMemoryNotificationNudgeStore() }
+    override val seatMemoryStore: SeatMemoryStore by lazy { InMemorySeatMemoryStore() }
 }

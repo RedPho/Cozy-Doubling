@@ -188,14 +188,17 @@ class FakeEconomyRepository(
         syncState()
     }
 
-    override suspend fun purchaseWithLeaves(itemId: String) {
-        val theme = availableThemes.find { it.id == itemId } ?: return
-        val currentProfile = profileRepository.profile.value ?: return
-        if (currentProfile.leaves >= theme.leafPrice) {
-            profileRepository.updateLeaves(-theme.leafPrice.toLong())
-            _ownedThemeIds.value = _ownedThemeIds.value + itemId
-            syncState()
-        }
+    override suspend fun purchaseWithLeaves(itemId: String): Boolean {
+        val theme = availableThemes.find { it.id == itemId } ?: return false
+        val currentProfile = profileRepository.profile.value ?: return false
+        if (itemId in _ownedThemeIds.value) return true
+        if (theme.isPremium || currentProfile.leaves < theme.leafPrice) return false
+        // Own it before the balance changes: the profile collector re-reads owned ids on that change,
+        // so this order never lets it publish a list without the new theme.
+        _ownedThemeIds.value = _ownedThemeIds.value + itemId
+        profileRepository.updateLeaves(-theme.leafPrice.toLong())
+        syncState()
+        return true
     }
 
     override suspend fun fetchShopItems(): List<ShopItemUiState> {

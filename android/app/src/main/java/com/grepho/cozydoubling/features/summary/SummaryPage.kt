@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -248,6 +250,7 @@ fun SummaryPage(
                         value = stringResource(R.string.summary_tasks_count, uiState.tasksFinished),
                         icon = Icons.Default.CheckCircleOutline
                     )
+                    LongTableSummaryRows(resolveLongTableSummary(uiState.longTable))
                 }
             }
 
@@ -271,6 +274,48 @@ fun SummaryPage(
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                 }
             }
+        }
+    }
+}
+
+/** The Long Table bonus and stamp card ([CAFE-06], [CAFE-07]); nothing for a session away from the table. */
+@Composable
+private fun LongTableSummaryRows(lines: List<LongTableSummaryLine>) {
+    lines.forEach { line ->
+        Spacer(modifier = Modifier.height(12.dp))
+        when (line) {
+            is LongTableSummaryLine.Bonus -> Box(modifier = Modifier.testTag("summary_long_table_bonus")) {
+                SummaryRow(
+                    label = stringResource(R.string.summary_long_table_bonus),
+                    value = pluralStringResource(R.plurals.summary_long_table_bonus_value, line.leaves, line.leaves),
+                    icon = Icons.Default.LocalCafe
+                )
+            }
+            is LongTableSummaryLine.Stamp -> LongTableNote(
+                stringResource(R.string.summary_stamp_collected, line.onCard, line.perCard), "summary_stamp"
+            )
+            LongTableSummaryLine.CardTheme -> LongTableNote(
+                stringResource(R.string.summary_card_theme), "summary_card_reward"
+            )
+            is LongTableSummaryLine.CardLeaves -> LongTableNote(
+                pluralStringResource(R.plurals.summary_card_leaves, line.leaves, line.leaves), "summary_card_reward"
+            )
+        }
+    }
+}
+
+@Composable
+private fun LongTableNote(text: String, tag: String) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier.fillMaxWidth().testTag(tag)
+    ) {
+        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.LocalCafe, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
     }
 }

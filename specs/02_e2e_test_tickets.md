@@ -97,7 +97,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 ### Happy Path Scenarios
 1. **Task-Based Reward Calculation:** 2 completed tasks → Summary displays `"6"` leaves and `"2 tasks"`.
 2. **Cumulative Balance & Journey Reflection:** Multiple sessions accumulate leaves (`3 + 6 = 9`) visible on both Home top bar and Oasis `"Journey"` tab (`"Total Leaves"`, `"Time in Deep Focus"`).
-3. **Home Leaf Capsule Shortcut:** Tapping the Home top bar leaf capsule navigates straight to Oasis → `"Shop"`.
+3. **Home Leaf Capsule Shortcut:** Tapping the Home top bar leaf capsule navigates straight to Oasis → `"Themes"`.
 
 ### Edge Cases
 1. **Minimum 1-Leaf Floor (0 Tasks, 0 Minutes):** Leaving immediately awards `1` leaf (`"0 tasks"`).
@@ -124,7 +124,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ---
 
-## [E2E-07] Shop & Supporter Subscriptions E2E
+## [E2E-07] Themes Tab & Supporter Subscriptions E2E
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[SHOP-01]`, `[SHOP-02]`, `[SHOP-03]`, `[SHOP-04]`  
@@ -132,27 +132,27 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ### Happy Path Scenarios
 1. **Browse Seeded Catalog:** `"Cozy Supporter"` (`"Monthly"`, `"Yearly"`, `"Lifetime"`), `"Peach Blossom"`, `"Midnight Velvet"`.
-2. **Purchase Basic Theme with Leaves:** Purchase `"Peach Blossom"` for `100` leaves → balance deducted, unlocks in Shop & Inventory.
+2. **Purchase Basic Theme with Leaves:** Purchase `"Peach Blossom"` for `100` leaves → balance deducted, and it is applied at once (`"In use"`).
 3. **Purchase Monthly & Yearly Supporter Passes:** Syncs with `/api/subscriptions/sync`, unlocks `"Midnight Velvet"`, enables `"Manage Subscription"`.
 4. **Restore Purchases in Settings:** Calls `/api/subscriptions/sync` and maintains supporter perks.
 
 ### Edge Cases
-1. **Insufficient Leaves Purchase Attempt & Cancel Dialog:** 0 leaves rejects purchase cleanly; Cancel aborts without purchase.
-2. **`"Get Pass"` Scroll-to-Top Shortcut:** Tapping `"Get Pass"` on a premium theme scrolls Shop back to `"Cozy Supporter"`.
-3. **Supporter Pass Expiration Webhook Auto-Revert:** `POST /api/subscriptions/webhook` (`EXPIRATION`) removes `"Midnight Velvet"`, auto-reverts equipped theme to `"System Default"`, preserves leaf-purchased `"Peach Blossom"`, and hides `"Manage Subscription"`.
+1. **Not Enough Leaves & Cancel Dialog:** with 0 leaves the price is not tappable and reads `"100 more Leaves needed"`; once affordable, Cancel in `"Unlock and use?"` aborts without buying.
+2. **`"Get Pass"` Shortcut:** Tapping `"Get Pass"` on a premium theme scrolls the Themes tab to the `"Cozy Supporter"` card.
+3. **Supporter Pass Expiration Webhook Auto-Revert:** `POST /api/subscriptions/webhook` (`EXPIRATION`) turns `"Midnight Velvet"` back to `"Get Pass"`, auto-reverts equipped theme to `"System Default"`, preserves leaf-purchased `"Peach Blossom"`, and hides `"Manage Subscription"`.
 
 ---
 
-## [E2E-08] Inventory & Theme Customization E2E
+## [E2E-08] Theme Customization E2E (Themes Tab)
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[THEME-01]`, `[THEME-02]`, `[THEME-03]`, `[THEME-04]`  
 **Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`
 
 ### Happy Path & Edge Case Scenarios
-1. **Default Inventory State:** `"System Default"` equipped by default (`"1 Themes"`).
-2. **Equip Purchased & Premium Themes + Revert:** Equip `"Peach Blossom"` → `"System Default"` → `"Midnight Velvet"`.
-3. **Persistence Across Navigation, Sign-Out & Sign-In:** Equipped `"Peach Blossom"` remains equipped after switching tabs, signing out cleanly, and signing back in.
+1. **Default State:** one Themes tab, no Inventory tab; `"System Default"` is `"In use"`.
+2. **Use Purchased & Premium Themes + Revert:** buy-and-use `"Peach Blossom"` → `"Use"` on `"System Default"` → `"Use"` on `"Midnight Velvet"` after the pass.
+3. **Persistence Across Navigation, Sign-Out & Sign-In:** `"Peach Blossom"` stays `"In use"` after switching tabs, signing out cleanly, and signing back in.
 
 ---
 
@@ -177,3 +177,39 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ### Happy Path & Edge Case Scenarios
 1. **Device Offline & Automatic Recovery (`ConnectionErrorDialog`):** While authenticated on Home, disable Wi-Fi and mobile data via ADB shell (`svc wifi disable`, `svc data disable`) → `"No Internet"` blocking dialog with `"Retry Connection"` appears automatically → re-enable data and Wi-Fi → `"No Internet"` dialog disappears automatically and `"Start Focus"` returns to interactive state.
+
+---
+
+## [E2E-11] Extended Single- and Two-Device Edge Cases
+**Priority:** Medium  
+**Type:** Edge Cases (already automated; this ticket records what the test classes refer to as E2E-11)  
+**Linked Specs:** `[AUTH-02]`, `[AUTH-05]`, `[AUTH-07]`, `[SOC-05]`, `[THEME-02]`, `[SHOP-03]`  
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`
+
+### Happy Path & Edge Case Scenarios
+1. **Login & Settings UI Edge Cases:** cancel the email dialog, whitespace-only input keeps submit disabled, unknown email does not create an account, duplicate registration and wrong password show generic errors.
+2. **Offline `ConnectionErrorDialog` & Automatic Network Recovery.**
+3. **Theme Persistence & Expiration Webhook Auto-Revert.**
+4. **Account Deletion Cascade Friend Removal** (real 2 devices).
+
+---
+
+## [E2E-12] The Long Table & Notification Settings E2E
+**Priority:** High  
+**Type:** Feature E2E (Single Device)  
+**Linked Specs:** `[CAFE-01]`, `[CAFE-02]`, `[CAFE-05]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
+**Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
+**Status:** Automated and compiled; first emulator run pending.
+
+### Setup
+`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm "The Long Table · today at …" state and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`.
+
+### Happy Path & Edge Case Scenarios
+1. **Home Long Table Card:** after registering, Home shows the card with `"The Long Table · …"`, the live people line, the seat line, the `"3× Leaves"` chip, the stamp cups with `"0/10 stamps"`, and the reward preview `"Fill the card to unlock The Long Table theme"` with its colour tile.
+2. **Pull Up a Chair & Give It Up:** tap → `"Your chair is saved"` and the seat line counts me in (`"You're first at the table…"` or `"You and N others…"`); tap again → `"Pull up a chair"`.
+3. **No Nagging When Allowed:** with notifications allowed, neither the Home nudge nor the Settings `"Notifications are off"` banner shows.
+4. **Settings > Notifications Round Trip:** Friend activity off, then Long Table reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
+
+### Not Covered Here (manual)
+- The Settings banner and Home nudge with notifications blocked (revoking the permission restarts the app process); covered by `NotificationSettingsTest` / `CafeHoursTest` policy tests and the manual checks in `[CAFE-04]` and `[NOTIF-01]`.
+- Push delivery itself (needs FCM); covered by backend tests with a recording sender.

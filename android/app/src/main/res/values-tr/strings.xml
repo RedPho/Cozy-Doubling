@@ -37,7 +37,6 @@
     <string name="action_cancel">İptal</string>
     <string name="action_save">Kaydet</string>
     <string name="action_delete">Sil</string>
-    <string name="action_unlock">Kilidi Aç</string>
     <string name="action_accept">Kabul Et</string>
     <string name="action_reject">Reddet</string>
     <string name="action_continue">Devam Et</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Ana Sayfa</string>
     <string name="tab_oasis">Vaha</string>
-    <string name="tab_shop">Mağaza</string>
-    <string name="tab_inventory">Envanter</string>
+    <string name="tab_shop">Temalar</string>
     <string name="tab_journey">Yolculuk</string>
     <string name="tab_friends">Arkadaşlar</string>
     <string name="nav_settings">Ayarlar</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">Emin misin? Bu işlem istatistiklerini, yapraklarını ve arkadaş listeni kalıcı olarak silecektir. Bu işlem geri alınamaz.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Temanın Kilidini Aç</string>
-    <string name="shop_unlock_theme_confirm">\'%1$s\' temasını %2$d yaprak karşılığında açmak ister misin?</string>
-    <string name="shop_owned_themes">Sahip Olunan Temalar</string>
+    <string name="shop_unlock_theme_title">Açıp kullanılsın mı?</string>
+    <string name="shop_unlock_theme_confirm">\'%1$s\' temasını %2$d yaprak karşılığında açıp hemen kullanmak ister misin?</string>
     <string name="shop_basic_theme">Temel Tema</string>
     <string name="shop_leaves_price">%1$d Yaprak</string>
+    <string name="theme_action_use">Kullan</string>
+    <string name="theme_in_use">Kullanılıyor</string>
+    <string name="theme_unlock_and_use">Aç ve kullan</string>
+    <string name="theme_unlock_failed">Tema açılamadı. Lütfen tekrar dene.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">%1$d yaprak daha gerekli</item>
+        <item quantity="other">%1$d yaprak daha gerekli</item>
+    </plurals>
 
     <string name="shop_supporter_title">Cozy Destekçisi</string>
     <string name="shop_supporter_active">Destekçi olduğunuz için teşekkürler! ✨ Katkınız Cozy Doubling\'in herkes için bağımsız, reklamsız ve huzurlu kalmasına yardımcı oluyor.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Premium Tema</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Kuşanıldı</string>
-    <string name="inventory_themes_count">%1$d tema</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">Harika bir iş çıkardın!</string>
@@ -154,4 +157,133 @@
     <string name="settings_restore_none">Geri yüklenecek aktif satın alım bulunamadı.</string>
     <string name="settings_danger_warning">Hesabınızı bir kez sildiğinizde, geri dönüş yoktur. Lütfen emin olun.</string>
     <string name="settings_delete_button">Hesabı Sil</string>
+
+    <!-- The Long Table (café hours; code names keep "cafe") -->
+    <plurals name="cafe_people_now">
+        <item quantity="one">Kafede şu an %d kişi var</item>
+        <item quantity="other">Kafede şu an %d kişi var</item>
+    </plurals>
+    <string name="cafe_quiet_now">Kafe şu an sakin</string>
+    <string name="cafe_open_title">Uzun Masa kuruldu</string>
+    <string name="cafe_opens_in">Uzun Masa %1$s sonra başlıyor</string>
+    <string name="cafe_opens_at">Herkes aynı anda oturuyor · saat %1$s</string>
+    <string name="cafe_next_today">Uzun Masa · bugün %1$s</string>
+    <string name="cafe_next_tomorrow">Uzun Masa · yarın %1$s</string>
+    <string name="cafe_in">%1$s sonra</string>
+    <string name="cafe_save_seat">Bir sandalye çek</string>
+    <string name="cafe_seat_saved">Sandalyen ayrıldı</string>
+    <string name="cafe_cancel_seat">Sandalyemi bırak</string>
+    <string name="cafe_duration_m">%1$d dk</string>
+    <string name="cafe_duration_h">%1$d sa</string>
+    <string name="cafe_duration_hm">%1$d sa %2$d dk</string>
+    <string name="cafe_room_open">Uzun Masa şimdi · bitiş %1$s</string>
+    <string name="cafe_room_next">Sıradaki Uzun Masa %1$s · %2$s sonra</string>
+    <string name="cafe_nudge_text">Uzun Masa başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için bildirimleri aç.</string>
+    <string name="cafe_nudge_turn_on">Aç</string>
+    <string name="cafe_nudge_not_now">Şimdi değil</string>
+    <string name="settings_label_cafe_push">Uzun Masa hatırlatmaları</string>
+    <string name="settings_cafe_push_subtitle">Uzun Masa başlamadan önce kısa bir haber</string>
+    <string name="settings_group_notifications">Bildirimler</string>
+    <string name="settings_notifications_off">Cozy Doubling için bildirimler kapalı. Uzun Masa başlamadan önce haber almak ve bir arkadaşın oturduğunu görmek için aç.</string>
+    <string name="settings_notifications_turn_on">Aç</string>
+    <string name="settings_label_friend_activity">Arkadaş etkinliği</string>
+    <string name="settings_friend_activity_subtitle">Bir arkadaşın odada oturduğunda</string>
+    <string name="settings_label_phone_notifications">Telefonun bildirim ayarları</string>
+    <string name="settings_phone_notifications_subtitle">Ses, titreşim ve her bildirim türü</string>
+    <string name="notif_channel_cafe_name">Uzun Masa</string>
+    <string name="notif_channel_cafe_desc">Uzun Masa başlamadan önce kısa bir haber</string>
+    <string name="cafe_push_heads_up_title">Uzun Masa %1$d dakika sonra başlıyor</string>
+    <string name="cafe_push_open_title">Uzun Masa başladı</string>
+    <string name="cafe_push_heads_up_body">Bir sandalye çek. Herkes birlikte oturuyor.</string>
+    <string name="cafe_push_heads_up_body_leaves">Bir sandalye çek. Masadaki her odak dakikası için %1$d× Yaprak.</string>
+    <string name="cafe_push_open_body">Sandalyen hazır. Gel otur.</string>
+    <string name="cafe_push_open_body_leaves">Sandalyen hazır. Masadaki her odak dakikası için %1$d× Yaprak.</string>
+    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
+    <string name="cafe_line_nobody_yet">Masada henüz kimse yok. İlk sandalyeyi sen çek.</string>
+    <string name="cafe_line_first_is_me">Masaya ilk sen geldin. Sandalyeni sıcak tutacağız.</string>
+    <string name="cafe_line_one_coming">1 kişi geliyor. Yalnız oturmasın.</string>
+    <string name="cafe_line_table_set">Masa %1$s saatine kadar kurulu. İlk oturan sen ol.</string>
+    <string name="cafe_leaves_chip">%1$d× Yaprak</string>
+    <string name="cafe_stamps_caption">%1$d/%2$d damga · masada %3$d dk bir damga kazandırır</string>
+    <string name="cafe_card_reward_theme">Kartı doldur, Uzun Masa temasını aç</string>
+    <plurals name="cafe_card_reward_leaves">
+        <item quantity="one">Kartı doldur: +%d Yaprak</item>
+        <item quantity="other">Kartı doldur: +%d Yaprak</item>
+    </plurals>
+    <string name="summary_long_table_bonus">Uzun Masa bonusu</string>
+    <string name="summary_stamp_collected">Damga kazandın · %1$d/%2$d</string>
+    <string name="summary_card_theme">Kart doldu! Uzun Masa teması artık senin.</string>
+    <plurals name="cafe_line_me_and_others">
+        <item quantity="one">Sen ve %d kişi daha geliyorsunuz.</item>
+        <item quantity="other">Sen ve %d kişi daha geliyorsunuz.</item>
+    </plurals>
+    <plurals name="cafe_line_coming">
+        <item quantity="one">%d kişi geliyor. Sen de katılır mısın?</item>
+        <item quantity="other">%d kişi geliyor. Sen de katılır mısın?</item>
+    </plurals>
+    <plurals name="cafe_line_at_table">
+        <item quantity="one">Masada şu an %1$d kişi · bitiş %2$s</item>
+        <item quantity="other">Masada şu an %1$d kişi · bitiş %2$s</item>
+    </plurals>
+    <plurals name="cafe_new_since_saved">
+        <item quantity="one">Sen ayırdığından beri +%d</item>
+        <item quantity="other">Sen ayırdığından beri +%d</item>
+    </plurals>
+    <plurals name="summary_long_table_bonus_value">
+        <item quantity="one">+%d Yaprak</item>
+        <item quantity="other">+%d Yaprak</item>
+    </plurals>
+    <plurals name="summary_card_leaves">
+        <item quantity="one">Kart doldu! +%d Yaprak</item>
+        <item quantity="other">Kart doldu! +%d Yaprak</item>
+    </plurals>
+    <string name="notif_channel_friend_requests_name">Arkadaşlık istekleri</string>
+    <string name="notif_channel_friend_requests_desc">Biri sana arkadaşlık isteği gönderdiğinde veya isteğini kabul ettiğinde</string>
+    <string name="friend_request_push_title">Yeni arkadaşlık isteği</string>
+    <string name="friend_request_push_body">%1$s seninle odaklanmak istiyor.</string>
+    <string name="friend_request_push_body_unnamed">Biri seninle odaklanmak istiyor.</string>
+    <string name="friend_accepted_push_title">Arkadaşlık isteği kabul edildi</string>
+    <string name="friend_accepted_push_body">%1$s artık arkadaşın.</string>
+    <string name="friend_accepted_push_body_unnamed">Yeni bir arkadaşın var.</string>
+
+    <!-- Friends: removing a friend -->
+    <string name="friends_remove_friend">Arkadaşlıktan Çıkar</string>
+    <string name="friends_remove_confirm_title">%1$s çıkarılsın mı?</string>
+    <string name="friends_remove_confirm_message">Mahallenden çıkarılacak. Daha sonra istediğin zaman yeni bir arkadaşlık isteği gönderebilirsin.</string>
+    <string name="action_remove">Çıkar</string>
+
+    <!-- Settings: focus and safety -->
+    <string name="settings_group_focus_safety">ODAK &amp; GÜVENLİK</string>
+    <string name="settings_label_blocked_users">Engellenen Kullanıcılar</string>
+    <string name="settings_blocked_count">Engellenen: %1$d</string>
+    <string name="settings_blocked_none">Yok</string>
+    <string name="settings_blocked_empty">Kimseyi engellemedin.</string>
+    <string name="action_unblock">Engeli Kaldır</string>
+    <string name="settings_unblock_confirm_title">%1$s için engel kaldırılsın mı?</string>
+    <string name="settings_unblock_confirm_message">Bu kişi yeniden Odak Odalarında görünebilecek ve sana arkadaşlık isteği gönderebilecek.</string>
+    <string name="settings_label_pip_mode">Yüzen Mini Pencere (PiP)</string>
+    <string name="settings_pip_subtitle">Uygulama değiştirirken küçük odak balonunu göster</string>
+
+    <!-- Background Focus Notification and PiP -->
+    <string name="notification_focus_channel_name">Aktif Odak Oturumu</string>
+    <string name="notification_focus_channel_description">Başka uygulamaları kullanırken Odak Odası bağlantını ve zamanlayıcını açık tutar.</string>
+    <string name="notification_focus_content">Şu an %1$d kişi odaklanıyor • %2$d/%3$d tamamlandı</string>
+    <string name="notification_action_complete_task">Görevi Tamamla</string>
+    <string name="notification_action_finish">Bitir</string>
+    <string name="room_enter_pip_label">Yüzen Mini Pencere</string>
+    <string name="room_status_connecting">Bağlanıyor…</string>
+    <string name="room_status_reconnecting">Yeniden bağlanıyor…</string>
+
+    <!-- ECON-04 Session Verification Notices -->
+    <string name="summary_notice_abandoned_disconnect">Odak Odasından 30 dakikadan uzun süre uzak kaldığın için oturum otomatik olarak bitti. Doğrulanmış aktif odak süren kaydedildi.</string>
+    <string name="summary_notice_capped_max">Yaprak bahçesi adil kalsın diye bir oturumda en fazla 12 saatlik doğrulanmış odak sayılır.</string>
+
+    <!-- Interrupted Session Summary -->
+    <string name="summary_header_app_closed">Son Oturum Beklenmedik Şekilde Kapandı</string>
+    <string name="summary_subheader_app_closed">Uygulama kapanmadan önce doğrulayabildiğimiz odak ilerlemeni kaydettik.</string>
+    <string name="summary_header_abandoned">Önceki Oturum Otomatik Olarak Bitti</string>
+    <string name="summary_subheader_abandoned">Bir süredir uzaktaydın, bu yüzden son oturumunu biz toparladık.</string>
+    <string name="summary_notice_app_closed">Oturum sırasında uygulama kapandığı için önceki odak oturumun bitti. Doğrulanmış odak süren ve tamamlanan görevlerin kaydedildi.</string>
+    <string name="summary_notice_offline_gap">10 dakikayı aşan çevrimdışı süre doğrulanmış odak sürene sayılmadı.</string>
+    <string name="summary_notice_load_error">Şu an tüm oturum istatistikleri için sunucuya ulaşamadık, ama son oturumun düzgünce kapatıldı.</string>
 </resources>

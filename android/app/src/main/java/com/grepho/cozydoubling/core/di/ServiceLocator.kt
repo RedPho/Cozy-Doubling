@@ -4,6 +4,9 @@ import android.content.Context
 import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
+import com.grepho.cozydoubling.core.cafe.CafeRepository
+import com.grepho.cozydoubling.core.cafe.SeatMemoryStore
+import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.economy.EconomyRepository
 import com.grepho.cozydoubling.core.notifications.NotificationRepository
 import com.grepho.cozydoubling.core.profile.ProfileRepository
@@ -65,4 +68,7 @@ object ServiceLocator {
     val notificationRepository: NotificationRepository get() = container.notificationRepository
     val billingRepository: BillingRepository get() = container.billingRepository
     val focusSessionController: FocusSessionLifecycleController get() = container.focusSessionController
+    val cafeRepository: CafeRepository get() = container.cafeRepository
+    val notificationNudgeStore: NotificationNudgeStore get() = container.notificationNudgeStore
+    val seatMemoryStore: SeatMemoryStore get() = container.seatMemoryStore
 }

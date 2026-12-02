@@ -11,11 +11,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Refresh
@@ -33,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.R
+import com.grepho.cozydoubling.core.components.NotificationsEnabledEffect
+import com.grepho.cozydoubling.core.components.openAppNotificationSettings
+import com.grepho.cozydoubling.core.components.rememberTurnOnNotifications
 import com.grepho.cozydoubling.core.safety.BlockedUser
 import com.grepho.cozydoubling.core.validation.TextLimits
 
@@ -45,6 +52,10 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
+    LaunchedEffect(Unit) { viewModel.onOpenSettings() }
+    NotificationsEnabledEffect(viewModel::onNotificationsEnabledChanged)
+    val onTurnOnNotifications = rememberTurnOnNotifications(viewModel::onNotificationsEnabledChanged)
+
     SettingsPage(
         uiState = uiState,
         onBackClick = onBackClick,
@@ -52,6 +63,10 @@ fun SettingsScreen(
         onOpenBlockedUsers = { viewModel.onOpenBlockedUsers() },
         onUnblockUser = { viewModel.onUnblockUser(it) },
         onTogglePip = { viewModel.onTogglePip(it) },
+        onToggleCafeReminders = { viewModel.onToggleCafeReminders(it) },
+        onToggleFriendActivity = { viewModel.onToggleFriendActivity(it) },
+        onTurnOnNotifications = onTurnOnNotifications,
+        onOpenPhoneNotificationSettings = { openAppNotificationSettings(context) },
         onSignOut = { viewModel.onSignOut() },
         onDeleteAccount = {
             viewModel.onDeleteAccount { message ->
@@ -79,6 +94,10 @@ fun SettingsPage(
     onOpenBlockedUsers: () -> Unit,
     onUnblockUser: (String) -> Unit,
     onTogglePip: (Boolean) -> Unit,
+    onToggleCafeReminders: (Boolean) -> Unit = {},
+    onToggleFriendActivity: (Boolean) -> Unit = {},
+    onTurnOnNotifications: () -> Unit = {},
+    onOpenPhoneNotificationSettings: () -> Unit = {},
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     onManageSubscription: () -> Unit,
@@ -146,6 +165,41 @@ fun SettingsPage(
                     value = stringResource(R.string.settings_restore_value),
                     icon = Icons.Default.Refresh,
                     onClick = onRestorePurchases
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // --- NOTIFICATIONS ([NOTIF-01]) ---
+            SettingsGroup(title = stringResource(R.string.settings_group_notifications)) {
+                if (uiState.notifications.showOffBanner) {
+                    NotificationsOffBanner(onTurnOn = onTurnOnNotifications)
+                }
+
+                SettingsToggleItem(
+                    label = stringResource(R.string.settings_label_cafe_push),
+                    subtitle = stringResource(R.string.settings_cafe_push_subtitle),
+                    icon = Icons.Default.LocalCafe,
+                    checked = uiState.notifications.cafeReminders,
+                    onCheckedChange = onToggleCafeReminders,
+                    modifier = Modifier.testTag("settings_cafe_reminders")
+                )
+
+                SettingsToggleItem(
+                    label = stringResource(R.string.settings_label_friend_activity),
+                    subtitle = stringResource(R.string.settings_friend_activity_subtitle),
+                    icon = Icons.Default.People,
+                    checked = uiState.notifications.friendActivity,
+                    onCheckedChange = onToggleFriendActivity,
+                    modifier = Modifier.testTag("settings_friend_activity")
+                )
+
+                SettingsItem(
+                    label = stringResource(R.string.settings_label_phone_notifications),
+                    value = stringResource(R.string.settings_phone_notifications_subtitle),
+                    icon = Icons.AutoMirrored.Filled.OpenInNew,
+                    onClick = onOpenPhoneNotificationSettings,
+                    modifier = Modifier.testTag("settings_phone_notifications")
                 )
             }
 
@@ -420,10 +474,11 @@ fun SettingsToggleItem(
     subtitle: String,
     icon: ImageVector,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 24.dp, vertical = 12.dp),
@@ -468,12 +523,13 @@ fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun SettingsItem(
     label: String,
-    value: String? = null,
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    value: String? = null
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -486,5 +542,36 @@ fun SettingsItem(
             }
         }
         Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Shown at the top of Settings > Notifications every time the phone blocks the app's notifications. */
+@Composable
+private fun NotificationsOffBanner(onTurnOn: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .testTag("settings_notifications_off_banner")
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    Icons.Default.NotificationsOff,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp).padding(top = 2.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(text = stringResource(R.string.settings_notifications_off), style = MaterialTheme.typography.bodySmall)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onTurnOn, modifier = Modifier.testTag("settings_notifications_turn_on")) {
+                    Text(stringResource(R.string.settings_notifications_turn_on), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }

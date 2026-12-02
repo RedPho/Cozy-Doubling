@@ -19,6 +19,7 @@ from app.services.session_lifecycle import (
     record_ws_connect,
     record_ws_disconnect,
 )
+from app.services.cafe_hours import CafeSchedule, LongTableRules, run_cafe_tick, utcnow
 from app.models.profile import Profile
 from app.models.safety import UserBlock
 from app.websockets.room_manager import focus_room_manager
@@ -33,6 +34,7 @@ from app.routers.shop import router as shop_router
 from app.routers.inventory import router as inventory_router
 from app.routers.safety import router as safety_router
 from app.routers.subscriptions import router as subscriptions_router
+from app.routers.cafe import router as cafe_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("cozy-backend")
@@ -49,13 +51,36 @@ async def _stale_session_sweeper():
         except Exception as e:
             logger.warning(f"Stale session sweep error: {e}")
 
+CAFE_TICK_SECONDS = 30
+
+async def _cafe_hours_scheduler():
+    """Sends café hour pushes when they are due. Each push is claimed in the database first, so
+    restarts, redeploys or a second worker can never send the same push twice."""
+    while True:
+        try:
+            await asyncio.sleep(CAFE_TICK_SECONDS)
+            in_room = focus_room_manager.user_ids()
+            now = utcnow()
+            # FCM calls block, so the tick runs off the event loop.
+            await asyncio.to_thread(_run_with_db, lambda db: run_cafe_tick(db, now, in_room))
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.warning(f"Café hours tick error: {e}")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     import os
     sweeper_task: Optional[asyncio.Task] = None
+    cafe_task: Optional[asyncio.Task] = None
     config_problems = settings.validate()
+    try:
+        CafeSchedule.from_settings()
+        LongTableRules.from_settings()
+    except ValueError as e:
+        config_problems.append(str(e))
     if config_problems:
-        raise RuntimeError("Refusing to start in production: " + " ".join(config_problems))
+        raise RuntimeError("Refusing to start: " + " ".join(config_problems))
     if not settings.is_production:
         logger.warning(
             "ENVIRONMENT=%s: development shortcuts (mock Google tokens, client supporter sync) are enabled.",
@@ -68,14 +93,17 @@ async def lifespan(app: FastAPI):
         with SessionLocal() as session:
             sync_catalog(session)
         sweeper_task = asyncio.create_task(_stale_session_sweeper())
+        cafe_task = asyncio.create_task(_cafe_hours_scheduler())
         logger.info("Database schema initialized and catalog seeded.")
     
     yield
 
-    if sweeper_task is not None:
-        sweeper_task.cancel()
+    for task in (sweeper_task, cafe_task):
+        if task is None:
+            continue
+        task.cancel()
         try:
-            await sweeper_task
+            await task
         except asyncio.CancelledError:
             pass
     if not os.getenv("TESTING"):
@@ -107,6 +135,7 @@ app.include_router(shop_router)
 app.include_router(inventory_router)
 app.include_router(safety_router)
 app.include_router(subscriptions_router)
+app.include_router(cafe_router)
 
 @app.get("/health")
 def health_check():

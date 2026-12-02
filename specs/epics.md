@@ -57,14 +57,16 @@ An executive overview of product domains, goals, current implementation status, 
 - `[SOC-04]` View Friends List with Recent Session Stories *(Implemented)*
 - `[SOC-05]` Remove / Unfriend an Existing Friend *(Implemented)*
 - `[SOC-06]` View & Cancel Outgoing Pending Friend Requests *(Planned — Medium)*
-- `[SOC-07]` Friend Notification Mute Toggle & Targeted Room Invites *(Planned — Medium)*
+- `[SOC-07]` Friend Activity Notification Switch *(Implemented)*
+- `[SOC-08]` Targeted "Invite to Focus" Nudges *(Planned — Medium)*
+- `[SOC-09]` Friend Request Push Notifications *(Implemented)*
 
 ---
 
 ## Epic 5: Shop & Supporter Subscriptions
 **Goal:** Offer a calm, ad-free economy where users unlock aesthetic themes using earned Leaves or subscribe to a Supporter Pass to unlock premium perks.  
 **Stories:**
-- `[SHOP-01]` Browse Shop Catalog *(Implemented)*
+- `[SHOP-01]` Browse the Themes Tab (see, buy and use in one place) *(Implemented)*
 - `[SHOP-02]` Purchase Themes with Earned Leaves *(Implemented)*
 - `[SHOP-03]` Purchase Supporter Pass Subscription & Expiration Auto-Revert *(Implemented)*
 - `[SHOP-04]` Restore Previous In-App Purchases *(Implemented)*
@@ -72,8 +74,8 @@ An executive overview of product domains, goals, current implementation status, 
 
 ---
 
-## Epic 6: Inventory & Theme Customization
-**Goal:** Allow users to manage acquired themes, preview cohesive Material 3 palettes, and customize the visual aesthetic of the entire application without flicker.  
+## Epic 6: Theme Customization
+**Goal:** Allow users to use acquired themes from the Themes tab, preview cohesive Material 3 palettes, and customize the visual aesthetic of the entire application without flicker.  
 **Stories:**
 - `[THEME-01]` View Owned and Supporter-Unlocked Themes *(Implemented)*
 - `[THEME-02]` Equip Theme Palette & App-Wide Dynamic Theming *(Implemented)*
@@ -104,4 +106,24 @@ An executive overview of product domains, goals, current implementation status, 
 **Goal:** Keep layouts crisp and legible across accessibility font settings, enforce clean input limits, and support complete multilingual translations.  
 **Stories:**
 - `[UI-01]` Typography Font-Scale Cap & Input Length Guardrails *(Implemented)*
-- `[UI-02]` Multi-Language Localization Parity (`tr`, `de`, `es`, `fr`, `it`) *(Planned — Medium)*
+- `[UI-02]` Multi-Language Localization Parity (`tr`, `de`, `es`, `fr`, `it`) *(Implemented)*
+
+---
+
+## Epic 10: The Long Table (Café Hours)
+**Goal:** Turn a quiet room into a shared moment: once a day everyone is invited to sit down at one long café table at the same time, so nobody body-doubles alone, with 3× Leaves and a stamp card for coming. The room never closes; The Long Table is an event that starts, is on, and has started.  
+**Stories:**
+- `[CAFE-01]` Daily Long Table Schedule & Countdown *(Implemented)*
+- `[CAFE-02]` Pull Up a Chair (Saved Seat) & Live "People in the Café" Count *(Implemented)*
+- `[CAFE-03]` Heads-Up & Seat Pushes, Sent Once and Never Twice *(Implemented)*
+- `[CAFE-04]` Home Long Table Banner & Calm Notifications Nudge *(Implemented)*
+- `[CAFE-05]` The Long Table Name & Direct Seat Lines *(Implemented)*
+- `[CAFE-06]` 3× Leaves at The Long Table *(Implemented)*
+- `[CAFE-07]` Long Table Stamp Card *(Implemented)*
+
+---
+
+## Epic 11: Notifications
+**Goal:** Let people choose what the app may send them, in one obvious place, and make it plain when the phone itself blocks notifications.  
+**Stories:**
+- `[NOTIF-01]` Settings Notifications Section & Always-On "Notifications Off" Banner *(Implemented)*

@@ -37,6 +37,23 @@ def ensure_schema_migrations(target_engine=engine) -> None:
                 conn.execute(text("ALTER TABLE users ADD COLUMN google_sub VARCHAR"))
                 conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_google_sub ON users (google_sub)"))
 
+    if inspector.has_table("profiles"):
+        profile_cols = {col["name"] for col in inspector.get_columns("profiles")}
+        # DEFAULT TRUE (not 1): PostgreSQL rejects an integer default on a BOOLEAN column.
+        for col_name in ("cafe_push_enabled", "friend_push_enabled"):
+            if col_name not in profile_cols:
+                with target_engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} BOOLEAN NOT NULL DEFAULT TRUE"))
+        if "fcm_app_version" not in profile_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE profiles ADD COLUMN fcm_app_version INTEGER"))
+
+    if inspector.has_table("items"):
+        item_cols = {col["name"] for col in inspector.get_columns("items")}
+        if "reward_only" not in item_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE items ADD COLUMN reward_only BOOLEAN NOT NULL DEFAULT FALSE"))
+
     if not inspector.has_table("focus_sessions"):
         return
 
@@ -50,6 +67,9 @@ def ensure_schema_migrations(target_engine=engine) -> None:
         ("last_activity_at", "DATETIME"),
         ("end_reason", "VARCHAR"),
         ("was_capped", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("cafe_bonus_leaves", "INTEGER NOT NULL DEFAULT 0"),
+        ("cafe_stamps_earned", "INTEGER NOT NULL DEFAULT 0"),
+        ("cafe_card_reward", "VARCHAR"),
     ]
     with target_engine.begin() as conn:
         for col_name, col_type in migrations:

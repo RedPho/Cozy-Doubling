@@ -46,6 +46,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.room.ActiveFocusSessionSnapshot
 import com.grepho.cozydoubling.core.validation.TextLimits
+import com.grepho.cozydoubling.features.cafe.CafeRoomLine
+import com.grepho.cozydoubling.features.cafe.CafeViewModel
 import kotlinx.coroutines.delay
 
 // --- THE SCREEN ENTRY POINT ---
@@ -53,7 +55,8 @@ import kotlinx.coroutines.delay
 fun FocusRoomScreen(
     onNavigateToSummary: (String) -> Unit,
     onEnterPipClick: (() -> Unit)? = null,
-    viewModel: FocusRoomViewModel = viewModel()
+    viewModel: FocusRoomViewModel = viewModel(),
+    cafeViewModel: CafeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val profile by viewModel.profile.collectAsState()
@@ -105,7 +108,8 @@ fun FocusRoomScreen(
         onBlockUser = { viewModel.onBlockUser(it) },
         onReportUser = { id, reason -> viewModel.onReportUser(id, reason) },
         onEnterPipClick = onEnterPipClick,
-        onExitClick = handleExit
+        onExitClick = handleExit,
+        cafeLine = { CafeRoomLine(cafeViewModel) }
     )
 }
 
@@ -197,7 +201,8 @@ fun FocusRoomPage(
     onBlockUser: (String) -> Unit,
     onReportUser: (String, String) -> Unit,
     onEnterPipClick: (() -> Unit)? = null,
-    onExitClick: () -> Unit
+    onExitClick: () -> Unit,
+    cafeLine: @Composable () -> Unit = {}
 ) {
     val elapsedLabel = rememberElapsedTimeLabel(uiState.sessionStartEpochMs)
 
@@ -249,6 +254,7 @@ fun FocusRoomPage(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
+            cafeLine()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
