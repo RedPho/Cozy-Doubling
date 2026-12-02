@@ -1440,6 +1440,7 @@ As someone who wants to join café hour, I want one calm reminder before it star
 - A scheduler runs every 30 s and claims `(hour, kind)` in `cafe_pushes` (composite primary key) **before** sending: only the claim that succeeds sends, across restarts, redeploys and several workers. If the server dies mid-send, that push is skipped rather than doubled.
 - Server down at the time? A late heads-up still goes out until café hour starts; a late start ping until 10 minutes after; anything later is skipped.
 - FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel `"Café hours"`.
+- A push token FCM says no longer exists (`UNREGISTERED`, sender mismatch) is forgotten right away, so it stops failing; the app sends its current token on every start. Other failures (payload, quota, FCM down) keep tokens. The log names failure reasons by type, never tokens. A push that failed is not retried (never twice wins over late).
 - Pushes carry counts so the phone words them in its own language. English fallback: `"Café hour starts in 15 minutes"` / `"N people saved a seat. Come sit down together."`, and `"Café hour has started"` / `"Your seat is ready. N people are already here."`.
 - Friend pushes are muted from the heads-up until 15 minutes after start for people with café hour reminders on (`[ROOM-05]`).
 - Switched by **Settings > Notifications > Café hour reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
@@ -1450,6 +1451,7 @@ As someone who wants to join café hour, I want one calm reminder before it star
 - [x] Late pushes inside the grace windows go out; later ones are skipped.
 - [x] Fallback wording matches the event framing.
 - [x] The app parses café push data and leaves friend pushes alone (`CafeHoursTest`).
+- [x] Given a seat holder's token is gone, then the start ping still reaches the others, counts only them, and forgets that token; a payload or quota error never wipes tokens (`backend/tests/test_cafe_hours.py`).
 
 ### Open Questions
 - None.

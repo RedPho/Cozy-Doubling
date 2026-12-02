@@ -12,6 +12,7 @@ from app.main import app
 from app.models.cafe import CafePush, CafeSeat
 from app.models.profile import Profile
 from app.services import cafe_hours
+from app.services.notification import PushOutcome
 from app.services.cafe_hours import (
     HEADS_UP,
     OPENING,
@@ -44,7 +45,7 @@ class Recorder:
 
     def __call__(self, tokens, data, ttl_seconds):
         self.calls.append((list(tokens), dict(data), ttl_seconds))
-        return len(tokens)
+        return PushOutcome(accepted=len(tokens))
 
     def of_type(self, kind):
         return [c for c in self.calls if c[1]["type"] == f"cafe_{kind}"]
@@ -500,3 +501,79 @@ def test_friend_push_is_normal_far_from_opening(client, monkeypatch, room):
 
     pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(hours=6)))
     assert pushed == [["tok-fan", "tok-quiet"]]
+
+
+# ── Dead push tokens ─────────────────────────────────────────────────────────
+
+class _Answer:
+    """Stands in for one FCM SendResponse."""
+
+    def __init__(self, exception=None):
+        self.success = exception is None
+        self.exception = exception
+
+
+def test_only_gone_tokens_are_marked_dead():
+    from firebase_admin import messaging
+    from app.services.notification import classify_failures
+
+    tokens = ["ok", "gone", "other-project", "bad-payload", "quota"]
+    answers = [
+        _Answer(),
+        _Answer(messaging.UnregisteredError("NotRegistered")),
+        _Answer(messaging.SenderIdMismatchError("mismatch")),
+        _Answer(messaging.exceptions.InvalidArgumentError("bad")),
+        _Answer(messaging.QuotaExceededError("slow down")),
+    ]
+    dead, reasons = classify_failures(tokens, answers)
+    assert dead == ["gone", "other-project"]
+    # A payload or quota problem is ours, not the phone's: those tokens are kept.
+    assert reasons["UnregisteredError"] == 1 and reasons["InvalidArgumentError"] == 1
+    assert sum(reasons.values()) == 4
+
+
+def test_seat_ping_to_a_dead_token_forgets_it_and_still_counts_the_rest(client, room):
+    alive = user_with_token(client, "alive@cozy.com", "tok-alive")
+    gone = user_with_token(client, "gone@cozy.com", "tok-gone")
+
+    def send(tokens, data, ttl):
+        return PushOutcome(accepted=len([t for t in tokens if t != "tok-gone"]), unregistered=["tok-gone"])
+
+    gen, db = _db()
+    try:
+        for u in (alive, gone):
+            db.add(CafeSeat(user_id=u["profile"]["id"], hour_start=at(18), created_at=at(12)))
+        db.commit()
+        assert run_cafe_tick(db, at(18, 1), set(), send=send, schedule=SCHEDULE) == [(OPENING, 1)]
+        tokens = {p.id: p.fcm_token for p in db.query(Profile).all()}
+        assert tokens[alive["profile"]["id"]] == "tok-alive"
+        # Forgotten, so it stops failing; the app sends its current token on its next start.
+        assert tokens[gone["profile"]["id"]] is None
+        row = db.query(CafePush).filter(CafePush.kind == OPENING).one()
+        assert row.recipients == 1
+    finally:
+        gen.close()
+
+    # The app comes back with a fresh token and is reachable again.
+    assert client.post("/api/profile/fcm-token", headers=gone["headers"], json={"fcm_token": "tok-new"}).status_code == 200
+    gen, db = _db()
+    try:
+        assert db.query(Profile).filter(Profile.id == gone["profile"]["id"]).one().fcm_token == "tok-new"
+    finally:
+        gen.close()
+
+
+def test_forgetting_never_touches_other_accounts(client):
+    from app.services.notification import forget_unregistered_tokens
+
+    a = user_with_token(client, "a@cozy.com", "tok-a")
+    user_with_token(client, "b@cozy.com", "tok-b")
+    gen, db = _db()
+    try:
+        assert forget_unregistered_tokens(db, []) == 0
+        assert forget_unregistered_tokens(db, ["tok-a", "tok-unknown"]) == 1
+        left = {p.fcm_token for p in db.query(Profile).all()}
+        assert left == {None, "tok-b"}
+        assert db.query(Profile).filter(Profile.id == a["profile"]["id"]).one().fcm_token is None
+    finally:
+        gen.close()

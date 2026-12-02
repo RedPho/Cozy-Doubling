@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.cafe import CafePush, CafeSeat
 from app.models.profile import Profile
+from app.services.notification import PushOutcome, forget_unregistered_tokens
 
 logger = logging.getLogger("cafe_hours")
 
@@ -260,10 +261,10 @@ def opening_tokens(db: Session, hour: CafeHour, exclude_user_ids: set[str]) -> l
     return _push_tokens(rows, exclude_user_ids)
 
 
-PushSender = Callable[[list[str], dict[str, str], int], int]
+PushSender = Callable[[list[str], dict[str, str], int], PushOutcome]
 
 
-def _default_sender(tokens: list[str], data: dict[str, str], ttl_seconds: int) -> int:
+def _default_sender(tokens: list[str], data: dict[str, str], ttl_seconds: int) -> PushOutcome:
     from app.services.notification import send_cafe_push
     return send_cafe_push(tokens, data, ttl_seconds)
 
@@ -302,6 +303,7 @@ def run_cafe_tick(
             expires_at = hour.ends_at
 
         delivered = 0
+        forgotten = 0
         if tokens:
             data = {
                 "type": f"cafe_{kind}",
@@ -314,7 +316,10 @@ def run_cafe_tick(
             }
             ttl_seconds = max(60, int((expires_at - now).total_seconds()))
             try:
-                delivered = send(tokens, data, ttl_seconds)
+                outcome = send(tokens, data, ttl_seconds)
+                delivered = outcome.accepted
+                # A dead token would fail every push from now on; the app re-sends its current one.
+                forgotten = forget_unregistered_tokens(db, outcome.unregistered)
             except Exception as exc:  # pragma: no cover - the sender already swallows FCM errors
                 logger.warning(f"Café {kind} push failed: {exc}")
 
@@ -322,7 +327,8 @@ def run_cafe_tick(
             (CafePush.hour_start == hour.starts_at) & (CafePush.kind == kind)
         ).update({CafePush.recipients: delivered}, synchronize_session=False)
         db.commit()
-        logger.info(f"Café {kind} push for {iso_utc(hour.starts_at)}: {delivered}/{len(tokens)} device(s)")
+        note = f", {forgotten} unregistered token(s) forgotten" if forgotten else ""
+        logger.info(f"Café {kind} push for {iso_utc(hour.starts_at)}: {delivered}/{len(tokens)} device(s){note}")
         sent.append((kind, delivered))
 
     delete_old_seats(db, now, schedule)
