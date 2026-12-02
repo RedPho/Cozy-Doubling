@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.core.cafe
 
+import com.grepho.cozydoubling.core.theming.ThemePalette
 import kotlinx.coroutines.flow.StateFlow
 
 /** One café hour, as epoch milliseconds (UTC instants; shown in the phone's own timezone). */
@@ -29,8 +30,16 @@ data class CafeStatus(
     val stampMinutes: Int = 15,
     /** The caller's own loyalty card. */
     val stampsOnCard: Int = 0,
-    val stampsPerCard: Int = 10
+    val stampsPerCard: Int = 10,
+    /** What filling this card gives, shown ahead of time ([CAFE-07]); null from older servers. */
+    val nextCardReward: NextCardReward? = null
 )
+
+sealed class NextCardReward {
+    /** The Long Table theme; [palette] lets the card show its real colours (null if unknown). */
+    data class Theme(val palette: ThemePalette?) : NextCardReward()
+    data class Leaves(val amount: Int) : NextCardReward()
+}
 
 /** How many chairs were saved when I saved mine, for "+2 since you saved" ([CAFE-05]). Phone only. */
 data class SeatMemory(val hourStartMs: Long, val seatsWhenSaved: Int)

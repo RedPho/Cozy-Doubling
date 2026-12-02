@@ -99,13 +99,21 @@ class StampResult:
     card_reward: Optional[str] = None  # CARD_REWARD_THEME, CARD_REWARD_LEAVES or None
 
 
-def _give_card_reward(db: Session, user_id: str, cards_done: int, rules: LongTableRules) -> str:
-    """The first card unlocks The Long Table theme (once), every other card gives Leaves."""
-    theme = db.get(Item, LONG_TABLE_THEME_ID)
+def next_card_reward(db: Session, user_id: str, cards_completed_before: int) -> str:
+    """What filling the next card gives: the first card unlocks The Long Table theme (once), every
+    other card gives Leaves. The Home card shows this ahead of time, so people know what they are
+    collecting for; granting uses the very same rule."""
+    if cards_completed_before != 0 or db.get(Item, LONG_TABLE_THEME_ID) is None:
+        return CARD_REWARD_LEAVES
     owns_theme = db.query(UserInventory).filter(
         (UserInventory.user_id == user_id) & (UserInventory.item_id == LONG_TABLE_THEME_ID)
     ).first() is not None
-    if cards_done == 1 and theme is not None and not owns_theme:
+    return CARD_REWARD_LEAVES if owns_theme else CARD_REWARD_THEME
+
+
+def _give_card_reward(db: Session, user_id: str, cards_done: int, rules: LongTableRules) -> str:
+    """Gives what `next_card_reward` promised for the card just filled."""
+    if next_card_reward(db, user_id, cards_done - 1) == CARD_REWARD_THEME:
         db.add(UserInventory(user_id=user_id, item_id=LONG_TABLE_THEME_ID))
         return CARD_REWARD_THEME
     profile = db.query(Profile).filter(Profile.id == user_id).first()

@@ -367,6 +367,48 @@ def test_finish_response_shows_a_completed_card_as_full(client, long_table_on, m
     assert (body["stamps_on_card"], body["stamps_per_card"]) == (1, 1)
 
 
+def test_status_shows_the_theme_ahead_of_time_then_leaves_once_it_is_earned(client, long_table_on, monkeypatch):
+    monkeypatch.setattr(settings, "CAFE_STAMPS_PER_CARD", 2)
+    alice = create_user_helper(client, "alice@cozy.com")
+    uid = alice["profile"]["id"]
+
+    def status():
+        return client.get("/api/cafe/status", headers=alice["headers"]).json()
+
+    fresh = status()
+    # A new person sees what they are collecting for before their first stamp.
+    assert (fresh["next_card_reward"], fresh["card_leaves"]) == ("theme", 500)
+    assert fresh["reward_theme_palette"]["primary"] == "#8B5A2B"
+    assert fresh["reward_theme_palette"]["background"] == "#FAF3E8"
+
+    gen, db = _db()
+    try:
+        focus(db, uid, at(18, 0), at(18, 30))
+        assert status()["next_card_reward"] == "theme"  # half-way: still the theme
+        assert focus(db, uid, at(18, 0, DAY + dt.timedelta(days=1)),
+                     at(18, 30, DAY + dt.timedelta(days=1))).cafe_card_reward == CARD_REWARD_THEME
+    finally:
+        gen.close()
+
+    after = status()
+    assert (after["next_card_reward"], after["reward_theme_palette"]) == ("leaves", None)
+
+
+def test_the_promise_and_the_reward_follow_one_rule(client, long_table_on):
+    """Whatever the card shows ahead of time is what filling it gives."""
+    alice = create_user_helper(client, "alice@cozy.com")
+    uid = alice["profile"]["id"]
+    gen, db = _db()
+    try:
+        assert long_table.next_card_reward(db, uid, 0) == CARD_REWARD_THEME
+        assert long_table.next_card_reward(db, uid, 1) == CARD_REWARD_LEAVES
+        db.add(UserInventory(user_id=uid, item_id=LONG_TABLE_THEME_ID))
+        db.commit()
+        assert long_table.next_card_reward(db, uid, 0) == CARD_REWARD_LEAVES
+    finally:
+        gen.close()
+
+
 def test_status_reports_the_callers_card_only(client, long_table_on):
     alice = create_user_helper(client, "alice@cozy.com")
     bob = create_user_helper(client, "bob@cozy.com")

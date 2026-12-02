@@ -6,6 +6,7 @@ import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
+import com.grepho.cozydoubling.core.cafe.NextCardReward
 import com.grepho.cozydoubling.core.cafe.SeatMemory
 import com.grepho.cozydoubling.core.cafe.SeatMemoryStore
 import com.grepho.cozydoubling.core.notifications.NotificationNudgePolicy
@@ -43,7 +44,13 @@ sealed class SeatLine {
 }
 
 /** The cups on the card: filled for stamps on the card in use ([CAFE-07]). */
-data class StampRow(val filled: Int, val total: Int, val stampMinutes: Int)
+data class StampRow(
+    val filled: Int,
+    val total: Int,
+    val stampMinutes: Int,
+    /** What filling the card gives, shown ahead of time so people know what they collect for. */
+    val reward: NextCardReward? = null
+)
 
 data class CafeUiState(
     val phase: CafePhase = CafePhase.Unknown,
@@ -101,7 +108,8 @@ object CafePresenter {
             stamps = StampRow(
                 filled = status?.stampsOnCard ?: 0,
                 total = status?.stampsPerCard ?: 10,
-                stampMinutes = status?.stampMinutes ?: 15
+                stampMinutes = status?.stampMinutes ?: 15,
+                reward = status?.nextCardReward
             )
         )
     }

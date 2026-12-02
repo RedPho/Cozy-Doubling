@@ -1592,20 +1592,22 @@ As a regular, I want my visits to add up to something, without a streak that pun
 - A card holds `CAFE_STAMPS_PER_CARD` (default `10`) stamps. The **first full card** unlocks the **"The Long Table"** theme (warm wood and amber); every later card gives `CAFE_CARD_LEAVES` (default `500`) Leaves. Then a fresh card starts. Missing a day costs nothing.
 - The Long Table theme is `reward_only` (`items.reward_only`, added on boot): `GET /api/shop/items` lists it only to its owner, `POST /api/shop/buy` refuses it with `403`, and once earned it equips like any owned theme.
 - `GET /api/cafe/status` returns the caller's own `stamps_on_card` and `stamps_per_card`, and `stamp_minutes`. Session responses return `stamp_earned`, `stamps_on_card`, `stamps_per_card`, `card_reward` (`"theme"`, `"leaves"` or null) and `card_reward_leaves`; a card this session filled shows as full (`10/10`), not as the fresh card.
-- Home shows a row of cups, filled for stamps on the card, with `"4/10 stamps · 15 min at the table earns one"`. The summary shows `"Stamp collected · 4/10"`, or `"Card complete! The Long Table theme is yours."` / `"Card complete! +500 Leaves"`.
+- Home shows a row of cups, filled for stamps on the card, with `"4/10 stamps · 15 min at the table earns one"`, and **what the full card gives, before it is earned**, so people know what they collect for: `"Fill the card to unlock The Long Table theme"` next to a small tile painted in the theme's real colours (background, primary bar, card, accents); once the theme is owned, `"Fill the card: +500 Leaves"`.
+- `GET /api/cafe/status` also returns `next_card_reward` (`"theme"` or `"leaves"`), `card_leaves`, and `reward_theme_palette` (the theme's colours, only while the theme is next). Promise and grant use one rule (`next_card_reward` in `services/long_table.py`), so the card never promises something else than it gives. The summary shows `"Stamp collected · 4/10"`, or `"Card complete! The Long Table theme is yours."` / `"Card complete! +500 Leaves"`.
 - Stamps are the user's own data: nobody else sees them. Kept while the account exists; deleted with it (`[AUTH-07]`, step 7).
 
 ### Acceptance Criteria
 - [x] 14 minutes give no stamp, 15 give one; two sessions in one hour give one; 8 racing finalizes in one hour give one (`backend/tests/test_long_table_rewards.py`; removing the key on purpose makes these fail).
 - [x] The first full card unlocks the theme once; later cards give Leaves; the status shows only the caller's card.
+- [x] A new person's status shows the theme and its colours before the first stamp, half-way through, and switches to Leaves once the theme is earned (`backend/tests/test_long_table_rewards.py`); the app parses it, and an older server shows no preview (`LongTableTest`).
 - [x] The theme is hidden and refused by the shop until earned, then listed as owned and usable.
 - [x] An invalid `CAFE_*` reward value refuses to boot; an existing database gets the new columns on boot.
 - [x] Deleting the account deletes its stamps.
 - [x] The app maps bonus, stamp and card rewards to summary lines, and an older server to none (`LongTableTest`).
-- [ ] Given a fresh account, then Home shows `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending).
 
 ### Open Questions
-- A locked "N/10 stamps" preview of the theme on the Themes tab, once the Themes tab and this branch are both merged.
+- A locked "N/10 stamps" card for the theme on the Themes tab too, once the Themes tab and this branch are both merged (the Home card already previews it).
 
 ---
 ---

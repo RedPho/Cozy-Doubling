@@ -60,6 +60,9 @@ class CafeHoursE2eTest {
         composeRule.onNodeWithTag("cafe_seat_line").assertIsDisplayed()
         composeRule.onNodeWithTag("cafe_leaves_chip").assertIsDisplayed()
         composeRule.waitUntilNodeExists(hasText("0/10 stamps", substring = true))
+        // A new person sees what the full card unlocks, in the theme's own colours, before earning it.
+        composeRule.waitUntilNodeExists(hasText("Fill the card to unlock The Long Table theme"))
+        composeRule.onNodeWithTag("cafe_card_reward_tile", useUnmergedTree = true).assertIsDisplayed()
 
         // Pull up a chair: the line now counts me in; then give it up again.
         composeRule.onNodeWithTag("cafe_seat_button").performClick()

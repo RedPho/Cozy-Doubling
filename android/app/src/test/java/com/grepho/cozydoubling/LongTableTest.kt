@@ -4,6 +4,7 @@ import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeStatus
+import com.grepho.cozydoubling.core.cafe.NextCardReward
 import com.grepho.cozydoubling.core.cafe.SeatMemory
 import com.grepho.cozydoubling.core.notifications.CafePush
 import com.grepho.cozydoubling.core.notifications.CafePushText
@@ -19,6 +20,7 @@ import com.grepho.cozydoubling.features.room.CardReward
 import com.grepho.cozydoubling.features.room.LongTableResult
 import com.grepho.cozydoubling.features.summary.LongTableSummaryLine
 import com.grepho.cozydoubling.features.summary.resolveLongTableSummary
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -148,6 +150,40 @@ class LongTableTest {
     }
 
     @Test
+    fun statusTellsWhatTheFullCardGivesAheadOfTime() {
+        val palette = """{"primary":"#8B5A2B","on_primary":"#FFFFFF","primary_container":"#F3D9B9",
+            "on_primary_container":"#2E1700","secondary":"#B7791F","on_secondary":"#FFFFFF",
+            "secondary_container":"#FCE3B4","on_secondary_container":"#2B1A00","tertiary":"#6B7F4A",
+            "on_tertiary":"#FFFFFF","tertiary_container":"#DCE8C3","on_tertiary_container":"#1A2600",
+            "surface":"#FFFBF5","on_surface":"#2A2119","background":"#FAF3E8","on_background":"#2A2119",
+            "surface_variant":"#EFE2D0","on_surface_variant":"#54473A"}"""
+        val theme = json.decodeFromString<CafeStatusDto>(statusJson(
+            ""","next_card_reward":"theme","card_leaves":500,"reward_theme_palette":$palette"""
+        )).toDomain(opens).nextCardReward
+        assertTrue(theme is NextCardReward.Theme)
+        assertEquals(Color(0xFF8B5A2B), (theme as NextCardReward.Theme).palette?.primary)
+
+        val leaves = json.decodeFromString<CafeStatusDto>(statusJson(
+            ""","next_card_reward":"leaves","card_leaves":500"""
+        )).toDomain(opens).nextCardReward
+        assertEquals(NextCardReward.Leaves(500), leaves)
+
+        // Older server, or a theme without colours: no preview tile, but never a crash.
+        assertNull(json.decodeFromString<CafeStatusDto>(statusJson("")).toDomain(opens).nextCardReward)
+        assertEquals(
+            NextCardReward.Theme(null),
+            json.decodeFromString<CafeStatusDto>(statusJson(""","next_card_reward":"theme"""")).toDomain(opens).nextCardReward
+        )
+
+        // The presenter hands it to the stamp row.
+        val state = CafePresenter.present(
+            status().copy(nextCardReward = NextCardReward.Leaves(500)), opens - 3 * hour, true,
+            NotificationNudgeState(), false, false
+        )
+        assertEquals(NextCardReward.Leaves(500), state.stamps.reward)
+    }
+
+    @Test
     fun finishedSessionParsesTheLongTableResult() {
         val base = """"id":"s","user_id":"u","start_time":"t","is_processed":true,"earned_leaves":126"""
         val session = json.decodeFromString<FocusSessionDto>(
@@ -211,7 +247,7 @@ class LongTableTest {
     private val newKeys = listOf(
         "cafe_push_heads_up_body", "cafe_push_heads_up_body_leaves", "cafe_push_open_body",
         "cafe_push_open_body_leaves", "cafe_line_nobody_yet", "cafe_line_first_is_me", "cafe_line_one_coming",
-        "cafe_line_table_set", "cafe_leaves_chip", "cafe_stamps_caption", "summary_long_table_bonus",
+        "cafe_line_table_set", "cafe_leaves_chip", "cafe_stamps_caption", "cafe_card_reward_theme", "cafe_card_reward_leaves", "summary_long_table_bonus",
         "summary_stamp_collected", "summary_card_theme", "cafe_line_me_and_others", "cafe_line_coming",
         "cafe_line_at_table", "cafe_new_since_saved", "summary_long_table_bonus_value", "summary_card_leaves"
     )

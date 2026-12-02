@@ -5,6 +5,7 @@ import com.grepho.cozydoubling.core.auth.AuthStatus
 import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
+import com.grepho.cozydoubling.core.cafe.NextCardReward
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,7 +39,10 @@ data class CafeStatusDto(
     @SerialName("leaf_multiplier") val leafMultiplier: Int = 1,
     @SerialName("stamp_minutes") val stampMinutes: Int = 15,
     @SerialName("stamps_on_card") val stampsOnCard: Int = 0,
-    @SerialName("stamps_per_card") val stampsPerCard: Int = 10
+    @SerialName("stamps_per_card") val stampsPerCard: Int = 10,
+    @SerialName("next_card_reward") val nextCardReward: String? = null,
+    @SerialName("card_leaves") val cardLeaves: Int = 0,
+    @SerialName("reward_theme_palette") val rewardThemePalette: ThemePaletteDto? = null
 ) {
     fun toDomain(deviceNowMs: Long) = CafeStatus(
         isOpen = isOpen,
@@ -53,7 +57,12 @@ data class CafeStatusDto(
         leafMultiplier = leafMultiplier.coerceAtLeast(1),
         stampMinutes = stampMinutes.coerceAtLeast(1),
         stampsPerCard = stampsPerCard.coerceAtLeast(1),
-        stampsOnCard = stampsOnCard.coerceIn(0, stampsPerCard.coerceAtLeast(1))
+        stampsOnCard = stampsOnCard.coerceIn(0, stampsPerCard.coerceAtLeast(1)),
+        nextCardReward = when (nextCardReward) {
+            "theme" -> NextCardReward.Theme(rewardThemePalette?.let { runCatching { it.toThemePalette() }.getOrNull() })
+            "leaves" -> NextCardReward.Leaves(cardLeaves.coerceAtLeast(0))
+            else -> null
+        }
     )
 }
 

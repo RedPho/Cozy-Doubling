@@ -242,6 +242,11 @@
     <string name="cafe_line_table_set">The table is set until %1$s. Be the first to sit down.</string>
     <string name="cafe_leaves_chip">%1$d× Leaves</string>
     <string name="cafe_stamps_caption">%1$d/%2$d stamps · %3$d min at the table earns one</string>
+    <string name="cafe_card_reward_theme">Fill the card to unlock The Long Table theme</string>
+    <plurals name="cafe_card_reward_leaves">
+        <item quantity="one">Fill the card: +%d Leaf</item>
+        <item quantity="other">Fill the card: +%d Leaves</item>
+    </plurals>
     <string name="summary_long_table_bonus">Long Table bonus</string>
     <string name="summary_stamp_collected">Stamp collected · %1$d/%2$d</string>
     <string name="summary_card_theme">Card complete! The Long Table theme is yours.</string>

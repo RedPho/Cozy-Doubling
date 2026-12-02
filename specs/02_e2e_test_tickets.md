@@ -205,7 +205,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 `scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm "The Long Table · today at …" state and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`.
 
 ### Happy Path & Edge Case Scenarios
-1. **Home Long Table Card:** after registering, Home shows the card with `"The Long Table · …"`, the live people line, the seat line, the `"3× Leaves"` chip and the stamp cups with `"0/10 stamps"`.
+1. **Home Long Table Card:** after registering, Home shows the card with `"The Long Table · …"`, the live people line, the seat line, the `"3× Leaves"` chip, the stamp cups with `"0/10 stamps"`, and the reward preview `"Fill the card to unlock The Long Table theme"` with its colour tile.
 2. **Pull Up a Chair & Give It Up:** tap → `"Your chair is saved"` and the seat line counts me in (`"You're first at the table…"` or `"You and N others…"`); tap again → `"Pull up a chair"`.
 3. **No Nagging When Allowed:** with notifications allowed, neither the Home nudge nor the Settings `"Notifications are off"` banner shows.
 4. **Settings > Notifications Round Trip:** Friend activity off, then Long Table reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.

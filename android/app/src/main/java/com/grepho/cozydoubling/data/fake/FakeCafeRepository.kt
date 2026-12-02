@@ -3,6 +3,7 @@ package com.grepho.cozydoubling.data.fake
 import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
+import com.grepho.cozydoubling.core.cafe.NextCardReward
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ class FakeCafeRepository(
     var otherSeats: Int = 0
     var leafMultiplier: Int = 3
     var stampsOnCard: Int = 0
+    var nextCardReward: NextCardReward? = NextCardReward.Theme(null)
     private val seatStarts = mutableSetOf<Long>()
 
     private val _status = MutableStateFlow<CafeStatus?>(null)
@@ -50,7 +52,8 @@ class FakeCafeRepository(
             seatsSaved = otherSeats + if (mine) 1 else 0,
             mySeat = mine,
             leafMultiplier = leafMultiplier,
-            stampsOnCard = stampsOnCard
+            stampsOnCard = stampsOnCard,
+            nextCardReward = nextCardReward
         )
     }
 

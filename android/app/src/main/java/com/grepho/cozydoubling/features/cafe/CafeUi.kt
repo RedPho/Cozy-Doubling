@@ -3,6 +3,10 @@ package com.grepho.cozydoubling.features.cafe
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import com.grepho.cozydoubling.core.theming.ThemePalette
+import com.grepho.cozydoubling.core.cafe.NextCardReward
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -225,6 +229,68 @@ private fun StampCups(stamps: StampRow) {
             color = LocalContentColor.current.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp)
         )
+    }
+    stamps.reward?.let { reward ->
+        Spacer(modifier = Modifier.height(8.dp))
+        CardRewardPreview(reward)
+    }
+}
+
+/** What the full card gives, before it is earned ([CAFE-07]): the theme in its real colours, or the Leaves. */
+@Composable
+private fun CardRewardPreview(reward: NextCardReward) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.testTag("cafe_card_reward").semantics(mergeDescendants = true) {}
+    ) {
+        when (reward) {
+            is NextCardReward.Theme -> {
+                reward.palette?.let {
+                    ThemeTile(it)
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
+                Text(
+                    text = stringResource(R.string.cafe_card_reward_theme),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            is NextCardReward.Leaves -> Text(
+                text = pluralStringResource(R.plurals.cafe_card_reward_leaves, reward.amount, reward.amount),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+/** A tiny screen painted in the theme: its background, a primary top bar, a card and two accents. */
+@Composable
+private fun ThemeTile(palette: ThemePalette) {
+    Box(
+        modifier = Modifier
+            .size(width = 52.dp, height = 40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.background)
+            .border(1.dp, palette.surfaceVariant, RoundedCornerShape(10.dp))
+            .testTag("cafe_card_reward_tile")
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().height(9.dp).background(palette.primary))
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 5.dp, bottom = 5.dp)
+                .size(width = 24.dp, height = 18.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(palette.primaryContainer)
+        )
+        Row(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(palette.secondary))
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(palette.tertiary))
+        }
     }
 }
 

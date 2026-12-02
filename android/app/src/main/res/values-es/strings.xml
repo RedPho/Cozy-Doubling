@@ -202,6 +202,11 @@
     <string name="cafe_line_table_set">La mesa está puesta hasta las %1$s. Sé la primera persona en sentarse.</string>
     <string name="cafe_leaves_chip">%1$d× Hojas</string>
     <string name="cafe_stamps_caption">%1$d/%2$d sellos · %3$d min en la mesa dan uno</string>
+    <string name="cafe_card_reward_theme">Completa la tarjeta y desbloquea el tema La mesa larga</string>
+    <plurals name="cafe_card_reward_leaves">
+        <item quantity="one">Completa la tarjeta: +%d Hoja</item>
+        <item quantity="other">Completa la tarjeta: +%d Hojas</item>
+    </plurals>
     <string name="summary_long_table_bonus">Bonus de la mesa larga</string>
     <string name="summary_stamp_collected">Sello conseguido · %1$d/%2$d</string>
     <string name="summary_card_theme">¡Tarjeta completa! El tema La mesa larga es tuyo.</string>

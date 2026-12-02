@@ -1,5 +1,5 @@
 """Café hours API ("The Long Table" in the app): when it starts, how many people are in it,
-"Pull up a chair" (a saved seat), and the caller's own stamp card.
+"Pull up a chair" (a saved seat), and the caller's own stamp card with what filling it gives.
 
 Everything here is counts only; no names or identities of other people are returned.
 """
@@ -25,7 +25,10 @@ from app.services.cafe_hours import (
     seat_count,
     utcnow,
 )
-from app.services.long_table import stamps_on_card, total_stamps
+from app.models.shop import ThemeDetails
+from app.schemas.shop import ThemePaletteSchema
+from app.seed import COLOR_ROLES, LONG_TABLE_THEME_ID
+from app.services.long_table import CARD_REWARD_THEME, next_card_reward, stamps_on_card, total_stamps
 from app.websockets.room_manager import focus_room_manager
 
 router = APIRouter(prefix="/api/cafe", tags=["cafe"])
@@ -65,6 +68,11 @@ class CafeStatusResponse(BaseModel):
     stamp_minutes: int
     stamps_on_card: int
     stamps_per_card: int
+    # What filling this card gives, shown ahead of time: "theme" (with its colours, for a preview)
+    # or "leaves" (card_leaves of them).
+    next_card_reward: str
+    card_leaves: int
+    reward_theme_palette: Optional[ThemePaletteSchema] = None
 
 
 def _status(db: Session, profile: Profile) -> CafeStatusResponse:
@@ -73,6 +81,13 @@ def _status(db: Session, profile: Profile) -> CafeStatusResponse:
     now = utcnow()
     current = schedule.current_hour(now)
     seat_hour = current or schedule.next_hour(now)
+    stamps = total_stamps(db, profile.id)
+    reward = next_card_reward(db, profile.id, stamps // rules.stamps_per_card)
+    palette = None
+    if reward == CARD_REWARD_THEME:
+        details = db.get(ThemeDetails, LONG_TABLE_THEME_ID)
+        if details is not None:
+            palette = ThemePaletteSchema(**{role: getattr(details, role) for role in COLOR_ROLES})
     return CafeStatusResponse(
         server_time_ms=epoch_ms(now),
         is_open=current is not None,
@@ -85,8 +100,11 @@ def _status(db: Session, profile: Profile) -> CafeStatusResponse:
         my_seat=has_seat(db, profile.id, seat_hour),
         leaf_multiplier=rules.leaf_multiplier,
         stamp_minutes=rules.stamp_minutes,
-        stamps_on_card=stamps_on_card(total_stamps(db, profile.id), rules.stamps_per_card),
+        stamps_on_card=stamps_on_card(stamps, rules.stamps_per_card),
         stamps_per_card=rules.stamps_per_card,
+        next_card_reward=reward,
+        card_leaves=rules.card_leaves,
+        reward_theme_palette=palette,
     )
 
 
