@@ -16,6 +16,7 @@ from app.schemas.session import (
 )
 from app.services.auth import get_current_user_and_profile
 from app.services.notification import send_friend_focus_notification
+from app.services.cafe_hours import CafeSchedule
 from app.services.session_lifecycle import (
     auto_finalize_stale_sessions,
     finalize_open_sessions_on_new_start,
@@ -73,10 +74,12 @@ def start_session(
         eligible_friend_ids = [fid for fid in friend_ids if fid not in blocked_set]
 
         if eligible_friend_ids:
-            profiles = db.query(Profile.fcm_token).filter(
-                (Profile.id.in_(eligible_friend_ids)) &
-                (Profile.fcm_token.isnot(None))
-            ).all()
+            token_filter = (Profile.id.in_(eligible_friend_ids)) & (Profile.fcm_token.isnot(None))
+            if CafeSchedule.from_settings().in_friend_push_quiet_window(now):
+                # Around café opening, people with café pushes already got a heads-up; a buzz for
+                # every friend sitting down right after would turn one calm reminder into several.
+                token_filter = token_filter & Profile.cafe_push_enabled.is_(False)
+            profiles = db.query(Profile.fcm_token).filter(token_filter).all()
             tokens = [t[0] for t in profiles if t[0]]
             if tokens:
                 # Sync endpoints run in a worker thread without an event loop, so the previous

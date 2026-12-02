@@ -1,0 +1,527 @@
+import datetime as dt
+import threading
+
+import pytest
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import sessionmaker
+from starlette.testclient import TestClient
+
+from app.config import settings
+from app.database import Base, ensure_schema_migrations, get_db
+from app.main import app
+from app.models.cafe import CafePush, CafeSeat
+from app.models.profile import Profile
+from app.services import cafe_hours
+from app.services.cafe_hours import (
+    HEADS_UP,
+    OPENING,
+    CafeSchedule,
+    build_heads_up_message,
+    build_opening_message,
+    run_cafe_tick,
+)
+from app.websockets.room_manager import RoomParticipantEntry, focus_room_manager
+from tests.conftest import create_user_helper
+
+SCHEDULE = CafeSchedule.parse("18:00", 60, 15)
+DAY = dt.date(2026, 12, 2)
+
+
+def at(hh: int, mm: int = 0, ss: int = 0, day: dt.date = DAY) -> dt.datetime:
+    return dt.datetime.combine(day, dt.time(hh, mm, ss))
+
+
+def _db():
+    gen = app.dependency_overrides[get_db]()
+    return gen, next(gen)
+
+
+class Recorder:
+    """Stands in for FCM: records every push and accepts all tokens."""
+
+    def __init__(self):
+        self.calls: list[tuple[list[str], dict, int]] = []
+
+    def __call__(self, tokens, data, ttl_seconds):
+        self.calls.append((list(tokens), dict(data), ttl_seconds))
+        return len(tokens)
+
+    def of_type(self, kind):
+        return [c for c in self.calls if c[1]["type"] == f"cafe_{kind}"]
+
+
+@pytest.fixture
+def room():
+    focus_room_manager.clear()
+    yield focus_room_manager
+    focus_room_manager.clear()
+
+
+def put_in_room(user_id: str, suffix: str = "s1"):
+    key = f"{user_id}:{suffix}"
+    focus_room_manager.active_participants[key] = RoomParticipantEntry(
+        user_id=user_id, presence_key=key, websocket=None, presence_data={"id": key}, blocked_ids=set()
+    )
+
+
+def user_with_token(client, email, token, push_enabled=True):
+    user = create_user_helper(client, email, name=email.split("@")[0])
+    assert client.post("/api/profile/fcm-token", headers=user["headers"], json={"fcm_token": token}).status_code == 200
+    if not push_enabled:
+        resp = client.put("/api/cafe/preferences", headers=user["headers"], json={"push_enabled": False})
+        assert resp.status_code == 200
+    return user
+
+
+# ── Schedule maths ───────────────────────────────────────────────────────────
+
+def test_next_and_current_hour_on_an_ordinary_day():
+    assert SCHEDULE.current_hour(at(12)) is None
+    nxt = SCHEDULE.next_hour(at(12))
+    assert (nxt.starts_at, nxt.ends_at) == (at(18), at(19))
+
+    current = SCHEDULE.current_hour(at(18, 30))
+    assert current is not None and current.starts_at == at(18)
+    # While open, "next" is tomorrow's hour and seats refer to the open one.
+    assert SCHEDULE.next_hour(at(18, 30)).starts_at == at(18, day=DAY + dt.timedelta(days=1))
+    assert SCHEDULE.seat_hour(at(18, 30)).starts_at == at(18)
+
+
+def test_hour_boundaries_are_start_inclusive_end_exclusive():
+    assert SCHEDULE.current_hour(at(18)).starts_at == at(18)
+    assert SCHEDULE.current_hour(at(17, 59, 59)) is None
+    assert SCHEDULE.current_hour(at(19)) is None
+    assert SCHEDULE.next_hour(at(19)).starts_at == at(18, day=DAY + dt.timedelta(days=1))
+
+
+def test_hour_that_crosses_midnight():
+    late = CafeSchedule.parse("23:30", 60, 15)
+    current = late.current_hour(at(0, 15))
+    assert current is not None
+    assert current.starts_at == at(23, 30, day=DAY - dt.timedelta(days=1))
+    assert current.ends_at == at(0, 30)
+    assert late.next_hour(at(0, 15)).starts_at == at(23, 30)
+
+
+def test_several_hours_are_sorted_and_used_in_order():
+    multi = CafeSchedule.parse(" 18:00,07:30 ", 60, 15)
+    assert multi.times == ((7, 30), (18, 0))
+    assert multi.next_hour(at(3)).starts_at == at(7, 30)
+    assert multi.next_hour(at(8)).starts_at == at(18)
+    assert multi.next_hour(at(20)).starts_at == at(7, 30, day=DAY + dt.timedelta(days=1))
+
+
+def test_timezone_aware_now_is_treated_as_utc():
+    istanbul = dt.timezone(dt.timedelta(hours=3))
+    aware = dt.datetime(2026, 12, 2, 21, 30, tzinfo=istanbul)  # 18:30 UTC
+    assert SCHEDULE.current_hour(aware).starts_at == at(18)
+
+
+@pytest.mark.parametrize("raw, minutes, heads_up", [
+    ("", 60, 15),
+    ("25:00", 60, 15),
+    ("18:60", 60, 15),
+    ("1800", 60, 15),
+    ("18:0", 60, 15),
+    ("18:00,18:00", 60, 15),
+    ("18:00,18:30", 60, 15),   # overlapping hours
+    ("23:30,00:00", 60, 15),   # overlap across midnight
+    ("18:00", 0, 15),
+    ("18:00", 60, 0),
+    ("18:00", 60, 999),
+])
+def test_invalid_configuration_is_rejected(raw, minutes, heads_up):
+    with pytest.raises(ValueError):
+        CafeSchedule.parse(raw, minutes, heads_up)
+
+
+def test_bad_configuration_blocks_startup(monkeypatch):
+    monkeypatch.setattr(settings, "CAFE_HOURS_UTC", "tea time")
+    with pytest.raises(RuntimeError, match="CAFE_HOURS_UTC"):
+        with TestClient(app):
+            pass
+
+
+# ── When pushes are due ──────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("now, expected", [
+    (at(17, 44, 59), []),
+    (at(17, 45), [HEADS_UP]),
+    (at(17, 59, 59), [HEADS_UP]),
+    (at(18), [OPENING]),
+    (at(18, 9, 59), [OPENING]),
+    (at(18, 10), []),           # too late for "it's open" pings
+    (at(18, 40), []),
+])
+def test_due_pushes_windows(now, expected):
+    assert [kind for kind, _ in SCHEDULE.due_pushes(now)] == expected
+
+
+def test_friend_push_quiet_window():
+    assert not SCHEDULE.in_friend_push_quiet_window(at(17, 44))
+    assert SCHEDULE.in_friend_push_quiet_window(at(17, 45))
+    assert SCHEDULE.in_friend_push_quiet_window(at(18, 14))
+    assert not SCHEDULE.in_friend_push_quiet_window(at(18, 15))
+
+
+def test_message_wording():
+    assert build_heads_up_message(15, 0) == ("The café opens in 15 minutes", "Bring your task and pick a seat.")
+    assert build_heads_up_message(15, 1)[1] == "1 person saved a seat. Come sit with them."
+    assert build_heads_up_message(15, 3)[1] == "3 people saved a seat. Come sit with them."
+    assert build_opening_message(0) == ("The café is open", "Your seat is ready. Come sit down.")
+    assert build_opening_message(1)[1] == "Your seat is ready. 1 person is already here."
+    assert build_opening_message(4)[1] == "Your seat is ready. 4 people are already here."
+
+
+# ── Scheduler: who gets what, and never twice ───────────────────────────────
+
+def test_heads_up_goes_to_opted_in_users_not_in_room(client, room):
+    alice = user_with_token(client, "alice@cozy.com", "tok-alice")
+    user_with_token(client, "bob@cozy.com", "tok-bob", push_enabled=False)
+    carol = user_with_token(client, "carol@cozy.com", "tok-carol")
+    create_user_helper(client, "dave@cozy.com")  # no device token
+    put_in_room(carol["profile"]["id"])
+
+    gen, db = _db()
+    try:
+        # Alice saved a seat; the count shows up in the heads-up.
+        db.add(CafeSeat(user_id=alice["profile"]["id"], hour_start=at(18), created_at=at(12)))
+        db.commit()
+        send = Recorder()
+        sent = run_cafe_tick(db, at(17, 46), {carol["profile"]["id"]}, send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+
+    assert sent == [(HEADS_UP, 1)]
+    tokens, data, ttl = send.calls[0]
+    assert tokens == ["tok-alice"]
+    assert data["type"] == "cafe_heads_up"
+    assert data["title"] == "The café opens in 15 minutes"
+    assert data["body"] == "1 person saved a seat. Come sit with them."
+    assert data["hour_start"] == "2026-12-02T18:00:00Z"
+    assert data["tag"] == "cafe-heads_up-2026-12-02T18:00:00Z"
+    assert (data["minutes"], data["seats"]) == ("15", "1")
+    assert all(isinstance(v, str) for v in data.values())
+    # Undelivered heads-ups expire at opening (14 minutes from 17:46).
+    assert ttl == 14 * 60
+
+
+def test_opening_push_only_reaches_seat_holders(client, room):
+    alice = user_with_token(client, "alice@cozy.com", "tok-alice")
+    bob = user_with_token(client, "bob@cozy.com", "tok-bob")  # no seat
+    carol = user_with_token(client, "carol@cozy.com", "tok-carol")  # seat, but already in the room
+    dave = user_with_token(client, "dave@cozy.com", "tok-dave", push_enabled=False)  # seat, pushes off
+    eve = user_with_token(client, "eve@cozy.com", "tok-eve")  # seat for tomorrow only
+
+    gen, db = _db()
+    try:
+        for user, hour in ((alice, at(18)), (carol, at(18)), (dave, at(18)),
+                           (eve, at(18, day=DAY + dt.timedelta(days=1)))):
+            db.add(CafeSeat(user_id=user["profile"]["id"], hour_start=hour, created_at=at(12)))
+        db.commit()
+        send = Recorder()
+        in_room = {carol["profile"]["id"], "someone-else"}
+        sent = run_cafe_tick(db, at(18, 1), in_room, send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+
+    assert sent == [(OPENING, 1)]
+    tokens, data, ttl = send.calls[0]
+    assert tokens == ["tok-alice"]
+    assert bob["profile"]["id"] not in tokens
+    assert data["type"] == "cafe_opening"
+    assert data["body"] == "Your seat is ready. 2 people are already here."
+    assert data["people"] == "2"
+    assert ttl == 59 * 60  # expires when the hour ends
+
+
+def test_each_push_is_sent_once_however_often_the_tick_runs(client, room):
+    user_with_token(client, "alice@cozy.com", "tok-alice")
+    gen, db = _db()
+    try:
+        send = Recorder()
+        profile = db.query(Profile).first()
+        db.add(CafeSeat(user_id=profile.id, hour_start=at(18), created_at=at(12)))
+        db.commit()
+        # Every 30 seconds from 17:40 to 18:20, like the real scheduler.
+        now = at(17, 40)
+        while now <= at(18, 20):
+            run_cafe_tick(db, now, set(), send=send, schedule=SCHEDULE)
+            now += dt.timedelta(seconds=30)
+        rows = db.query(CafePush).order_by(CafePush.kind).all()
+    finally:
+        gen.close()
+
+    assert len(send.of_type(HEADS_UP)) == 1
+    assert len(send.of_type(OPENING)) == 1
+    assert [(r.kind, r.hour_start, r.recipients) for r in rows] == [
+        (HEADS_UP, at(18), 1),
+        (OPENING, at(18), 1),
+    ]
+
+
+def test_restart_does_not_resend(client, room):
+    """A fresh process (new session, nothing in memory) must not repeat a push already claimed."""
+    user_with_token(client, "alice@cozy.com", "tok-alice")
+    send = Recorder()
+    gen, db = _db()
+    try:
+        run_cafe_tick(db, at(17, 50), set(), send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+    gen, db = _db()
+    try:
+        run_cafe_tick(db, at(17, 51), set(), send=send, schedule=SCHEDULE)
+    finally:
+        gen.close()
+    assert len(send.calls) == 1
+
+
+def test_push_with_nobody_to_reach_is_still_claimed(client, room):
+    send = Recorder()
+    gen, db = _db()
+    try:
+        assert run_cafe_tick(db, at(17, 50), set(), send=send, schedule=SCHEDULE) == [(HEADS_UP, 0)]
+        assert run_cafe_tick(db, at(17, 51), set(), send=send, schedule=SCHEDULE) == []
+        assert db.query(CafePush).one().recipients == 0
+    finally:
+        gen.close()
+    assert send.calls == []
+
+
+def test_server_down_through_heads_up_sends_late_heads_up_then_opening(client, room):
+    user_with_token(client, "alice@cozy.com", "tok-alice")
+    send = Recorder()
+    gen, db = _db()
+    try:
+        assert [k for k, _ in run_cafe_tick(db, at(17, 58), set(), send=send, schedule=SCHEDULE)] == [HEADS_UP]
+        # Down again until well after opening: no stale "it's open" ping.
+        assert run_cafe_tick(db, at(18, 30), set(), send=send, schedule=SCHEDULE) == []
+    finally:
+        gen.close()
+
+
+def test_concurrent_workers_send_each_push_once(tmp_path):
+    """Several workers ticking at the same moment against one database: one push in total."""
+    engine = create_engine(f"sqlite:///{(tmp_path / 'cafe.db').as_posix()}",
+                           connect_args={"check_same_thread": False, "timeout": 30})
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    with Session() as db:
+        from app.models.user import User
+        db.add(User(id="u1", email="u1@cozy.test", hashed_password=None))
+        db.flush()
+        db.add(Profile(id="u1", display_name="U1", player_tag="U1XXXXXX", fcm_token="tok-u1"))
+        db.commit()
+
+    send = Recorder()
+    lock = threading.Lock()
+
+    def locked_send(tokens, data, ttl):
+        with lock:
+            return send(tokens, data, ttl)
+
+    workers = 8
+    barrier = threading.Barrier(workers)
+    errors: list[BaseException] = []
+
+    def worker():
+        try:
+            with Session() as db:
+                barrier.wait()
+                run_cafe_tick(db, at(17, 50), set(), send=locked_send, schedule=SCHEDULE)
+        except BaseException as exc:  # pragma: no cover - surfaced below
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    engine.dispose()
+
+    assert errors == []
+    assert len(send.calls) == 1
+
+
+def test_old_seats_are_deleted_a_day_after_their_hour(client, room):
+    create_user_helper(client, "alice@cozy.com")
+    gen, db = _db()
+    try:
+        user = db.query(Profile).one()
+        two_days_ago = at(18, day=DAY - dt.timedelta(days=2))
+        yesterday = at(18, day=DAY - dt.timedelta(days=1))
+        db.add(CafeSeat(user_id=user.id, hour_start=two_days_ago, created_at=two_days_ago))
+        db.add(CafeSeat(user_id=user.id, hour_start=yesterday, created_at=yesterday))
+        db.commit()
+        run_cafe_tick(db, at(12), set(), send=Recorder(), schedule=SCHEDULE)
+        assert [s.hour_start for s in db.query(CafeSeat).all()] == [yesterday]
+    finally:
+        gen.close()
+
+
+# ── API ──────────────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def frozen(monkeypatch):
+    """Pins the API's clock; returns a setter."""
+    current = {"now": at(12)}
+    monkeypatch.setattr("app.routers.cafe.utcnow", lambda: current["now"])
+
+    def set_now(value):
+        current["now"] = value
+    return set_now
+
+
+def test_status_requires_sign_in(client):
+    assert client.get("/api/cafe/status").status_code in (401, 403)
+
+
+def test_status_before_opening(client, room, frozen):
+    frozen(at(15, 45))
+    alice = create_user_helper(client, "alice@cozy.com")
+    put_in_room("someone", "a")
+    put_in_room("someone", "b")  # same person on two devices counts once
+    put_in_room("another")
+
+    body = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert body["server_time_ms"] == int(dt.datetime(2026, 12, 2, 15, 45, tzinfo=dt.timezone.utc).timestamp() * 1000)
+    assert body["is_open"] is False
+    assert body["current"] is None
+    assert body["next"]["starts_at"] == "2026-12-02T18:00:00Z"
+    assert body["next"]["ends_at"] == "2026-12-02T19:00:00Z"
+    assert body["next"]["ends_at_ms"] - body["next"]["starts_at_ms"] == 60 * 60 * 1000
+    assert body["heads_up_minutes"] == 15
+    assert body["people_in_room"] == 2
+    assert body["seat_hour"]["starts_at"] == "2026-12-02T18:00:00Z"
+    assert body["seats_saved"] == 0
+    assert body["my_seat"] is False
+    assert body["push_enabled"] is True
+
+
+def test_status_while_open(client, room, frozen):
+    frozen(at(18, 20))
+    alice = create_user_helper(client, "alice@cozy.com")
+    body = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert body["is_open"] is True
+    assert body["current"]["starts_at"] == "2026-12-02T18:00:00Z"
+    assert body["next"]["starts_at"] == "2026-12-03T18:00:00Z"
+    assert body["seat_hour"]["starts_at"] == "2026-12-02T18:00:00Z"
+
+
+def test_save_and_cancel_seat_is_idempotent_and_counts_only(client, room, frozen):
+    frozen(at(12))
+    alice = create_user_helper(client, "alice@cozy.com")
+    bob = create_user_helper(client, "bob@cozy.com")
+
+    first = client.post("/api/cafe/seat", headers=alice["headers"]).json()
+    again = client.post("/api/cafe/seat", headers=alice["headers"]).json()
+    assert (first["my_seat"], first["seats_saved"]) == (True, 1)
+    assert (again["my_seat"], again["seats_saved"]) == (True, 1)
+
+    bob_view = client.post("/api/cafe/seat", headers=bob["headers"]).json()
+    assert (bob_view["my_seat"], bob_view["seats_saved"]) == (True, 2)
+    # Nothing in the response identifies who saved a seat.
+    assert "alice" not in str(bob_view).lower()
+
+    cancelled = client.delete("/api/cafe/seat", headers=alice["headers"]).json()
+    assert (cancelled["my_seat"], cancelled["seats_saved"]) == (False, 1)
+    cancelled_again = client.delete("/api/cafe/seat", headers=alice["headers"])
+    assert cancelled_again.status_code == 200
+    assert cancelled_again.json()["seats_saved"] == 1
+
+
+def test_seat_rolls_over_to_the_next_hour(client, room, frozen):
+    frozen(at(12))
+    alice = create_user_helper(client, "alice@cozy.com")
+    client.post("/api/cafe/seat", headers=alice["headers"])
+
+    frozen(at(19, 5))  # today's hour is over; seats now refer to tomorrow
+    body = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert body["seat_hour"]["starts_at"] == "2026-12-03T18:00:00Z"
+    assert (body["my_seat"], body["seats_saved"]) == (False, 0)
+
+
+def test_push_preference_round_trip(client, room, frozen):
+    alice = create_user_helper(client, "alice@cozy.com")
+    off = client.put("/api/cafe/preferences", headers=alice["headers"], json={"push_enabled": False})
+    assert off.status_code == 200 and off.json()["push_enabled"] is False
+    assert client.get("/api/cafe/status", headers=alice["headers"]).json()["push_enabled"] is False
+    on = client.put("/api/cafe/preferences", headers=alice["headers"], json={"push_enabled": True})
+    assert on.json()["push_enabled"] is True
+    assert client.put("/api/cafe/preferences", headers=alice["headers"], json={}).status_code == 422
+
+
+def test_deleting_account_removes_seats(client, room, frozen):
+    alice = create_user_helper(client, "alice@cozy.com")
+    client.post("/api/cafe/seat", headers=alice["headers"])
+    assert client.delete("/api/auth/account", headers=alice["headers"]).status_code == 200
+    gen, db = _db()
+    try:
+        assert db.query(CafeSeat).count() == 0
+    finally:
+        gen.close()
+
+
+# ── Friend push is muted around opening for café push users ──────────────────
+
+def _make_friends(client, a, b):
+    client.post("/api/friends/request", headers=a["headers"], json={"player_tag": b["profile"]["player_tag"]})
+    resp = client.post("/api/friends/request", headers=b["headers"], json={"player_tag": a["profile"]["player_tag"]})
+    assert resp.status_code == 200
+
+
+def _friend_push_tokens(client, monkeypatch, starter, hours_utc):
+    monkeypatch.setattr(settings, "CAFE_HOURS_UTC", hours_utc)
+    pushed: list[list[str]] = []
+    monkeypatch.setattr("app.routers.sessions.send_friend_focus_notification",
+                        lambda name, tokens: pushed.append(sorted(tokens)))
+    assert client.post("/api/sessions/start", headers=starter["headers"]).status_code == 200
+    return pushed
+
+
+def _hhmm(delta: dt.timedelta) -> str:
+    t = dt.datetime.utcnow() + delta
+    return f"{t.hour:02d}:{t.minute:02d}"
+
+
+def test_friend_push_is_muted_near_opening_only_for_cafe_push_users(client, monkeypatch, room):
+    starter = create_user_helper(client, "starter@cozy.com")
+    cafe_fan = user_with_token(client, "fan@cozy.com", "tok-fan")
+    quiet = user_with_token(client, "quiet@cozy.com", "tok-quiet", push_enabled=False)
+    _make_friends(client, starter, cafe_fan)
+    _make_friends(client, starter, quiet)
+
+    # Café opens in about 5 minutes: the fan already gets a heads-up, so only "quiet" is pinged.
+    pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(minutes=5)))
+    assert pushed == [["tok-quiet"]]
+
+
+def test_friend_push_is_normal_far_from_opening(client, monkeypatch, room):
+    starter = create_user_helper(client, "starter@cozy.com")
+    cafe_fan = user_with_token(client, "fan@cozy.com", "tok-fan")
+    quiet = user_with_token(client, "quiet@cozy.com", "tok-quiet", push_enabled=False)
+    _make_friends(client, starter, cafe_fan)
+    _make_friends(client, starter, quiet)
+
+    pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(hours=6)))
+    assert pushed == [["tok-fan", "tok-quiet"]]
+
+
+# ── Migration ────────────────────────────────────────────────────────────────
+
+def test_migration_adds_push_column_to_existing_profiles(tmp_path):
+    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE profiles (id VARCHAR PRIMARY KEY, display_name VARCHAR)"))
+        conn.execute(text("INSERT INTO profiles (id, display_name) VALUES ('p1', 'Old Friend')"))
+
+    ensure_schema_migrations(engine)
+    ensure_schema_migrations(engine)  # idempotent
+
+    cols = {c["name"] for c in inspect(engine).get_columns("profiles")}
+    assert "cafe_push_enabled" in cols
+    with engine.connect() as conn:
+        value = conn.execute(text("SELECT cafe_push_enabled FROM profiles WHERE id = 'p1'")).scalar()
+    assert bool(value) is True
+    engine.dispose()

@@ -14,6 +14,7 @@ from app.models.shop import UserInventory
 from app.models.friendship import Friendship
 from app.models.session import FocusSession
 from app.models.safety import UserBlock, UserReport
+from app.models.cafe import CafeSeat
 from app.schemas.auth import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -208,9 +209,11 @@ def delete_account(
     #    enforce the ON DELETE SET NULL foreign key.
     db.query(UserReport).filter(UserReport.reported_id == my_id).delete()
     db.query(UserReport).filter(UserReport.reporter_id == my_id).update({UserReport.reporter_id: None})
-    # 6. Profile
+    # 6. Café hour seats
+    db.query(CafeSeat).filter(CafeSeat.user_id == my_id).delete()
+    # 7. Profile
     db.query(Profile).filter(Profile.id == my_id).delete()
-    # 7. User
+    # 8. User
     db.query(User).filter(User.id == my_id).delete()
 
     db.commit()

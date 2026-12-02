@@ -29,6 +29,13 @@ class FocusRoomManager:
     def is_full(self) -> bool:
         return len(self.active_participants) >= settings.ROOM_CAPACITY_LIMIT
 
+    def user_ids(self) -> Set[str]:
+        """Distinct signed-in users in the room (one person may have two devices connected)."""
+        return {entry.user_id for entry in list(self.active_participants.values())}
+
+    def people_count(self) -> int:
+        return len(self.user_ids())
+
     def clear(self):
         """Used in test teardowns to reset active participants."""
         self.active_participants.clear()

@@ -73,3 +73,46 @@ def send_friend_focus_notification(sender_name: Optional[str], friend_fcm_tokens
     if result.failure_count:
         logger.info(f"FCM: {result.success_count} sent, {result.failure_count} failed")
     return result.success_count
+
+
+FCM_MULTICAST_LIMIT = 500
+
+
+def send_cafe_push(tokens: List[str], data: dict, ttl_seconds: int) -> int:
+    """Sends a café hour push as a data message, so the app can show it on its own "Café hours"
+    channel in local wording (older app versions fall back to the title/body fields).
+
+    Unlike the friend push this can reach every user, so tokens are sent in batches of 500.
+    Returns the number of messages FCM accepted.
+    """
+    if not tokens:
+        return 0
+    app = _get_firebase_app()
+    if app is None:
+        logger.info(f"FCM not configured; would push '{data.get('title')}' to {len(tokens)} device(s)")
+        return 0
+
+    import datetime
+    from firebase_admin import messaging
+
+    accepted = 0
+    for i in range(0, len(tokens), FCM_MULTICAST_LIMIT):
+        batch = tokens[i:i + FCM_MULTICAST_LIMIT]
+        message = messaging.MulticastMessage(
+            tokens=batch,
+            data={k: str(v) for k, v in data.items()},
+            android=messaging.AndroidConfig(
+                priority="high",
+                ttl=datetime.timedelta(seconds=max(0, ttl_seconds)),
+                collapse_key=data.get("tag"),
+            ),
+        )
+        try:
+            result = messaging.send_each_for_multicast(message, app=app)
+        except Exception as exc:  # pragma: no cover - network/credential failures
+            logger.warning(f"FCM café dispatch failed: {exc}")
+            continue
+        if result.failure_count:
+            logger.info(f"FCM café push: {result.success_count} sent, {result.failure_count} failed")
+        accepted += result.success_count
+    return accepted

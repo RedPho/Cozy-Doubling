@@ -75,6 +75,13 @@ class Settings:
 
     MIN_PASSWORD_LENGTH: int = 8
 
+    # Café hours: fixed daily times (UTC, "HH:MM", comma separated) when everyone is invited into
+    # the room together. The room itself never closes; these only drive the countdown and pushes.
+    CAFE_HOURS_UTC: str = os.getenv("CAFE_HOURS_UTC", "18:00")
+    CAFE_HOUR_MINUTES: int = int(os.getenv("CAFE_HOUR_MINUTES", "60"))
+    # The heads-up push goes out this many minutes before a café hour opens.
+    CAFE_HEADS_UP_MINUTES: int = int(os.getenv("CAFE_HEADS_UP_MINUTES", "15"))
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"

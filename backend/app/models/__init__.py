@@ -4,6 +4,7 @@ from app.models.session import FocusSession
 from app.models.friendship import Friendship
 from app.models.shop import ItemCategory, Item, ThemeDetails, UserInventory
 from app.models.safety import UserBlock, UserReport
+from app.models.cafe import CafeSeat, CafePush
 
 __all__ = [
     "User",
@@ -16,4 +17,6 @@ __all__ = [
     "UserInventory",
     "UserBlock",
     "UserReport",
+    "CafeSeat",
+    "CafePush",
 ]

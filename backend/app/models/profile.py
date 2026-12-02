@@ -1,5 +1,5 @@
 import datetime
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, true
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -14,6 +14,8 @@ class Profile(Base):
     total_minutes_focused = Column(Integer, default=0, nullable=False)
     is_supporter = Column(Boolean, default=False, nullable=False)
     fcm_token = Column(String, nullable=True)
+    # Café hour pushes (heads-up before opening, "your seat is ready" at opening). On by default.
+    cafe_push_enabled = Column(Boolean, default=True, server_default=true(), nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="profile")

@@ -1,0 +1,329 @@
+"""Café hours: a few fixed daily times when everyone is invited into the room together.
+
+The room never closes. Café hours only drive the countdown in the app, "Save me a seat", and two
+calm pushes: a heads-up to everyone shortly before opening, and "your seat is ready" at opening to
+the people who saved a seat.
+
+All datetimes here are naive UTC, like the rest of the backend.
+"""
+import datetime as dt
+import logging
+from dataclasses import dataclass
+from typing import Callable, Iterable, Optional
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models.cafe import CafePush, CafeSeat
+from app.models.profile import Profile
+
+logger = logging.getLogger("cafe_hours")
+
+HEADS_UP = "heads_up"
+OPENING = "opening"
+
+# A late "the café is open" push (server was down at opening) still goes out this long after opening.
+OPENING_PUSH_GRACE = dt.timedelta(minutes=10)
+# Friend-entered pushes are muted from the heads-up until this long after opening, for people who
+# get café pushes: otherwise every friend sitting down right after opening buzzes them again.
+FRIEND_PUSH_QUIET_AFTER_OPENING = dt.timedelta(minutes=15)
+# Seats are personal data about someone's plans; they are deleted this long after their hour ends.
+SEAT_RETENTION_AFTER_HOUR = dt.timedelta(days=1)
+
+MAX_HOUR_MINUTES = 12 * 60
+MAX_HEADS_UP_MINUTES = 3 * 60
+
+
+def utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def to_naive_utc(value: dt.datetime) -> dt.datetime:
+    if value.tzinfo is not None:
+        value = value.astimezone(dt.timezone.utc).replace(tzinfo=None)
+    return value
+
+
+def iso_utc(value: dt.datetime) -> str:
+    """'2026-12-02T18:00:00Z' for a naive UTC datetime."""
+    return value.replace(tzinfo=dt.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def epoch_ms(value: dt.datetime) -> int:
+    return int(value.replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+
+
+@dataclass(frozen=True)
+class CafeHour:
+    starts_at: dt.datetime
+    ends_at: dt.datetime
+
+    def contains(self, now: dt.datetime) -> bool:
+        return self.starts_at <= now < self.ends_at
+
+
+@dataclass(frozen=True)
+class CafeSchedule:
+    times: tuple[tuple[int, int], ...]  # sorted (hour, minute) pairs in UTC
+    minutes: int
+    heads_up_minutes: int
+
+    @classmethod
+    def parse(cls, raw_times: str, minutes: int, heads_up_minutes: int) -> "CafeSchedule":
+        """Validates the configuration; raises ValueError with a readable reason."""
+        times: list[tuple[int, int]] = []
+        for part in (raw_times or "").split(","):
+            part = part.strip()
+            if not part:
+                continue
+            hh, sep, mm = part.partition(":")
+            if not sep or not hh.isdigit() or not mm.isdigit() or len(mm) != 2 or len(hh) > 2:
+                raise ValueError(f"CAFE_HOURS_UTC: '{part}' is not HH:MM")
+            hour, minute = int(hh), int(mm)
+            if not (0 <= hour < 24 and 0 <= minute < 60):
+                raise ValueError(f"CAFE_HOURS_UTC: '{part}' is not a valid time of day")
+            if (hour, minute) in times:
+                raise ValueError(f"CAFE_HOURS_UTC: '{part}' is listed twice")
+            times.append((hour, minute))
+        if not times:
+            raise ValueError("CAFE_HOURS_UTC must list at least one HH:MM time")
+        if not 1 <= minutes <= MAX_HOUR_MINUTES:
+            raise ValueError(f"CAFE_HOUR_MINUTES must be between 1 and {MAX_HOUR_MINUTES}")
+        if not 1 <= heads_up_minutes <= MAX_HEADS_UP_MINUTES:
+            raise ValueError(f"CAFE_HEADS_UP_MINUTES must be between 1 and {MAX_HEADS_UP_MINUTES}")
+        times.sort()
+        starts = [h * 60 + m for h, m in times]
+        for i, start in enumerate(starts):
+            following = starts[(i + 1) % len(starts)] + (24 * 60 if i + 1 == len(starts) else 0)
+            if following - start < minutes:
+                raise ValueError("Café hours overlap: CAFE_HOUR_MINUTES is longer than the gap between two hours")
+        return cls(times=tuple(times), minutes=minutes, heads_up_minutes=heads_up_minutes)
+
+    @classmethod
+    def from_settings(cls) -> "CafeSchedule":
+        return cls.parse(settings.CAFE_HOURS_UTC, settings.CAFE_HOUR_MINUTES, settings.CAFE_HEADS_UP_MINUTES)
+
+    @property
+    def heads_up(self) -> dt.timedelta:
+        return dt.timedelta(minutes=self.heads_up_minutes)
+
+    def hours_around(self, now: dt.datetime) -> list[CafeHour]:
+        """Every café hour starting yesterday, today or tomorrow (UTC), in order."""
+        now = to_naive_utc(now)
+        duration = dt.timedelta(minutes=self.minutes)
+        hours = []
+        for day_offset in (-1, 0, 1):
+            day = now.date() + dt.timedelta(days=day_offset)
+            for hour, minute in self.times:
+                start = dt.datetime.combine(day, dt.time(hour, minute))
+                hours.append(CafeHour(starts_at=start, ends_at=start + duration))
+        return hours
+
+    def current_hour(self, now: dt.datetime) -> Optional[CafeHour]:
+        now = to_naive_utc(now)
+        return next((h for h in self.hours_around(now) if h.contains(now)), None)
+
+    def next_hour(self, now: dt.datetime) -> CafeHour:
+        """The first café hour that starts strictly after `now`."""
+        now = to_naive_utc(now)
+        return next(h for h in self.hours_around(now) if h.starts_at > now)
+
+    def seat_hour(self, now: dt.datetime) -> CafeHour:
+        """The hour "Save me a seat" refers to: the open one, else the next one."""
+        return self.current_hour(now) or self.next_hour(now)
+
+    def due_pushes(self, now: dt.datetime) -> list[tuple[str, CafeHour]]:
+        """Pushes whose time window contains `now`. The caller still has to claim each one."""
+        now = to_naive_utc(now)
+        due: list[tuple[str, CafeHour]] = []
+        upcoming = self.next_hour(now)
+        if upcoming.starts_at - self.heads_up <= now:
+            due.append((HEADS_UP, upcoming))
+        current = self.current_hour(now)
+        if current is not None and now < current.starts_at + OPENING_PUSH_GRACE:
+            due.append((OPENING, current))
+        return due
+
+    def in_friend_push_quiet_window(self, now: dt.datetime) -> bool:
+        now = to_naive_utc(now)
+        return any(
+            h.starts_at - self.heads_up <= now < h.starts_at + FRIEND_PUSH_QUIET_AFTER_OPENING
+            for h in self.hours_around(now)
+        )
+
+
+# ── Messages ─────────────────────────────────────────────────────────────────
+
+def build_heads_up_message(heads_up_minutes: int, seats_saved: int) -> tuple[str, str]:
+    title = f"The café opens in {heads_up_minutes} minutes"
+    if seats_saved == 1:
+        body = "1 person saved a seat. Come sit with them."
+    elif seats_saved > 1:
+        body = f"{seats_saved} people saved a seat. Come sit with them."
+    else:
+        body = "Bring your task and pick a seat."
+    return title, body
+
+
+def build_opening_message(people_here: int) -> tuple[str, str]:
+    title = "The café is open"
+    if people_here == 1:
+        body = "Your seat is ready. 1 person is already here."
+    elif people_here > 1:
+        body = f"Your seat is ready. {people_here} people are already here."
+    else:
+        body = "Your seat is ready. Come sit down."
+    return title, body
+
+
+# ── Seats ────────────────────────────────────────────────────────────────────
+
+def seat_count(db: Session, hour: CafeHour) -> int:
+    return db.query(CafeSeat).filter(CafeSeat.hour_start == hour.starts_at).count()
+
+
+def has_seat(db: Session, user_id: str, hour: CafeHour) -> bool:
+    return db.query(CafeSeat).filter(
+        (CafeSeat.user_id == user_id) & (CafeSeat.hour_start == hour.starts_at)
+    ).first() is not None
+
+
+def save_seat(db: Session, user_id: str, hour: CafeHour, now: dt.datetime) -> None:
+    """Idempotent: saving twice (or from two requests at once) keeps one seat."""
+    if has_seat(db, user_id, hour):
+        return
+    db.add(CafeSeat(user_id=user_id, hour_start=hour.starts_at, created_at=now))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+
+
+def cancel_seat(db: Session, user_id: str, hour: CafeHour) -> None:
+    db.query(CafeSeat).filter(
+        (CafeSeat.user_id == user_id) & (CafeSeat.hour_start == hour.starts_at)
+    ).delete(synchronize_session=False)
+    db.commit()
+
+
+def delete_old_seats(db: Session, now: dt.datetime, schedule: CafeSchedule) -> int:
+    cutoff = now - dt.timedelta(minutes=schedule.minutes) - SEAT_RETENTION_AFTER_HOUR
+    deleted = db.query(CafeSeat).filter(CafeSeat.hour_start < cutoff).delete(synchronize_session=False)
+    db.commit()
+    return deleted
+
+
+# ── Pushes ───────────────────────────────────────────────────────────────────
+
+def claim_push(db: Session, hour: CafeHour, kind: str, now: dt.datetime) -> bool:
+    """True for exactly one caller per (hour, kind), across restarts and workers.
+
+    The row is written *before* sending: if the server dies mid-send the push is lost rather than
+    sent twice. A calm app would rather skip one reminder than buzz someone twice.
+    """
+    db.add(CafePush(hour_start=hour.starts_at, kind=kind, claimed_at=now))
+    try:
+        db.commit()
+        return True
+    except IntegrityError:
+        db.rollback()
+        return False
+
+
+def _push_tokens(rows: Iterable[tuple[str, Optional[str]]], exclude_user_ids: set[str]) -> list[str]:
+    tokens: list[str] = []
+    seen: set[str] = set()
+    for user_id, token in rows:
+        if not token or user_id in exclude_user_ids or token in seen:
+            continue
+        seen.add(token)
+        tokens.append(token)
+    return tokens
+
+
+def heads_up_tokens(db: Session, exclude_user_ids: set[str]) -> list[str]:
+    rows = db.query(Profile.id, Profile.fcm_token).filter(
+        Profile.cafe_push_enabled.is_(True) & Profile.fcm_token.isnot(None)
+    ).all()
+    return _push_tokens(rows, exclude_user_ids)
+
+
+def opening_tokens(db: Session, hour: CafeHour, exclude_user_ids: set[str]) -> list[str]:
+    rows = db.query(Profile.id, Profile.fcm_token).join(
+        CafeSeat, CafeSeat.user_id == Profile.id
+    ).filter(
+        (CafeSeat.hour_start == hour.starts_at)
+        & Profile.cafe_push_enabled.is_(True)
+        & Profile.fcm_token.isnot(None)
+    ).all()
+    return _push_tokens(rows, exclude_user_ids)
+
+
+PushSender = Callable[[list[str], dict[str, str], int], int]
+
+
+def _default_sender(tokens: list[str], data: dict[str, str], ttl_seconds: int) -> int:
+    from app.services.notification import send_cafe_push
+    return send_cafe_push(tokens, data, ttl_seconds)
+
+
+def run_cafe_tick(
+    db: Session,
+    now: dt.datetime,
+    in_room_user_ids: set[str],
+    send: Optional[PushSender] = None,
+    schedule: Optional[CafeSchedule] = None,
+) -> list[tuple[str, int]]:
+    """One scheduler step: sends whatever push is due (at most once ever) and tidies old seats.
+
+    Returns (kind, devices) for every push this call sent.
+    """
+    schedule = schedule or CafeSchedule.from_settings()
+    send = send or _default_sender
+    now = to_naive_utc(now)
+    sent: list[tuple[str, int]] = []
+
+    for kind, hour in schedule.due_pushes(now):
+        if not claim_push(db, hour, kind, now):
+            continue
+        if kind == HEADS_UP:
+            tokens = heads_up_tokens(db, in_room_user_ids)
+            seats = seat_count(db, hour)
+            title, body = build_heads_up_message(schedule.heads_up_minutes, seats)
+            # Raw counts let the app word the push in the phone's language; title/body are the fallback.
+            counts = {"minutes": str(schedule.heads_up_minutes), "seats": str(seats)}
+            # Undelivered after opening, "opens in 15 minutes" would be wrong: let FCM drop it.
+            expires_at = hour.starts_at
+        else:
+            tokens = opening_tokens(db, hour, in_room_user_ids)
+            title, body = build_opening_message(len(in_room_user_ids))
+            counts = {"people": str(len(in_room_user_ids))}
+            expires_at = hour.ends_at
+
+        delivered = 0
+        if tokens:
+            data = {
+                "type": f"cafe_{kind}",
+                "title": title,
+                "body": body,
+                "hour_start": iso_utc(hour.starts_at),
+                # Same tag on the device replaces instead of stacking, a last guard against doubles.
+                "tag": f"cafe-{kind}-{iso_utc(hour.starts_at)}",
+                **counts,
+            }
+            ttl_seconds = max(60, int((expires_at - now).total_seconds()))
+            try:
+                delivered = send(tokens, data, ttl_seconds)
+            except Exception as exc:  # pragma: no cover - the sender already swallows FCM errors
+                logger.warning(f"Café {kind} push failed: {exc}")
+
+        db.query(CafePush).filter(
+            (CafePush.hour_start == hour.starts_at) & (CafePush.kind == kind)
+        ).update({CafePush.recipients: delivered}, synchronize_session=False)
+        db.commit()
+        logger.info(f"Café {kind} push for {iso_utc(hour.starts_at)}: {delivered}/{len(tokens)} device(s)")
+        sent.append((kind, delivered))
+
+    delete_old_seats(db, now, schedule)
+    return sent
