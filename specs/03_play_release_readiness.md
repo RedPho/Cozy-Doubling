@@ -1,8 +1,8 @@
 # Cozy Doubling 2.0 — Google Play Release Readiness
 
 > **Scope:** What has to happen before the FastAPI-backed 2.0 client replaces the Supabase-backed 1.1.0 build that is live on Google Play.
-> **Production today:** commit `b949621`, `versionCode 9`, `versionName 1.1.0`, Supabase (Auth + Postgres/RLS + Realtime + Edge Functions for FCM and `sync-revenuecat`), RevenueCat + Google Play Billing, Firebase Cloud Messaging.
-> **Next release:** `main`, `versionCode 10`, `versionName 2.0.0`. The client talks only to the FastAPI backend (`backend/`).
+> **Done:** 2.0.0 (`versionCode 10`) replaced 1.1.0 (`versionCode 9`, Supabase) in production on 2026-11-29. This page is the record of what that took.
+> **Next release:** 2.1.0, `versionCode 11` (The Long Table, Themes tab, friend request pushes, full translations). Release notes and Play "What's new" texts: [docs/release-notes/2.1.0.md](../docs/release-notes/2.1.0.md). Deploy the server before the app goes out.
 >
 > **Status (2026-11-27):** all code blockers are done. Left: fill the release date in the legal pages (B6) and Play Console updates (B7). Hosting: one Oracle VM, see `deploy/oracle/README.md`. Release flow and secrets: [04_release_machine_inventory.md](04_release_machine_inventory.md).
 
