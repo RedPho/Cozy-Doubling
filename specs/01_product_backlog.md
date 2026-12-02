@@ -924,7 +924,7 @@ As someone who just got a friend request, I want my phone to tell me, so I don't
 - FCM data message, sent after the response as a background task. Carries `type` (`friend_request` / `friend_accepted`), the sender's display name, and an English `title`/`body` fallback for older app versions. The phone words it in its own language. TTL 3 days.
 - Tag `friend:<sender id>`: a request and its acceptance from the same person replace each other on the phone instead of stacking.
 - A token FCM says is gone is forgotten, as for café pushes (`[CAFE-03]`).
-- Tapping the notification opens the app; the Oasis tab badge leads to the request.
+- Tapping the notification opens the app on Home; the Oasis tab badge leads to the request.
 
 ### Acceptance Criteria
 - [x] Given A sends B a request and B has a push token, then B gets a "friend_request" push naming A (`backend/tests/test_friend_request_pushes.py`).
@@ -936,7 +936,7 @@ As someone who just got a friend request, I want my phone to tell me, so I don't
 - [ ] On a phone: the notification shows on the "Friend requests" channel in the phone's language (manual check).
 
 ### Open Questions
-- Tapping could open the Friends tab directly instead of Home. Not done yet.
+- None. Decided December 2026: tapping opens Home, not the Friends tab; the Oasis tab badge is enough.
 
 ---
 ---
