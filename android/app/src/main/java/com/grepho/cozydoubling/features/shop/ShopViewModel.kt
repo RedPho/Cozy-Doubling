@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.features.shop
 
+import com.grepho.cozydoubling.R
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -104,7 +105,7 @@ class ShopViewModel(
         )
     }
 
-    fun onBuyWithCashClicked(activity: Activity, itemId: String, onResult: (String) -> Unit) {
+    fun onBuyWithCashClicked(activity: Activity, itemId: String, onResult: (messageRes: Int) -> Unit) {
         viewModelScope.launch {
             val currentItems = items.value
             val pass = currentItems.filterIsInstance<ShopItemUiState.SupporterSection>()
@@ -112,13 +113,13 @@ class ShopViewModel(
 
             val success = billingRepository.purchase(activity, pass.iapId)
             if (success) {
-                onResult("Success! Your Supporter status is being updated...")
+                onResult(R.string.shop_purchase_success)
                 repeat(2) {
                     delay(500)
                     profileRepository.refreshProfile()
                 }
             } else {
-                onResult("Purchase cancelled or failed.")
+                onResult(R.string.shop_purchase_failed)
             }
         }
     }

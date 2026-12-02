@@ -285,4 +285,33 @@
     <string name="friend_accepted_push_title">Friend request accepted</string>
     <string name="friend_accepted_push_body">%1$s is now your friend.</string>
     <string name="friend_accepted_push_body_unnamed">You have a new friend.</string>
+    <!-- Journey, friends and purchase messages in the phone's language ([UI-02]) -->
+    <string name="journey_oasis_of">%1$s\'s Oasis</string>
+    <string name="journey_total_leaves">Total Leaves</string>
+    <string name="journey_focus_time">Time in Deep Focus</string>
+    <string name="settings_delete_failed">Could not delete your account. Please try again.</string>
+    <string name="shop_purchase_success">Thank you! Your Supporter status is being updated…</string>
+    <string name="shop_purchase_failed">Purchase cancelled or failed.</string>
+    <string name="friends_msg_refresh_failed">Could not refresh friends. Check your connection.</string>
+    <string name="friends_msg_enter_code">Please enter a friend code.</string>
+    <string name="friends_msg_send_failed">Could not send friend request. Please try again.</string>
+    <string name="friends_msg_request_accepted">Friend request accepted!</string>
+    <string name="friends_msg_request_declined">Friend request declined</string>
+    <string name="friends_msg_removed">Friend removed</string>
+    <string name="friends_msg_blocked">User blocked</string>
+    <string name="friends_msg_accept_failed">Could not accept friend request</string>
+    <string name="friends_msg_decline_failed">Could not decline friend request</string>
+    <string name="friends_msg_remove_failed">Could not remove friend</string>
+    <string name="friends_msg_block_failed">Could not block user</string>
+    <string name="friends_msg_report_failed">Could not submit report</string>
+    <string name="friends_msg_not_found">User not found. Please check the friend code.</string>
+    <string name="friends_msg_self">You can\'t add yourself!</string>
+    <string name="friends_msg_you_blocked">You have blocked this user. Unblock them in Settings to add them.</string>
+    <string name="friends_msg_unavailable">Unable to send friend request to this user.</string>
+    <string name="friends_msg_already_friends">Already friends!</string>
+    <string name="friends_msg_already_sent">Request already sent!</string>
+    <string name="action_more_options">More options</string>
+    <string name="notif_channel_friend_activity_name">Friend Activity</string>
+    <string name="notif_channel_friend_activity_desc">Notifications when friends enter focus rooms</string>
+    <string name="notif_friend_focusing_fallback">A friend is focusing!</string>
 </resources>

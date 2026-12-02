@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.features.friends
 
+import com.grepho.cozydoubling.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grepho.cozydoubling.core.di.ServiceLocator
@@ -57,8 +58,9 @@ class FriendsViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    private val _uiEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
+    /** Snackbar messages as string resources, so they show in the phone's language ([UI-02]). */
+    private val _uiEvents = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    val uiEvents: SharedFlow<Int> = _uiEvents.asSharedFlow()
 
     fun refresh() = onRefresh(showErrorOnFailure = false)
 
@@ -71,7 +73,7 @@ class FriendsViewModel(
             } catch (e: Exception) {
                 e.printStackTrace()
                 if (showErrorOnFailure) {
-                    _uiEvents.emit(e.message ?: "Could not refresh friends. Check your connection.")
+                    _uiEvents.emit(R.string.friends_msg_refresh_failed)
                 }
             } finally {
                 _isRefreshing.value = false
@@ -81,83 +83,72 @@ class FriendsViewModel(
 
     fun onSendRequest(tag: String) {
         if (tag.isBlank()) {
-            _uiEvents.tryEmit("Please enter a friend code.")
+            _uiEvents.tryEmit(R.string.friends_msg_enter_code)
             return
         }
         viewModelScope.launch {
             try {
-                val message = friendsRepository.sendFriendRequest(tag)
+                val result = friendsRepository.sendFriendRequest(tag)
                 profileRepository.refreshProfile()
-                _uiEvents.emit(message)
+                _uiEvents.emit(messageFor(result))
+            } catch (e: FriendRequestException) {
+                _uiEvents.emit(messageFor(e.failure))
             } catch (e: Exception) {
                 e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not send friend request")
+                _uiEvents.emit(R.string.friends_msg_send_failed)
             }
         }
     }
 
-    fun onAcceptRequest(senderId: String) {
-        viewModelScope.launch {
-            try {
-                friendsRepository.acceptFriendRequest(senderId)
-                profileRepository.refreshProfile()
-                _uiEvents.emit("Friend request accepted!")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not accept friend request")
-            }
-        }
+    fun onAcceptRequest(senderId: String) = act(R.string.friends_msg_request_accepted, R.string.friends_msg_accept_failed) {
+        friendsRepository.acceptFriendRequest(senderId)
+        profileRepository.refreshProfile()
     }
 
-    fun onRejectRequest(senderId: String) {
-        viewModelScope.launch {
-            try {
-                friendsRepository.rejectFriendRequest(senderId)
-                profileRepository.refreshProfile()
-                _uiEvents.emit("Friend request declined")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not decline friend request")
-            }
-        }
+    fun onRejectRequest(senderId: String) = act(R.string.friends_msg_request_declined, R.string.friends_msg_decline_failed) {
+        friendsRepository.rejectFriendRequest(senderId)
+        profileRepository.refreshProfile()
     }
 
-    fun onRemoveFriend(friendId: String) {
-        viewModelScope.launch {
-            try {
-                friendsRepository.removeFriend(friendId)
-                profileRepository.refreshProfile()
-                _uiEvents.emit("Friend removed")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not remove friend")
-            }
-        }
+    fun onRemoveFriend(friendId: String) = act(R.string.friends_msg_removed, R.string.friends_msg_remove_failed) {
+        friendsRepository.removeFriend(friendId)
+        profileRepository.refreshProfile()
     }
 
-    fun onBlockUser(userId: String) {
-        viewModelScope.launch {
-            try {
-                safetyRepository.blockUser(userId)
-                friendsRepository.fetchFriendsWithStories()
-                friendsRepository.fetchIncomingRequests()
-                _uiEvents.emit("User blocked")
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not block user")
-            }
-        }
+    fun onBlockUser(userId: String) = act(R.string.friends_msg_blocked, R.string.friends_msg_block_failed) {
+        safetyRepository.blockUser(userId)
+        friendsRepository.fetchFriendsWithStories()
+        friendsRepository.fetchIncomingRequests()
     }
 
-    fun onReportUser(userId: String, reason: String) {
+    fun onReportUser(userId: String, reason: String) = act(R.string.friends_report_success, R.string.friends_msg_report_failed) {
+        safetyRepository.reportUser(userId, reason)
+    }
+
+    private fun act(doneRes: Int, failedRes: Int, action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                safetyRepository.reportUser(userId, reason)
-                _uiEvents.emit("Report submitted. Thank you.")
+                action()
+                _uiEvents.emit(doneRes)
             } catch (e: Exception) {
                 e.printStackTrace()
-                _uiEvents.emit(e.message ?: "Could not submit report")
+                _uiEvents.emit(failedRes)
             }
         }
     }
+}
+
+internal fun messageFor(result: FriendRequestResult): Int = when (result) {
+    FriendRequestResult.SENT -> R.string.friends_request_sent
+    FriendRequestResult.ACCEPTED -> R.string.friends_msg_request_accepted
+}
+
+internal fun messageFor(failure: FriendRequestFailure): Int = when (failure) {
+    FriendRequestFailure.EMPTY_CODE -> R.string.friends_msg_enter_code
+    FriendRequestFailure.NOT_FOUND -> R.string.friends_msg_not_found
+    FriendRequestFailure.SELF -> R.string.friends_msg_self
+    FriendRequestFailure.YOU_BLOCKED -> R.string.friends_msg_you_blocked
+    FriendRequestFailure.UNAVAILABLE -> R.string.friends_msg_unavailable
+    FriendRequestFailure.ALREADY_FRIENDS -> R.string.friends_msg_already_friends
+    FriendRequestFailure.ALREADY_SENT -> R.string.friends_msg_already_sent
 }

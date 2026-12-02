@@ -9,7 +9,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class ApiException(val code: Int, message: String) : IOException(message)
+/** [errorCode] is the server's stable `code` for errors the app shows in its own language (backend app/errors.py). */
+class ApiException(val code: Int, message: String, val errorCode: String? = null) : IOException(message)
 
 class ApiClient(
     var baseUrl: String = "http://10.0.2.2:8000",
@@ -47,6 +48,14 @@ class ApiClient(
         return builder
     }
 
+    private fun extractErrorCode(bodyString: String): String? = try {
+        val element = json.parseToJsonElement(bodyString)
+        val code = (element as? kotlinx.serialization.json.JsonObject)?.get("code")
+        if (code is kotlinx.serialization.json.JsonPrimitive && code.isString) code.content else null
+    } catch (_: Exception) {
+        null
+    }
+
     private fun extractErrorMessage(code: Int, bodyString: String): String {
         try {
             if (bodyString.contains("\"detail\"")) {
@@ -79,7 +88,7 @@ class ApiClient(
             if (!response.isSuccessful) {
                 val err = extractErrorMessage(response.code, bodyString)
                 println("DEBUG: ApiClient - GET $path HTTP ${response.code}: $err")
-                Result.failure(ApiException(response.code, err))
+                Result.failure(ApiException(response.code, err, extractErrorCode(bodyString)))
             } else {
                 Result.success(deserializer(bodyString))
             }
@@ -97,7 +106,7 @@ class ApiClient(
             if (!response.isSuccessful) {
                 val err = extractErrorMessage(response.code, bodyString)
                 println("DEBUG: ApiClient - POST $path HTTP ${response.code}: $err")
-                Result.failure(ApiException(response.code, err))
+                Result.failure(ApiException(response.code, err, extractErrorCode(bodyString)))
             } else {
                 Result.success(deserializer(bodyString))
             }
@@ -115,7 +124,7 @@ class ApiClient(
             if (!response.isSuccessful) {
                 val err = extractErrorMessage(response.code, bodyString)
                 println("DEBUG: ApiClient - PATCH $path HTTP ${response.code}: $err")
-                Result.failure(ApiException(response.code, err))
+                Result.failure(ApiException(response.code, err, extractErrorCode(bodyString)))
             } else {
                 Result.success(deserializer(bodyString))
             }
@@ -132,7 +141,7 @@ class ApiClient(
             if (!response.isSuccessful) {
                 val err = extractErrorMessage(response.code, bodyString)
                 println("DEBUG: ApiClient - DELETE $path HTTP ${response.code}: $err")
-                Result.failure(ApiException(response.code, err))
+                Result.failure(ApiException(response.code, err, extractErrorCode(bodyString)))
             } else {
                 Result.success(deserializer(bodyString))
             }

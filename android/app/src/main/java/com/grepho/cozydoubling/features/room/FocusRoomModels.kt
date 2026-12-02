@@ -21,8 +21,16 @@ data class ParticipantPresence(
     val completedTasks: Int = 0,
     val totalTasks: Int = 0
 ) {
-    val displayTaskText: String get() = if (activeTaskText.isNullOrBlank()) "Focusing" else activeTaskText
+    /** The task to show, or "" when there is none; the screen then shows "No active task" in the phone's language. */
+    val displayTaskText: String
+        get() = activeTaskText?.takeUnless { it.isBlank() || it == NO_ACTIVE_TASK_WIRE }.orEmpty()
 }
+
+/**
+ * What a phone without an active task sends as its task. Every app version sends this English value
+ * (2.0.0 shows it as is); 2.1+ shows it in the reader's language instead ([UI-02]).
+ */
+const val NO_ACTIVE_TASK_WIRE = "No active task"
 
 
 data class RoomParticipant(

@@ -1,5 +1,8 @@
 package com.grepho.cozydoubling.data.fake
 
+import com.grepho.cozydoubling.features.friends.FriendRequestException
+import com.grepho.cozydoubling.features.friends.FriendRequestFailure
+import com.grepho.cozydoubling.features.friends.FriendRequestResult
 import com.grepho.cozydoubling.core.profile.Profile
 import com.grepho.cozydoubling.core.profile.ProfileRepository
 import com.grepho.cozydoubling.core.safety.SafetyRepository
@@ -59,14 +62,14 @@ class FakeFriendsRepository(
     )
     override val pendingRequests: StateFlow<List<Profile>> = _pendingRequests.asStateFlow()
 
-    override suspend fun sendFriendRequest(playerTag: String): String {
+    override suspend fun sendFriendRequest(playerTag: String): FriendRequestResult {
         val cleanTag = playerTag.trim().uppercase().removePrefix("#")
         if (cleanTag.isBlank()) {
-            throw IllegalArgumentException("Please enter a friend code.")
+            throw FriendRequestException(FriendRequestFailure.EMPTY_CODE)
         }
         val myTag = profileRepository.profile.value?.playerTag?.uppercase()
         if (myTag != null && cleanTag == myTag) {
-            throw IllegalArgumentException("You can't add yourself!")
+            throw FriendRequestException(FriendRequestFailure.SELF)
         }
 
         val blockedUsers = safetyRepository?.blockedUsers?.value.orEmpty()
@@ -81,17 +84,17 @@ class FakeFriendsRepository(
                 it.take(8).equals(cleanTag, ignoreCase = true)
         }
         if (isBlocked) {
-            throw IllegalStateException("You have blocked this user. Unblock them in Settings to add them.")
+            throw FriendRequestException(FriendRequestFailure.YOU_BLOCKED)
         }
 
         if (_friends.value.any { it.playerTag.equals(cleanTag, ignoreCase = true) }) {
-            throw IllegalStateException("Already friends!")
+            throw FriendRequestException(FriendRequestFailure.ALREADY_FRIENDS)
         }
 
         val pendingMatch = _pendingRequests.value.find { it.playerTag.equals(cleanTag, ignoreCase = true) }
         if (pendingMatch != null) {
             acceptFriendRequest(pendingMatch.id)
-            return "Friend request accepted!"
+            return FriendRequestResult.ACCEPTED
         }
 
         // Add mock friend for offline testing
@@ -105,7 +108,7 @@ class FakeFriendsRepository(
             friendsSince = "Today"
         )
         _friends.update { it + newFriend }
-        return "Friend request sent!"
+        return FriendRequestResult.SENT
     }
 
     override suspend fun acceptFriendRequest(senderId: String) {

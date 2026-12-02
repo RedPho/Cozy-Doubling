@@ -2,6 +2,8 @@ package com.grepho.cozydoubling.features.journey
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,10 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.grepho.cozydoubling.R
 
 // --- THE SCREEN ENTRY POINT ---
 @Composable
@@ -44,11 +50,18 @@ fun JourneyPage(
     val totalMinutes = uiState.totalFocusMinutes
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
-    val timeString = if (hours > 0) "${hours}h" else "${minutes}m" // Matching design style
+    val timeString = if (hours > 0) {
+        stringResource(R.string.summary_time_format_hours, hours, minutes)
+    } else {
+        stringResource(R.string.summary_time_format_minutes, minutes)
+    }
 
+    // Scrolls so both cards stay reachable on short screens (landscape tablets and phones, large font).
     Column(
         modifier = modifier
             .fillMaxSize()
+            .testTag(JOURNEY_SCROLL_TAG)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -82,23 +95,22 @@ fun JourneyPage(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "${uiState.username}'s Oasis",
+            text = if (uiState.username.isBlank()) {
+                stringResource(R.string.tab_oasis)
+            } else {
+                stringResource(R.string.journey_oasis_of, uiState.username)
+            },
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
 
-//        Text(
-//            text = "Cozy Doubler since July 2026", // You can format uiState.joinDate here
-//            style = MaterialTheme.typography.bodyMedium,
-//            color = MaterialTheme.colorScheme.onSurfaceVariant
-//        )
-//
         Spacer(modifier = Modifier.height(40.dp))
 
         // --- 2. Stats Cards (Vertical Stack) ---
         JourneyStatCard(
-            title = "Total Leaves",
+            title = stringResource(R.string.journey_total_leaves),
             value = String.format("%,d", uiState.totalLeaves),
             icon = Icons.Default.Eco
         )
@@ -106,12 +118,16 @@ fun JourneyPage(
         Spacer(modifier = Modifier.height(16.dp))
 
         JourneyStatCard(
-            title = "Time in Deep Focus",
+            title = stringResource(R.string.journey_focus_time),
             value = timeString,
             icon = Icons.Default.AccessTime
         )
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
+
+const val JOURNEY_SCROLL_TAG = "journey_scroll"
 
 @Composable
 fun JourneyStatCard(
@@ -140,7 +156,7 @@ fun JourneyStatCard(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -153,7 +169,6 @@ fun ProfilePagePreview() {
         JourneyPage(
             uiState = ProfileUiState(
                 username = "CozyPanda",
-                bio = "Just here to get things done slowly.",
                 totalLeaves = 1450,
                 totalFocusMinutes = 124
             )

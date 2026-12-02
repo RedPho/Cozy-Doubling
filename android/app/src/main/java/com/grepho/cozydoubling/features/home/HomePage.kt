@@ -1,6 +1,8 @@
 package com.grepho.cozydoubling.features.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -12,8 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PaintingStyle.Companion.Stroke
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,30 +68,34 @@ fun HomePage(
         topBar = topBar,
         containerColor = Color.Transparent
     ) { innerPadding ->
-        Column(
+        // Scrolls on short screens (landscape phones and tablets, large font) so the café card,
+        // the ring and the prompt are always reachable; on tall screens it fills and centres as before.
+        BoxWithConstraints(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Café hours banner: the next café hour, who is here now, "Save me a seat".
-            cafeCard()
-
+            val ringSize = minOf(300.dp, maxWidth - 64.dp, maxHeight * 0.6f).coerceAtLeast(160.dp)
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .testTag(HOME_SCROLL_TAG)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // The Central Ring (shrinks on short screens so the café banner always fits)
+                // Café hours banner: the next café hour, who is here now, "Save me a seat".
+                cafeCard()
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // The Central Ring
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .weight(1f, fill = false)
-                        .sizeIn(maxWidth = 300.dp, maxHeight = 300.dp)
-                        .aspectRatio(1f)
+                        .padding(top = 24.dp)
+                        .size(ringSize)
                 ) {
                     // Outer Ring
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -125,7 +131,7 @@ fun HomePage(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
                 // Description Text
                 Text(
@@ -134,7 +140,12 @@ fun HomePage(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
+
+                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 }
+
+const val HOME_SCROLL_TAG = "home_scroll"

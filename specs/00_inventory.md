@@ -83,8 +83,8 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 
 | Layer | Command | Coverage |
 |---|---|---|
-| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 181 tests (December 2026) covering auth, profile, push token app version, notification preferences, sessions, friends, friend request pushes, shop, inventory, subscriptions, safety, The Long Table (schedule, seats, never-twice pushes only to apps that have it, 3× Leaves, stamp card), migrations, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 110 tests (December 2026): ViewModel and presenter logic (including the Themes tab `ThemeShelfTest`), café clock and nudge policy, Long Table seat lines, chips and summary, string parity across 6 languages (`StringResourcesTest`, [UI-02]), push parsing, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Backend API & Live WebSocket** | `python backend/run_tests.py` | 183 tests (December 2026) covering auth, profile, push token app version, notification preferences, sessions, friends (with the codes the app translates), friend request pushes, shop, inventory, subscriptions, safety, The Long Table (schedule, seats, never-twice pushes only to apps that have it, 3× Leaves, stamp card), migrations, and live Uvicorn WebSocket concurrency/pool checks |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 117 tests (December 2026): ViewModel and presenter logic (including the Themes tab `ThemeShelfTest`), café clock and nudge policy, Long Table seat lines, chips and summary, string parity across 6 languages (`StringResourcesTest`, [UI-02]), no hard-coded English and pages that scroll on short screens (`PhoneLanguageAndSmallScreenTest`, [UI-02]), push parsing, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
 | **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 12 suites/scenarios (5 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---
@@ -93,6 +93,6 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 - **1.x account migration (`[AUTH-12]`):** release blocker; Supabase accounts must move to the new backend.
 - **Password reset (`[AUTH-10]`):** no "Forgot password?" flow yet.
 - **Targeted invites (`[SOC-08]`):** friend pushes are broadcast on session start only.
-- **Localization parity (`[UI-02]`):** Android lint reports 31 `MissingTranslation` errors for older strings in `tr`/`de`/`es`/`fr`/`it`.
-- **First device runs pending:** `[E2E-12]` is automated but has not run on an emulator yet; the notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` need a manual check on a phone.
+- **Server text outside friend requests (`[UI-02]`):** other API errors (sign-in, shop, safety) still carry English `detail` only, and sign-in can show that English text. Friends, Settings and Shop show their own translated messages instead.
+- **First device runs pending:** `[E2E-12]` and `SmallScreenLayoutTest` (`[UI-02]`) are automated but have not run on an emulator yet; the notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` need a manual check on a phone.
 - Every other `Planned` story is listed in [epics.md](epics.md).
