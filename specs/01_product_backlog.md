@@ -467,7 +467,7 @@ As a focusing user, I want my friends to be notified when I enter a focus room s
   - Body: `"[Display Name] just entered the focus room."` (Falls back to `"A friend just entered the focus room."` if name is unavailable).
 - Users who have blocked the entering player or are blocked by the entering player must not receive the notification.
 - Friends who turned off **Settings > Notifications > Friend activity** are skipped (`[SOC-07]`).
-- Around café hour (from the heads-up until 15 minutes after café hour starts), friends with café hour reminders on are skipped: they already got the café heads-up, and one calm buzz beats several (`[CAFE-03]`).
+- Café hour never mutes friend pushes: a friend sitting down notifies as usual before, during and after café hour (`[CAFE-03]`).
 - Sent on the Android `"Friend Activity"` notification channel. Targeted invites to one friend are planned in `[SOC-08]`.
 
 ### Acceptance Criteria
@@ -878,7 +878,7 @@ As a user with many friends, I want to turn off the "a friend sat down in the ro
 ### Business Rules & Constraints
 - Stored on the server as `profiles.friend_push_enabled` (default `true`), so it follows the account to every phone. Added to existing databases on boot by `ensure_schema_migrations`.
 - Read and changed through `GET`/`PATCH /api/profile/notification-preferences` as `friend_activity` (`[NOTIF-01]`).
-- `/api/sessions/start` skips friends with the switch off, on top of the block and café quiet-window rules in `[ROOM-05]`.
+- `/api/sessions/start` skips friends with the switch off, on top of the block rules in `[ROOM-05]`. Café hour never mutes them.
 - Shown in **Settings > Notifications > Friend activity** ("When a friend sits down in the room").
 
 ### Acceptance Criteria
@@ -1442,7 +1442,7 @@ As someone who wants to join café hour, I want one calm reminder before it star
 - FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel `"Café hours"`.
 - A push token FCM says no longer exists (`UNREGISTERED`, sender mismatch) is forgotten right away, so it stops failing; the app sends its current token on every start. Other failures (payload, quota, FCM down) keep tokens. The log names failure reasons by type, never tokens. A push that failed is not retried (never twice wins over late).
 - Pushes carry counts so the phone words them in its own language. English fallback: `"Café hour starts in 15 minutes"` / `"N people saved a seat. Come sit down together."`, and `"Café hour has started"` / `"Your seat is ready. N people are already here."`.
-- Friend pushes are muted from the heads-up until 15 minutes after start for people with café hour reminders on (`[ROOM-05]`).
+- Friend pushes are separate and never muted by café hour: people want to know when a friend sits down, café hour or not (`[ROOM-05]`).
 - Switched by **Settings > Notifications > Café hour reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
 
 ### Acceptance Criteria
@@ -1451,6 +1451,7 @@ As someone who wants to join café hour, I want one calm reminder before it star
 - [x] Late pushes inside the grace windows go out; later ones are skipped.
 - [x] Fallback wording matches the event framing.
 - [x] The app parses café push data and leaves friend pushes alone (`CafeHoursTest`).
+- [x] Given café hour is about to start, has just started, or is hours away, when a friend starts a session, then every friend with Friend activity on is notified, café hour reminders on or off (`backend/tests/test_cafe_hours.py`).
 - [x] Given a seat holder's token is gone, then the start ping still reaches the others, counts only them, and forgets that token; a payload or quota error never wipes tokens (`backend/tests/test_cafe_hours.py`).
 
 ### Open Questions

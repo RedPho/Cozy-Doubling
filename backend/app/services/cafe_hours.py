@@ -26,9 +26,6 @@ OPENING = "opening"
 
 # A late "café hour has started" push (server was down at opening) still goes out this long after opening.
 OPENING_PUSH_GRACE = dt.timedelta(minutes=10)
-# Friend-entered pushes are muted from the heads-up until this long after opening, for people who
-# get café pushes: otherwise every friend sitting down right after opening buzzes them again.
-FRIEND_PUSH_QUIET_AFTER_OPENING = dt.timedelta(minutes=15)
 # Seats are personal data about someone's plans; they are deleted this long after their hour ends.
 SEAT_RETENTION_AFTER_HOUR = dt.timedelta(days=1)
 
@@ -145,13 +142,6 @@ class CafeSchedule:
         if current is not None and now < current.starts_at + OPENING_PUSH_GRACE:
             due.append((OPENING, current))
         return due
-
-    def in_friend_push_quiet_window(self, now: dt.datetime) -> bool:
-        now = to_naive_utc(now)
-        return any(
-            h.starts_at - self.heads_up <= now < h.starts_at + FRIEND_PUSH_QUIET_AFTER_OPENING
-            for h in self.hours_around(now)
-        )
 
 
 # ── Messages ─────────────────────────────────────────────────────────────────

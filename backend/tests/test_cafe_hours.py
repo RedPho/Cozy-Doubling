@@ -159,13 +159,6 @@ def test_due_pushes_windows(now, expected):
     assert [kind for kind, _ in SCHEDULE.due_pushes(now)] == expected
 
 
-def test_friend_push_quiet_window():
-    assert not SCHEDULE.in_friend_push_quiet_window(at(17, 44))
-    assert SCHEDULE.in_friend_push_quiet_window(at(17, 45))
-    assert SCHEDULE.in_friend_push_quiet_window(at(18, 14))
-    assert not SCHEDULE.in_friend_push_quiet_window(at(18, 15))
-
-
 def test_message_wording():
     assert build_heads_up_message(15, 0) == (
         "Café hour starts in 15 minutes", "Bring your task, everyone sits down at once."
@@ -458,7 +451,7 @@ def test_deleting_account_removes_seats(client, room, frozen):
         gen.close()
 
 
-# ── Friend push is muted around opening for café push users ──────────────────
+# ── Friend pushes are never muted by café hour ───────────────────────────────
 
 def _make_friends(client, a, b):
     client.post("/api/friends/request", headers=a["headers"], json={"player_tag": b["profile"]["player_tag"]})
@@ -480,27 +473,20 @@ def _hhmm(delta: dt.timedelta) -> str:
     return f"{t.hour:02d}:{t.minute:02d}"
 
 
-def test_friend_push_is_muted_near_opening_only_for_cafe_push_users(client, monkeypatch, room):
+@pytest.mark.parametrize("starts_in", [
+    dt.timedelta(minutes=5),     # between the heads-up and the start
+    dt.timedelta(minutes=-3),    # café hour just started
+    dt.timedelta(hours=6),       # nowhere near café hour
+])
+def test_friend_push_reaches_every_friend_whatever_the_cafe_hour(client, monkeypatch, room, starts_in):
     starter = create_user_helper(client, "starter@cozy.com")
     cafe_fan = user_with_token(client, "fan@cozy.com", "tok-fan")
-    quiet = user_with_token(client, "quiet@cozy.com", "tok-quiet", push_enabled=False)
+    no_cafe = user_with_token(client, "nocafe@cozy.com", "tok-nocafe", push_enabled=False)
     _make_friends(client, starter, cafe_fan)
-    _make_friends(client, starter, quiet)
+    _make_friends(client, starter, no_cafe)
 
-    # Café hour starts in about 5 minutes: the fan already gets a heads-up, so only "quiet" is pinged.
-    pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(minutes=5)))
-    assert pushed == [["tok-quiet"]]
-
-
-def test_friend_push_is_normal_far_from_opening(client, monkeypatch, room):
-    starter = create_user_helper(client, "starter@cozy.com")
-    cafe_fan = user_with_token(client, "fan@cozy.com", "tok-fan")
-    quiet = user_with_token(client, "quiet@cozy.com", "tok-quiet", push_enabled=False)
-    _make_friends(client, starter, cafe_fan)
-    _make_friends(client, starter, quiet)
-
-    pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(dt.timedelta(hours=6)))
-    assert pushed == [["tok-fan", "tok-quiet"]]
+    pushed = _friend_push_tokens(client, monkeypatch, starter, _hhmm(starts_in))
+    assert pushed == [["tok-fan", "tok-nocafe"]]
 
 
 # ── Dead push tokens ─────────────────────────────────────────────────────────
