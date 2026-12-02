@@ -37,7 +37,6 @@
     <string name="action_cancel">Cancelar</string>
     <string name="action_save">Guardar</string>
     <string name="action_delete">Eliminar</string>
-    <string name="action_unlock">Desbloquear</string>
     <string name="action_accept">Aceptar</string>
     <string name="action_reject">Rechazar</string>
     <string name="action_continue">Continuar</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Inicio</string>
     <string name="tab_oasis">Oasis</string>
-    <string name="tab_shop">Tienda</string>
-    <string name="tab_inventory">Inventario</string>
+    <string name="tab_shop">Temas</string>
     <string name="tab_journey">Viaje</string>
     <string name="tab_friends">Amigos</string>
     <string name="nav_settings">Ajustes</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">¿Estás seguro? Esto eliminará permanentemente tus estadísticas, hojas y lista de amigos. No se puede deshacer.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Desbloquear tema</string>
-    <string name="shop_unlock_theme_confirm">¿Te gustaría desbloquear \'%1$s\' por %2$d hojas?</string>
-    <string name="shop_owned_themes">Temas en propiedad</string>
+    <string name="shop_unlock_theme_title">¿Desbloquear y usar?</string>
+    <string name="shop_unlock_theme_confirm">¿Desbloquear \'%1$s\' por %2$d hojas y usarlo ya?</string>
     <string name="shop_basic_theme">Tema básico</string>
     <string name="shop_leaves_price">%1$d Hojas</string>
+    <string name="theme_action_use">Usar</string>
+    <string name="theme_in_use">En uso</string>
+    <string name="theme_unlock_and_use">Desbloquear y usar</string>
+    <string name="theme_unlock_failed">No se pudo desbloquear el tema. Inténtalo de nuevo.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">Te falta %1$d hoja</item>
+        <item quantity="other">Te faltan %1$d hojas</item>
+    </plurals>
 
     <string name="shop_supporter_title">Colaborador Cozy</string>
     <string name="shop_supporter_active">¡Gracias por ser colaborador! ✨ Tu contribución ayuda a mantener Cozy Doubling independiente, sin anuncios y tranquilo para todos.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Tema Premium</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Equipado</string>
-    <string name="inventory_themes_count">%1$d temas</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">¡Buen trabajo por venir hoy!</string>

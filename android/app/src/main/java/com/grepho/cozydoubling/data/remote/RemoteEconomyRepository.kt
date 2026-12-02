@@ -103,13 +103,14 @@ class RemoteEconomyRepository(
         fetchShopItems()
     }
 
-    override suspend fun purchaseWithLeaves(itemId: String) {
+    override suspend fun purchaseWithLeaves(itemId: String): Boolean {
         val body = apiClient.json.encodeToString(BuyItemRequestDto(itemId = itemId))
         val result = apiClient.post("/api/shop/buy", body) { }
         if (result.isSuccess) {
             profileRepository.refreshProfile()
             fetchShopItems()
         }
+        return result.isSuccess
     }
 
     override suspend fun fetchShopItems(): List<ShopItemUiState> {

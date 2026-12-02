@@ -30,8 +30,7 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | **Focus Room** | `FocusRoomPage.kt`, `LocalTaskDataSource.kt` | `FocusRoomViewModel` | `features/room/FocusRoomRepository` | `RemoteFocusRoomRepository` |
 | **Summary** | `SummaryPage.kt` | `SummaryViewModel` | `FocusRoomRepository` | `RemoteFocusRoomRepository` |
 | **Friends** | `FriendsPage.kt` (Oasis tab) | `FriendsViewModel` | `features/friends/FriendsRepository` | `RemoteFriendsRepository` |
-| **Shop & Economy** | `ShopPage.kt` (Oasis tab) | `ShopViewModel` | `core/economy/EconomyRepository` | `RemoteEconomyRepository` |
-| **Inventory & Theming** | `InventoryPage.kt`, `CozyDoublingTheme` | `InventoryViewModel` | `EconomyRepository`, `ProfileRepository` | `RemoteEconomyRepository` |
+| **Themes (shop + theming)** | `ShopPage.kt` (Oasis Themes tab), `CozyDoublingTheme` | `ShopViewModel`, pure `ThemeShelfPresenter` / `ThemeActions` | `core/economy/EconomyRepository`, `ProfileRepository` | `RemoteEconomyRepository` |
 | **Billing / Subscriptions** | `ShopPage.kt`, `SettingsPage.kt` | `ShopViewModel`, `SettingsViewModel` | `core/billing/BillingRepository` | `RemoteBillingRepository` |
 | **Journey** | `JourneyPage.kt` (Oasis tab) | `JourneyViewModel` | `ProfileRepository` | `RemoteProfileRepository` |
 | **Safety** | `FocusRoomPage.kt`, `FriendsPage.kt` | `FocusRoomViewModel`, `FriendsViewModel` | `core/safety/SafetyRepository` | `RemoteSafetyRepository` |
@@ -80,7 +79,7 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 | Layer | Command | Coverage |
 |---|---|---|
 | **Backend API & Live WebSocket** | `python backend/run_tests.py` | 25 tests covering auth, profile, sessions, friends, shop, inventory, subscriptions, safety, and live Uvicorn WebSocket concurrency/pool checks |
-| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | ViewModel logic, repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
+| **Android Unit & Architecture** | `cd android && ./gradlew testDebugUnitTest` | 64 tests (December 2026): ViewModel and presenter logic (including the Themes tab `ThemeShelfTest`), repository integration, and `ArchitectureBoundaryTest` clean-architecture guard |
 | **Full-Stack 1- & 2-Device E2E** | `python scripts/run_e2e.py` | 11 suites/scenarios (4 single-device + 7 real 2-emulator concurrent pairs) against live FastAPI backend ([docs/e2e_testing_guide.md](../docs/e2e_testing_guide.md)) |
 
 ---
