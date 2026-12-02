@@ -1,5 +1,8 @@
 package com.grepho.cozydoubling
 
+import com.grepho.cozydoubling.features.friends.FriendRequestException
+import com.grepho.cozydoubling.features.friends.FriendRequestFailure
+import com.grepho.cozydoubling.features.friends.FriendRequestResult
 import androidx.compose.ui.graphics.Color
 import com.grepho.cozydoubling.core.auth.AuthStatus
 import com.grepho.cozydoubling.core.di.ServiceLocator
@@ -136,7 +139,10 @@ class RemoteRepositoriesTest {
         // Verify null active_task tolerance in ParticipantPresenceDto -> ParticipantPresence
         val nullTaskJson = """{"id":"u3","name":"NullTasker","active_task":null,"completed_tasks":0,"total_tasks":0}"""
         val nullTaskPresence = apiClient.json.decodeFromString<ParticipantPresenceDto>(nullTaskJson).toDomain()
-        assertEquals("Focusing", nullTaskPresence.displayTaskText)
+        // No task shows as blank; the room card then says "No active task" in the reader's language ([UI-02]).
+        assertEquals("", nullTaskPresence.displayTaskText)
+        val noTaskPresence = nullTaskPresence.copy(activeTaskText = com.grepho.cozydoubling.features.room.NO_ACTIVE_TASK_WIRE)
+        assertEquals("", noTaskPresence.displayTaskText)
 
         // Verify session_expired WebSocket message deserialization (ECON-04)
         val expiredWsMsg = apiClient.json.decodeFromString<WsRoomMessage>(
@@ -476,7 +482,7 @@ class RemoteRepositoriesTest {
                     when (dto.playerTag) {
                         "BLOK1111" -> Response.Builder()
                             .request(request).protocol(Protocol.HTTP_1_1).code(403).message("Forbidden")
-                            .body("""{"detail":"You have blocked this user. Unblock them in Settings to add them."}""".toResponseBody("application/json".toMediaType()))
+                            .body("""{"detail":"You have blocked this user. Unblock them in Settings to add them.","code":"friend_you_blocked"}""".toResponseBody("application/json".toMediaType()))
                             .build()
                         "MISS9999" -> Response.Builder()
                             .request(request).protocol(Protocol.HTTP_1_1).code(404).message("Not Found")
@@ -484,11 +490,16 @@ class RemoteRepositoriesTest {
                             .build()
                         "MUTU2222" -> Response.Builder()
                             .request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                            .body("""{"ok":true,"message":"Friend request accepted!","result":"accepted"}""".toResponseBody("application/json".toMediaType()))
+                            .build()
+                        // A server before 2.1.0: English message only, no result and no code.
+                        "OLDM3333" -> Response.Builder()
+                            .request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
                             .body("""{"ok":true,"message":"Friend request accepted!"}""".toResponseBody("application/json".toMediaType()))
                             .build()
                         else -> Response.Builder()
                             .request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                            .body("""{"ok":true,"message":"Friend request sent!"}""".toResponseBody("application/json".toMediaType()))
+                            .body("""{"ok":true,"message":"Friend request sent!","result":"sent"}""".toResponseBody("application/json".toMediaType()))
                             .build()
                     }
                 }
@@ -515,18 +526,20 @@ class RemoteRepositoriesTest {
         val profileRepo = RemoteProfileRepository(apiClient, authRepo)
         val friendsRepo = RemoteFriendsRepository(apiClient, profileRepo, authRepository = null)
 
-        assertEquals("Friend request sent!", friendsRepo.sendFriendRequest("GOOD1111"))
-        assertEquals("Friend request accepted!", friendsRepo.sendFriendRequest("MUTU2222"))
+        assertEquals(FriendRequestResult.SENT, friendsRepo.sendFriendRequest("GOOD1111"))
+        assertEquals(FriendRequestResult.ACCEPTED, friendsRepo.sendFriendRequest("MUTU2222"))
+        assertEquals(FriendRequestResult.ACCEPTED, friendsRepo.sendFriendRequest("OLDM3333"))
 
+        // A coded refusal becomes a typed failure the app shows in the phone's language ([UI-02]).
         var blockedError: Exception? = null
         try {
             friendsRepo.sendFriendRequest("BLOK1111")
         } catch (e: Exception) {
             blockedError = e
         }
-        assertTrue(blockedError is ApiException)
-        assertTrue(blockedError!!.message!!.contains("Unblock them in Settings"))
+        assertEquals(FriendRequestFailure.YOU_BLOCKED, (blockedError as FriendRequestException).failure)
 
+        // Without a code (a server before 2.1.0) the API error passes through unchanged.
         var missingError: Exception? = null
         try {
             friendsRepo.sendFriendRequest("MISS9999")

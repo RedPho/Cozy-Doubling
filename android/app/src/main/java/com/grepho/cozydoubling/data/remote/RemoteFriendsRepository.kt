@@ -1,5 +1,8 @@
 package com.grepho.cozydoubling.data.remote
 
+import com.grepho.cozydoubling.features.friends.FriendRequestException
+import com.grepho.cozydoubling.features.friends.FriendRequestFailure
+import com.grepho.cozydoubling.features.friends.FriendRequestResult
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.auth.AuthStatus
 import com.grepho.cozydoubling.core.profile.Profile
@@ -151,15 +154,18 @@ class RemoteFriendsRepository(
         }
     }
 
-    override suspend fun sendFriendRequest(playerTag: String): String {
+    override suspend fun sendFriendRequest(playerTag: String): FriendRequestResult {
         val cleanTag = playerTag.trim().uppercase().removePrefix("#")
         val body = apiClient.json.encodeToString(FriendRequestDto(playerTag = cleanTag))
         val resp = apiClient.post("/api/friends/request", body) { res ->
             if (res.isBlank()) ActionMessageDto() else apiClient.json.decodeFromString<ActionMessageDto>(res)
-        }.getOrThrow()
+        }.getOrElse { e ->
+            val failure = (e as? ApiException)?.errorCode?.let(::friendRequestFailureOf)
+            throw if (failure != null) FriendRequestException(failure) else e
+        }
         fetchFriendsWithStories()
         fetchIncomingRequests()
-        return resp.message?.takeIf { it.isNotBlank() } ?: "Friend request sent!"
+        return friendRequestResultOf(resp)
     }
 
     override suspend fun acceptFriendRequest(senderId: String) {
@@ -244,4 +250,23 @@ class RemoteFriendsRepository(
         lastTaskText = lastTaskText,
         friendsSince = acceptedAt ?: "Recently"
     )
+}
+
+/** The server's stable error codes for refused friend requests (backend app/errors.py). */
+internal fun friendRequestFailureOf(code: String): FriendRequestFailure? = when (code) {
+    "friend_code_empty" -> FriendRequestFailure.EMPTY_CODE
+    "friend_code_not_found" -> FriendRequestFailure.NOT_FOUND
+    "friend_self" -> FriendRequestFailure.SELF
+    "friend_you_blocked" -> FriendRequestFailure.YOU_BLOCKED
+    "friend_unavailable" -> FriendRequestFailure.UNAVAILABLE
+    "friend_already_friends" -> FriendRequestFailure.ALREADY_FRIENDS
+    "friend_already_sent" -> FriendRequestFailure.ALREADY_SENT
+    else -> null
+}
+
+/** Servers before 2.1.0 send no `result`, only the English message. */
+internal fun friendRequestResultOf(resp: ActionMessageDto): FriendRequestResult = when {
+    resp.result == "accepted" -> FriendRequestResult.ACCEPTED
+    resp.result == null && resp.message?.contains("accepted", ignoreCase = true) == true -> FriendRequestResult.ACCEPTED
+    else -> FriendRequestResult.SENT
 }

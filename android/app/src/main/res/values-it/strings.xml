@@ -286,4 +286,33 @@
     <string name="summary_notice_app_closed">La tua sessione di concentrazione precedente si è chiusa perché l\'app è stata chiusa durante la sessione. Il tempo di concentrazione verificato e le attività completate sono stati salvati.</string>
     <string name="summary_notice_offline_gap">Il tempo offline oltre i 10 minuti non è stato conteggiato nel tuo tempo di concentrazione verificato.</string>
     <string name="summary_notice_load_error">Al momento non riusciamo a raggiungere il server per le statistiche complete, ma la tua ultima sessione è stata chiusa correttamente.</string>
+    <!-- Journey, friends and purchase messages in the phone's language ([UI-02]) -->
+    <string name="journey_oasis_of">L\'oasi di %1$s</string>
+    <string name="journey_total_leaves">Foglie totali</string>
+    <string name="journey_focus_time">Tempo di concentrazione profonda</string>
+    <string name="settings_delete_failed">Impossibile eliminare l\'account. Riprova.</string>
+    <string name="shop_purchase_success">Grazie! Stiamo aggiornando il tuo stato di sostenitore…</string>
+    <string name="shop_purchase_failed">Acquisto annullato o non riuscito.</string>
+    <string name="friends_msg_refresh_failed">Impossibile aggiornare gli amici. Controlla la connessione.</string>
+    <string name="friends_msg_enter_code">Inserisci un codice amico.</string>
+    <string name="friends_msg_send_failed">Impossibile inviare la richiesta di amicizia. Riprova.</string>
+    <string name="friends_msg_request_accepted">Richiesta di amicizia accettata!</string>
+    <string name="friends_msg_request_declined">Richiesta di amicizia rifiutata</string>
+    <string name="friends_msg_removed">Rimosso dagli amici</string>
+    <string name="friends_msg_blocked">Utente bloccato</string>
+    <string name="friends_msg_accept_failed">Impossibile accettare la richiesta di amicizia</string>
+    <string name="friends_msg_decline_failed">Impossibile rifiutare la richiesta di amicizia</string>
+    <string name="friends_msg_remove_failed">Impossibile rimuovere l\'amico</string>
+    <string name="friends_msg_block_failed">Impossibile bloccare l\'utente</string>
+    <string name="friends_msg_report_failed">Impossibile inviare la segnalazione</string>
+    <string name="friends_msg_not_found">Utente non trovato. Controlla il codice amico.</string>
+    <string name="friends_msg_self">Non puoi aggiungere te stesso!</string>
+    <string name="friends_msg_you_blocked">Hai bloccato questo utente. Sbloccalo nelle Impostazioni per aggiungerlo.</string>
+    <string name="friends_msg_unavailable">Impossibile inviare una richiesta di amicizia a questo utente.</string>
+    <string name="friends_msg_already_friends">Siete già amici!</string>
+    <string name="friends_msg_already_sent">Richiesta già inviata!</string>
+    <string name="action_more_options">Altre opzioni</string>
+    <string name="notif_channel_friend_activity_name">Attività degli amici</string>
+    <string name="notif_channel_friend_activity_desc">Notifiche quando gli amici entrano in una stanza di concentrazione</string>
+    <string name="notif_friend_focusing_fallback">Un amico si sta concentrando!</string>
 </resources>

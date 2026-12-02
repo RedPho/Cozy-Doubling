@@ -119,19 +119,18 @@ class FakeRepositoriesTest {
         val safetyRepo = container.safetyRepository
 
         safetyRepo.blockUser("BADU8888")
-        var thrownMessage: String? = null
+        var failure: com.grepho.cozydoubling.features.friends.FriendRequestFailure? = null
         try {
             friendsRepo.sendFriendRequest("BADU8888")
-        } catch (e: Exception) {
-            thrownMessage = e.message
+        } catch (e: com.grepho.cozydoubling.features.friends.FriendRequestException) {
+            failure = e.failure
         }
-        assertNotNull(thrownMessage)
-        assertTrue(thrownMessage!!.contains("blocked", ignoreCase = true))
+        assertEquals(com.grepho.cozydoubling.features.friends.FriendRequestFailure.YOU_BLOCKED, failure)
 
         // Unblocking allows adding again
         safetyRepo.unblockUser("BADU8888")
-        val msg = friendsRepo.sendFriendRequest("BADU8888")
-        assertEquals("Friend request sent!", msg)
+        val result = friendsRepo.sendFriendRequest("BADU8888")
+        assertEquals(com.grepho.cozydoubling.features.friends.FriendRequestResult.SENT, result)
     }
 
     @Test

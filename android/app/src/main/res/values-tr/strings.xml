@@ -286,4 +286,33 @@
     <string name="summary_notice_app_closed">Oturum sırasında uygulama kapandığı için önceki odak oturumun bitti. Doğrulanmış odak süren ve tamamlanan görevlerin kaydedildi.</string>
     <string name="summary_notice_offline_gap">10 dakikayı aşan çevrimdışı süre doğrulanmış odak sürene sayılmadı.</string>
     <string name="summary_notice_load_error">Şu an tüm oturum istatistikleri için sunucuya ulaşamadık, ama son oturumun düzgünce kapatıldı.</string>
+    <!-- Journey, friends and purchase messages in the phone's language ([UI-02]) -->
+    <string name="journey_oasis_of">%1$s Vahası</string>
+    <string name="journey_total_leaves">Toplam Yaprak</string>
+    <string name="journey_focus_time">Derin Odakta Geçen Süre</string>
+    <string name="settings_delete_failed">Hesabın silinemedi. Lütfen tekrar dene.</string>
+    <string name="shop_purchase_success">Teşekkürler! Destekçi durumun güncelleniyor…</string>
+    <string name="shop_purchase_failed">Satın alma iptal edildi veya başarısız oldu.</string>
+    <string name="friends_msg_refresh_failed">Arkadaşlar yenilenemedi. Bağlantını kontrol et.</string>
+    <string name="friends_msg_enter_code">Lütfen bir arkadaş kodu gir.</string>
+    <string name="friends_msg_send_failed">Arkadaşlık isteği gönderilemedi. Lütfen tekrar dene.</string>
+    <string name="friends_msg_request_accepted">Arkadaşlık isteği kabul edildi!</string>
+    <string name="friends_msg_request_declined">Arkadaşlık isteği reddedildi</string>
+    <string name="friends_msg_removed">Arkadaşlıktan çıkarıldı</string>
+    <string name="friends_msg_blocked">Kullanıcı engellendi</string>
+    <string name="friends_msg_accept_failed">Arkadaşlık isteği kabul edilemedi</string>
+    <string name="friends_msg_decline_failed">Arkadaşlık isteği reddedilemedi</string>
+    <string name="friends_msg_remove_failed">Arkadaşlıktan çıkarılamadı</string>
+    <string name="friends_msg_block_failed">Kullanıcı engellenemedi</string>
+    <string name="friends_msg_report_failed">Bildirim gönderilemedi</string>
+    <string name="friends_msg_not_found">Kullanıcı bulunamadı. Lütfen arkadaş kodunu kontrol et.</string>
+    <string name="friends_msg_self">Kendini ekleyemezsin!</string>
+    <string name="friends_msg_you_blocked">Bu kullanıcıyı engelledin. Eklemek için Ayarlar\'dan engeli kaldır.</string>
+    <string name="friends_msg_unavailable">Bu kullanıcıya arkadaşlık isteği gönderilemiyor.</string>
+    <string name="friends_msg_already_friends">Zaten arkadaşsınız!</string>
+    <string name="friends_msg_already_sent">İstek zaten gönderildi!</string>
+    <string name="action_more_options">Diğer seçenekler</string>
+    <string name="notif_channel_friend_activity_name">Arkadaş etkinliği</string>
+    <string name="notif_channel_friend_activity_desc">Arkadaşların odak odasına girdiğinde bildirim</string>
+    <string name="notif_friend_focusing_fallback">Bir arkadaşın odaklanıyor!</string>
 </resources>

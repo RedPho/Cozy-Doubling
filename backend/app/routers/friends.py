@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from app.database import SessionLocal, get_db
+from app.errors import CodedHTTPException
 from app.models.user import User
 from app.models.profile import Profile
 from app.models.friendship import Friendship
@@ -65,34 +66,39 @@ async def send_friend_request(
     target_tag = req.player_tag.strip().upper().lstrip("#")
 
     if not target_tag:
-        raise HTTPException(
+        raise CodedHTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please enter a friend code."
+            code="friend_code_empty",
+            detail="Please enter a friend code.",
         )
 
     target = db.query(Profile).filter(Profile.player_tag == target_tag).first()
     if not target:
-        raise HTTPException(
+        raise CodedHTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found. Please check the friend code."
+            code="friend_code_not_found",
+            detail="User not found. Please check the friend code.",
         )
 
     if target.id == my_id:
-        raise HTTPException(
+        raise CodedHTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You can't add yourself!"
+            code="friend_self",
+            detail="You can't add yourself!",
         )
 
     block_dir = get_block_direction(my_id, target.id, db)
     if block_dir == "i_blocked":
-        raise HTTPException(
+        raise CodedHTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You have blocked this user. Unblock them in Settings to add them."
+            code="friend_you_blocked",
+            detail="You have blocked this user. Unblock them in Settings to add them.",
         )
     if block_dir == "blocked_by_target":
-        raise HTTPException(
+        raise CodedHTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Unable to send friend request to this user."
+            code="friend_unavailable",
+            detail="Unable to send friend request to this user.",
         )
 
     u1, u2 = canonical_pair(my_id, target.id)
@@ -102,14 +108,16 @@ async def send_friend_request(
 
     if existing:
         if existing.status == "accepted":
-            raise HTTPException(
+            raise CodedHTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Already friends!"
+                code="friend_already_friends",
+                detail="Already friends!",
             )
         if existing.requester_id == my_id:
-            raise HTTPException(
+            raise CodedHTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Request already sent!"
+                code="friend_already_sent",
+                detail="Request already sent!",
             )
         # Mutual auto-acceptance
         existing.status = "accepted"
@@ -125,7 +133,7 @@ async def send_friend_request(
         })
         # The other person sent the first request; they learn it was accepted.
         _queue_friend_push(background_tasks, FRIEND_ACCEPTED, recipient=target, sender=profile)
-        return {"ok": True, "message": "Friend request accepted!"}
+        return {"ok": True, "message": "Friend request accepted!", "result": "accepted"}
 
     new_friendship = Friendship(
         user_id_1=u1,
@@ -140,7 +148,7 @@ async def send_friend_request(
         "from_user_id": my_id,
     })
     _queue_friend_push(background_tasks, FRIEND_REQUEST, recipient=target, sender=profile)
-    return {"ok": True, "message": "Friend request sent!"}
+    return {"ok": True, "message": "Friend request sent!", "result": "sent"}
 
 @router.post("/{sender_id}/accept")
 async def accept_friend(

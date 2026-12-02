@@ -1,5 +1,8 @@
 package com.grepho.cozydoubling.features.friends
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,14 +55,15 @@ fun FriendsScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     val profile by viewModel.profile.collectAsState()
+    val resources = LocalResources.current
 
     LaunchedEffect(Unit) {
         viewModel.onRefresh(showErrorOnFailure = false)
     }
 
     LaunchedEffect(Unit) {
-        viewModel.uiEvents.collect { message ->
-            snackbarHostState.showSnackbar(message)
+        viewModel.uiEvents.collect { messageRes ->
+            snackbarHostState.showSnackbar(resources.getString(messageRes))
         }
     }
 
@@ -210,7 +214,7 @@ fun FriendsPage(
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = CircleShape
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add Friend")
+            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.friends_add_title))
         }
     }
 
@@ -379,7 +383,7 @@ fun FriendCard(
                     onClick = { showMenu = true },
                     modifier = Modifier.testTag("friends_more_${friend.id}")
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options))
                 }
                 DropdownMenu(
                     expanded = showMenu,
@@ -466,7 +470,8 @@ fun ReportDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.friends_report_user)) },
         text = {
-            Column {
+            // Scrolls so every reason is reachable on a landscape phone.
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 reasons.forEach { reasonRes ->
                     val reason = stringResource(reasonRes)
                     TextButton(

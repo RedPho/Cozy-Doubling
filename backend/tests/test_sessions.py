@@ -16,6 +16,18 @@ def _get_test_db():
     gen = dep()
     return gen, next(gen)
 
+
+def _start_outside_long_table(db, session) -> datetime.datetime:
+    """Pins a session's start to 19:30 UTC, right after the default Long Table hour (18:00-19:00).
+
+    Long sessions that started "now" overlapped the Long Table at some times of day and earned its 3x
+    bonus ([CAFE-06]), so these tests failed or passed depending on when they ran.
+    """
+    t0 = datetime.datetime(2026, 1, 5, 19, 30)
+    session.start_time = t0
+    db.commit()
+    return t0
+
 def test_session_lifecycle_and_leaf_rewards(client: TestClient):
     user = create_user_helper(client, "focuser@cozy.com")
     headers = user["headers"]
@@ -75,7 +87,7 @@ def test_twelve_hour_uninterrupted_marathon_earns_full_credits(client: TestClien
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         assert record_ws_connect(db, uid, sid, now=t0) == "ok"
         # Passive heartbeats every 3 hours (no clicks or check-ins needed) up to 12 hours
         for hours in (3, 6, 9, 12):
@@ -98,7 +110,7 @@ def test_twelve_hour_uninterrupted_marathon_earns_full_credits(client: TestClien
     gen, db = _get_test_db()
     try:
         s2 = db.query(FocusSession).filter(FocusSession.id == sid2).first()
-        t0 = s2.start_time
+        t0 = _start_outside_long_table(db, s2)
         assert record_ws_connect(db, uid, sid2, now=t0) == "ok"
         from app.services.session_lifecycle import finalize_session
         done = finalize_session(
@@ -122,7 +134,7 @@ def test_eighteen_hour_connected_session_capped_at_twelve_hours(client: TestClie
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         record_ws_connect(db, uid, sid, now=t0)
         res = record_ws_activity(db, uid, sid, now=t0 + datetime.timedelta(hours=18))
         assert res == "capped"
@@ -143,7 +155,7 @@ def test_brief_disconnect_within_grace_loses_zero_time(client: TestClient):
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         record_ws_connect(db, uid, sid, now=t0)
         record_ws_disconnect(db, uid, sid, now=t0 + datetime.timedelta(minutes=20))
         # Reconnect after 5 minutes (<= 10m grace)
@@ -170,7 +182,7 @@ def test_medium_disconnect_resumes_without_paying_offline_gap(client: TestClient
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         record_ws_connect(db, uid, sid, now=t0)
         record_ws_disconnect(db, uid, sid, now=t0 + datetime.timedelta(minutes=20))
         # Reconnect after 20 minutes (10m < gap <= 30m)
@@ -192,7 +204,7 @@ def test_medium_disconnect_resumes_without_paying_offline_gap(client: TestClient
     gen, db = _get_test_db()
     try:
         s2 = db.query(FocusSession).filter(FocusSession.id == sid2).first()
-        t0 = s2.start_time
+        t0 = _start_outside_long_table(db, s2)
         record_ws_connect(db, uid, sid2, now=t0)
         record_ws_disconnect(db, uid, sid2, now=t0 + datetime.timedelta(minutes=25))
         done2 = finalize_session(
@@ -216,7 +228,7 @@ def test_late_ws_startup_beyond_grace_marks_offline_gap(client: TestClient):
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         # Connect 15m after startSession (beyond 10m grace, within 30m abandon): caps startup at 10m
         assert record_ws_connect(db, uid, sid, now=t0 + datetime.timedelta(minutes=15)) == "ok"
         from app.services.session_lifecycle import finalize_session
@@ -292,7 +304,7 @@ def test_five_hour_uninterrupted_background_session_earns_full_credits(client: T
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         record_ws_connect(db, uid, sid, now=t0)
         # Only passive heartbeats (ping) for 5 hours, zero clicks or check-ins required
         for h in range(1, 5):
@@ -363,7 +375,7 @@ def test_session_finish_with_app_closed_reason_saves_verified_time_without_offli
     gen, db = _get_test_db()
     try:
         s = db.query(FocusSession).filter(FocusSession.id == sid).first()
-        t0 = s.start_time
+        t0 = _start_outside_long_table(db, s)
         assert record_ws_connect(db, uid, sid, now=t0) == "ok"
         # Connect for 15 minutes, then disconnect for 8 minutes before user re-opens app
         record_ws_disconnect(db, uid, sid, now=t0 + datetime.timedelta(minutes=15))
