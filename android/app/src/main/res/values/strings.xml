@@ -314,4 +314,8 @@
     <string name="notif_channel_friend_activity_name">Friend Activity</string>
     <string name="notif_channel_friend_activity_desc">Notifications when friends enter focus rooms</string>
     <string name="notif_friend_focusing_fallback">A friend is focusing!</string>
+    <!-- Add friend from a focus room card ([SOC-10]) -->
+    <string name="room_add_friend">Add friend</string>
+    <string name="room_friend_requested">Request sent</string>
+    <string name="room_already_friends">Friends</string>
 </resources>

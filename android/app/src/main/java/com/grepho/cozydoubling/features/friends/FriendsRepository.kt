@@ -9,6 +9,8 @@ interface FriendsRepository {
 
     /** Throws [FriendRequestException] when the request is refused for a reason the user can act on. */
     suspend fun sendFriendRequest(playerTag: String): FriendRequestResult
+    /** "Add friend" on a focus room card, where only the user id is known ([SOC-10]). Same outcomes as [sendFriendRequest]. */
+    suspend fun sendFriendRequestToUser(userId: String): FriendRequestResult
     suspend fun acceptFriendRequest(senderId: String)
     suspend fun rejectFriendRequest(senderId: String)
     suspend fun removeFriend(friendId: String)

@@ -111,6 +111,20 @@ class FakeFriendsRepository(
         return FriendRequestResult.SENT
     }
 
+    /** Offline stand-in for [SOC-10]: friends by id, accepts their pending request, else "sent" (no friend yet). */
+    override suspend fun sendFriendRequestToUser(userId: String): FriendRequestResult {
+        if (userId == profileRepository.profile.value?.id) throw FriendRequestException(FriendRequestFailure.SELF)
+        if (safetyRepository?.blockedUserIds?.value.orEmpty().contains(userId)) {
+            throw FriendRequestException(FriendRequestFailure.YOU_BLOCKED)
+        }
+        if (_friends.value.any { it.id == userId }) throw FriendRequestException(FriendRequestFailure.ALREADY_FRIENDS)
+        if (_pendingRequests.value.any { it.id == userId }) {
+            acceptFriendRequest(userId)
+            return FriendRequestResult.ACCEPTED
+        }
+        return FriendRequestResult.SENT
+    }
+
     override suspend fun acceptFriendRequest(senderId: String) {
         val request = _pendingRequests.value.find { it.id == senderId } ?: return
         _pendingRequests.update { it.filter { p -> p.id != senderId } }

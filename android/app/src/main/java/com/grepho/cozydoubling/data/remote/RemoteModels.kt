@@ -172,6 +172,12 @@ data class FriendRequestDto(
     @SerialName("player_tag") val playerTag: String
 )
 
+/** "Add friend" from a focus room card ([SOC-10]). */
+@Serializable
+data class FriendRequestByUserDto(
+    @SerialName("user_id") val userId: String
+)
+
 @Serializable
 data class FriendStoryDto(
     @SerialName("friend_id") val friendId: String,

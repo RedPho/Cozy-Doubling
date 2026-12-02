@@ -949,6 +949,27 @@ As someone who just got a friend request, I want my phone to tell me, so I don't
 - None. Decided December 2026: tapping opens Home, not the Friends tab; the Oasis tab badge is enough.
 
 ---
+
+## [SOC-10] Add a Friend from the Focus Room
+**Priority:** Medium  
+**Status:** `Implemented`
+
+### Description
+As someone who just focused next to a stranger in the room, I want to add them as a friend from their card, without asking for their friend code.
+
+### Business Rules & Constraints
+- **Where:** the ⋮ menu on another person's card in the focus room, above Report and Block. Not on your own card.
+- **What it says:** "Add friend" while nothing is pending; "Request sent" (not tappable) after asking from the room or when the server answers `friend_already_sent`; "Friends" (not tappable) when you are already friends. The room refreshes the friends list when it opens so the label is right.
+- **Server:** `POST /api/friends/request-user` with `{"user_id": ...}`. Same rules, outcomes and codes as a request by friend code ([SOC-01], [UI-02]): self, blocks in either direction ([SAFE-02]), already friends, already sent, and asking back accepts at once ([SOC-02]). An unknown id answers `friend_code_not_found` without saying more. The new request sends the usual push ([SOC-09]).
+- **Why an id is safe here:** room cards carry the user id the server took from the signed-in socket (presence keys are namespaced by the authenticated user, [ROOM-04]), so a card cannot point at someone else.
+- **Feedback:** a snackbar in the room, in the phone's language, with the same messages as the Friends tab.
+
+### Acceptance Criteria
+- [x] Server: a request by user id is sent, refused as already sent, accepted when asked back, refused for self, an unknown id, signed-out callers and blocks in both directions (`test_add_friend_from_the_focus_room_by_user_id`, `test_add_friend_from_the_room_respects_blocks`).
+- [x] App: the card offers Add friend / Request sent / Friends correctly; the app sends `{"user_id": ...}` and reads `result` and `code` (`RoomAddFriendTest`).
+- [ ] On two phones in one room: Add friend on the other card sends a request; the other phone gets the push and sees it in Friends (manual check).
+
+---
 ---
 
 # Epic: Shop & Supporter Subscriptions
