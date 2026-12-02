@@ -314,11 +314,17 @@ As a returning user, I want my authentication session token to be securely persi
 - On app cold start, `RemoteAuthRepository` reads the stored token, validates it against `GET /api/auth/me`, and transitions directly to `AuthStatus.Authenticated` if valid.
 - If `GET /api/auth/me` returns `401 Unauthorized`, clear the stored token and transition cleanly to `AuthStatus.NotAuthenticated` (Login screen).
 - If the device is offline on cold start with a stored token, retain the token and display the offline recovery dialog rather than logging the user out ([AUTH-04]).
+- **The connection page is for real outages, not blips.**
+  - When checking the saved login fails for any reason other than a rejected token (no network yet, timeout, server error), the app retries quietly behind the splash screen after 1, 2 and 4 seconds. Only after that does the connection page appear. Checks never run twice at once.
+  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline.
+  - The page clears by itself: it retries after 3, 10 and then every 30 seconds, at once when the network comes back or the app comes to the front, and goes away as soon as the login check succeeds. "Try again" stays for the impatient.
 - Signing out or deleting the account immediately wipes the persisted token ([AUTH-06], [AUTH-07]).
 
 ### Acceptance Criteria
 - [ ] Given a logged-in user force-closes and relaunches the app while online, then they land directly on Home without seeing the Login screen.
 - [ ] Given an expired or revoked stored token on cold start, then the stored token is cleared and the user is routed to Login.
+- [x] Given the first login check after opening the app fails twice and then works, the user lands on Home without seeing the connection page (`ConnectionRecoveryTest.aSlowNetworkRightAfterOpeningTheAppIsRetriedQuietly`).
+- [x] Given a network blip under 3 seconds, no page shows; given a server problem, the page clears by itself once the server answers, and on coming back to the app (`ConnectionRecoveryTest`).
 - [ ] Given a user signs out or deletes their account, then the persisted token is completely removed from device storage.
 - [ ] Clean architecture check (`ArchitectureBoundaryTest`) continues to pass with token storage encapsulated inside `data/`.
 

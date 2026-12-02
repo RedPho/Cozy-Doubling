@@ -1,20 +1,15 @@
 package com.grepho.cozydoubling.core.network
 
+import com.grepho.cozydoubling.core.auth.AuthStatus
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
+/** The app-wide connection page state; the rules live in [ConnectionMonitor]. */
 object ConnectionStateManager {
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     sealed class ConnectionState {
         object Available : ConnectionState()
@@ -23,53 +18,30 @@ object ConnectionStateManager {
         object Refreshing : ConnectionState()
     }
 
-    private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Available)
-    val state: StateFlow<ConnectionState> = _state.asStateFlow()
-
-    private val _retryEvents = MutableSharedFlow<Unit>()
-    val retryEvents: SharedFlow<Unit> = _retryEvents.asSharedFlow()
-
-    private var lastKnownOnline: Boolean = true
-
-    fun updateConnectivity(isOnline: Boolean) {
-        lastKnownOnline = isOnline
-        _state.update { 
-            if (isOnline) {
-                // If we were offline and now online, we don't know if server is okay yet
-                // but we prefer to start as Available and let Repositories report errors
-                if (it is ConnectionState.Offline) ConnectionState.Available else it
+    private val monitor = ConnectionMonitor(
+        scope = CoroutineScope(Dispatchers.Main + SupervisorJob()),
+        refresh = {
+            // Still checking the saved login: check it again (it reports its own failure).
+            if (ServiceLocator.authRepository.authStatus.value is AuthStatus.Initializing) {
+                ServiceLocator.authRepository.restoreSession()
             } else {
-                ConnectionState.Offline 
+                ServiceLocator.profileRepository.refreshProfile()
             }
         }
-    }
+    )
 
-    fun reportServerError() {
-        _state.update { 
-            if (it is ConnectionState.Offline) ConnectionState.Offline else ConnectionState.ServerError
-        }
-    }
+    val state: StateFlow<ConnectionState> = monitor.state
 
-    fun retry() {
-        if (!lastKnownOnline) {
-            _state.value = ConnectionState.Offline
-            return
-        }
+    /** Fired after each retry so screens (like the focus room) can reconnect too. */
+    val retryEvents: SharedFlow<Unit> = monitor.retryEvents
 
-        scope.launch {
-            _state.value = ConnectionState.Refreshing
-            
-            // Re-trigger core repository refreshes
-            ServiceLocator.profileRepository.refreshProfile()
-            
-            // Broadcast retry to other parts of the app (like FocusRoom)
-            _retryEvents.emit(Unit)
+    fun updateConnectivity(isOnline: Boolean) = monitor.updateConnectivity(isOnline)
 
-            // If refreshProfile succeeds, it didn't call reportServerError.
-            // If it's still Refreshing, it means it was successful enough to try resuming Available.
-            _state.update { 
-                if (it is ConnectionState.Refreshing) ConnectionState.Available else it
-            }
-        }
-    }
+    fun reportServerError() = monitor.reportServerError()
+
+    fun reportServerReachable() = monitor.reportServerReachable()
+
+    fun onAppForeground() = monitor.onAppForeground()
+
+    fun retry() = monitor.retry()
 }

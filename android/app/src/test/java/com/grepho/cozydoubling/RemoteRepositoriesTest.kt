@@ -448,7 +448,8 @@ class RemoteRepositoriesTest {
         val offlineRepo = RemoteAuthRepository(
             apiClient = offlineClient,
             tokenStore = offlineStore,
-            onTransientRestoreFailure = { transientCallbackInvoked = true }
+            onTransientRestoreFailure = { transientCallbackInvoked = true },
+            restoreRetryDelaysMs = emptyList() // the quiet retries have their own test (ConnectionRecoveryTest)
         )
         offlineRepo.restoreSession()
         assertEquals(AuthStatus.Initializing, offlineRepo.authStatus.value)
