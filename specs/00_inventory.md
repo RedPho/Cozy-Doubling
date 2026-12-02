@@ -90,7 +90,8 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 ---
 
 ## 5. Known Gaps Tracked in Backlog
-- **1.x account migration (`[AUTH-12]`):** release blocker; Supabase accounts must move to the new backend.
+- **2.1.0 not released yet:** the code is on `main`, but the live server still runs 2.0 (status and steps: [03_play_release_readiness.md](03_play_release_readiness.md)).
+- **Supabase shutdown (`[AUTH-12]`):** 1.1.0 accounts were imported for 2.0.0; delete the Supabase project a few weeks after release ([04 §4](04_release_machine_inventory.md)).
 - **Password reset (`[AUTH-10]`):** no "Forgot password?" flow yet.
 - **Targeted invites (`[SOC-08]`):** friend pushes are broadcast on session start only.
 - **Server text outside friend requests (`[UI-02]`):** other API errors (sign-in, shop, safety) still carry English `detail` only, and sign-in can show that English text. Friends, Settings and Shop show their own translated messages instead.

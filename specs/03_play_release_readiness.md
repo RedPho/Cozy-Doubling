@@ -4,7 +4,14 @@
 > **Done:** 2.0.0 (`versionCode 10`) replaced 1.1.0 (`versionCode 9`, Supabase) in production on 2026-11-29. This page is the record of what that took.
 > **Next release:** 2.1.0, `versionCode 11` (The Long Table, Themes tab, friend request pushes, full translations). Release notes and Play "What's new" texts: [docs/release-notes/2.1.0.md](../docs/release-notes/2.1.0.md). Deploy the server before the app goes out.
 >
-> **Status (2026-11-27):** all code blockers are done. Left: fill the release date in the legal pages (B6) and Play Console updates (B7). Hosting: one Oracle VM, see `deploy/oracle/README.md`. Release flow and secrets: [04_release_machine_inventory.md](04_release_machine_inventory.md).
+> **Status (2026-12-02):** all 2.1.0 code is on `main` (PRs #37–#39); tests pass (backend 183, Android 125, lint 0 errors). The live server still runs 2.0: its Long Table endpoints (`/api/cafe/status`) answered 404 on 2026-12-02. Left, in order:
+> 1. Deploy the server (backup first, then `deploy/oracle/checkup.sh --deploy` from a network that allows SSH). Done when `/api/cafe/status` answers 401 instead of 404.
+> 2. Build the signed bundle on the old PC (`versionCode 11` is set) and upload it to a testing track ([04 §3](04_release_machine_inventory.md)).
+> 3. Check on phones: reopening the app and switching networks shows no connection page, Journey in landscape on a tablet, one Long Table hour on two phones (18:00 UTC), the notifications-off banners.
+> 4. Paste the "What's new" texts and promote to production.
+> 5. Optional: check the Data safety form, since the app version is now stored with the push token (Device IDs).
+>
+> Hosting: one Oracle VM, see `deploy/oracle/README.md`. Release flow and secrets: [04_release_machine_inventory.md](04_release_machine_inventory.md).
 
 ---
 
@@ -37,11 +44,11 @@
 - `bundleRelease` refuses to build without the web client ID and an `https://` API URL.
 
 ### B4. Production backend does not exist yet
-**Done:** one Oracle Always Free VM (Amsterdam) with Docker Compose: API, PostgreSQL 17, Caddy HTTPS, nightly backups (`deploy/oracle/`). Alembic is not adopted for 2.0: the production database starts empty and `create_all()` builds it; add Alembic before the first schema change after 2.0.
+**Done:** one Oracle Always Free VM (Amsterdam) with Docker Compose: API, PostgreSQL 17, Caddy HTTPS, nightly backups (`deploy/oracle/`). Alembic is not adopted: `create_all()` builds new tables and `ensure_schema_migrations()` adds new columns at boot, which is how 2.1.0 changes the schema (additive only, tested in `test_notification_preferences.py`). Adopt Alembic before the first change that renames, removes or rewrites data.
 
 - HTTPS/WSS domain, managed PostgreSQL, automated backups.
 - Required env (the server refuses to start without them when `ENVIRONMENT=production`): `SECRET_KEY`, `DATABASE_URL`, `GOOGLE_CLIENT_IDS`, `REVENUECAT_WEBHOOK_AUTH`. Recommended: `REVENUECAT_API_KEY`, `FIREBASE_CREDENTIALS_FILE`.
-- **Schema migrations:** `create_all()` + hand-written `ALTER TABLE`s in `ensure_schema_migrations()` will not scale. Adopt Alembic before the first production deploy.
+- **Schema migrations:** `create_all()` + hand-written `ALTER TABLE`s in `ensure_schema_migrations()` cover additive changes only. Adopt Alembic before the first change that renames, removes or rewrites data.
 - **Single process only:** room presence, safety/friends sockets and the login throttle are in-memory. Run one Uvicorn worker, or move them to Redis pub/sub first.
 - Monitoring/alerting and log retention (must match the privacy policy).
 

@@ -18,7 +18,7 @@ An executive overview of product domains, goals, current implementation status, 
 - `[AUTH-09]` Persistent Encrypted Token Storage & Seamless Cold-Start Auto-Login *(Implemented)*
 - `[AUTH-10]` Password Reset *(Planned — High)*
 - `[AUTH-11]` Guest Access Mode *(Planned — Low)*
-- `[AUTH-12]` Migrate 1.x (Supabase) Accounts to the New Backend *(Planned — High, release blocker)*
+- `[AUTH-12]` Migrate 1.x (Supabase) Accounts to the New Backend *(Implemented — imported for 2.0.0)*
 
 ---
 

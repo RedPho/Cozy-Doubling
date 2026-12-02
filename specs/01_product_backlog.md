@@ -148,8 +148,10 @@ As a new visitor, I want to try a focus session as a guest before creating an ac
 ---
 
 ## [AUTH-12] Migrate 1.x (Supabase) Accounts to the New Backend
-**Priority:** High — **Release blocker for 2.0 on Google Play**
-**Status:** `Planned`
+**Priority:** High (was the release blocker for 2.0)
+**Status:** `Implemented`
+
+Done for 2.0.0 (production 2026-11-29) with `backend/scripts/import_supabase.py` (how to run it: `backend/README.md`; tests: `backend/tests/test_supabase_import.py`). Left: delete the Supabase project a few weeks after release ([04 §4](04_release_machine_inventory.md)).
 
 ### Description
 As an existing user of the Play Store version 1.1.0 (Supabase backend), I want to keep my profile, player tag, leaves, focus minutes, friends, themes, and Supporter status after updating to 2.0 so that the update doesn't wipe my progress.
