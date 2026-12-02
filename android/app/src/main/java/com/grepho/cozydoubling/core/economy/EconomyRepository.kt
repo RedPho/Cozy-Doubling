@@ -16,6 +16,7 @@ interface EconomyRepository {
 
     suspend fun equipTheme(themeId: String)
     suspend fun unequipTheme()
-    suspend fun purchaseWithLeaves(itemId: String)
+    /** True when the theme is now owned (bought, or already owned); false when the server refused. */
+    suspend fun purchaseWithLeaves(itemId: String): Boolean
     suspend fun fetchShopItems(): List<ShopItemUiState>
 }

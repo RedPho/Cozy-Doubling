@@ -1,6 +1,7 @@
 package com.grepho.cozydoubling.e2e.single
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -30,8 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Single-device E2E covering E2E-07 (Shop & Supporter Subscriptions),
- * E2E-08 (Inventory & Theme Customization), E2E-05 (Journey Stats),
+ * Single-device E2E covering E2E-07 (Themes tab & Supporter Subscriptions),
+ * E2E-08 (Theme Customization: see, buy and use themes in one place), E2E-05 (Journey Stats),
  * and E2E-11 (Theme Persistence & Expiration Webhook Auto-Revert).
  */
 @RunWith(AndroidJUnit4::class)
@@ -53,108 +54,94 @@ class ShopInventoryJourneyE2eTest {
         E2eTestHarness.resetAppState()
     }
 
-    @Test
-    fun shopInsufficientLeaves_purchaseTheme_equipUnequip_supporterPass_andJourneyStats() {
-        val email = E2eTestHarness.uniqueEmail("shop_econ")
-        val password = "CozyPass123!"
+    private fun scrollToTheme(id: String) {
+        composeRule.onNodeWithTag("themes_list").performScrollToNode(hasTestTag("theme_card_$id"))
+    }
 
-        composeRule.signInWithEmailUi(email, password)
+    private fun scrollToSupporterCard() {
+        composeRule.onNodeWithTag("themes_list").performScrollToNode(hasTestTag("supporter_card"))
+    }
 
-        // 1. Check default Inventory state (1 theme: System Default equipped)
-        composeRule.openOasisSubTab("Inventory")
-        composeRule.waitUntilNodeExists(hasText("Owned Themes"))
-        composeRule.waitUntilNodeExists(hasText("1 Themes"))
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_system_default"))
-
-        // 2. Browse seeded Shop catalog
-        composeRule.onNodeWithText("Shop").performClick()
-        composeRule.waitUntilNodeExists(hasText("Cozy Supporter"))
-        composeRule.waitUntilNodeExists(hasText("Monthly"))
-
-        // Scroll to Peach Blossom (100 Leaves)
-        composeRule.onNodeWithTag("shop_list")
-            .performScrollToNode(hasTestTag("shop_theme_card_theme_peach_blossom"))
-        composeRule.waitUntilNodeExists(hasTestTag("shop_theme_buy_theme_peach_blossom"))
-
-        // Edge case: Cancel Unlock dialog does not purchase
-        composeRule.onNodeWithTag("shop_theme_buy_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasText("Unlock Theme"))
-        composeRule.onNodeWithText("Cancel").performClick()
-        composeRule.waitUntilNodeDoesNotExist(hasText("Unlock Theme"))
-
-        // Edge case: Insufficient leaves (0 < 100) keeps theme locked and balance 0
-        composeRule.onNodeWithTag("shop_theme_buy_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasText("Unlock Theme"))
-        composeRule.onNodeWithText("Unlock").performClick()
-        composeRule.waitUntilNodeDoesNotExist(hasText("Unlock Theme"))
-        composeRule.onNodeWithTag("shop_theme_buy_theme_peach_blossom").assertIsDisplayed()
-
-        // 3. Earn 102 leaves via real backend /api/sessions/start + /finish (2 sessions x 17 tasks x 3 = 102)
-        // Task rewards are capped at 20 per session server-side, so split across two sessions.
+    private fun earn102Leaves(email: String, password: String, why: String) {
+        // Task rewards are capped at 20 per session server-side, so split across two sessions (2 x 17 x 3 = 102).
         repeat(2) {
             BackendTestHelper.completeRealSessionViaApi(
                 email = email,
                 password = password,
                 tasksCompleted = 17,
-                lastTaskText = "Earn leaves for Peach Blossom"
+                lastTaskText = why
             )
         }
         runBlocking { ServiceLocator.profileRepository.refreshProfile() }
+    }
+
+    @Test
+    fun themesTab_needLeaves_buyAndUse_switchBack_supporterPass_andJourneyStats() {
+        val email = E2eTestHarness.uniqueEmail("shop_econ")
+        val password = "CozyPass123!"
+
+        composeRule.signInWithEmailUi(email, password)
+
+        // 1. One Themes tab: System Default is in use, the Supporter card is at the end.
+        composeRule.openOasisSubTab("Themes")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_system_default"))
+        composeRule.onNodeWithText("Inventory").assertDoesNotExist()
+        scrollToSupporterCard()
+        composeRule.waitUntilNodeExists(hasText("Cozy Supporter"))
+        composeRule.waitUntilNodeExists(hasText("Monthly"))
+
+        // 2. Not enough Leaves (0 < 100): the price is shown but can't be tapped, and says how many are missing.
+        scrollToTheme("theme_peach_blossom")
+        composeRule.onNodeWithTag("theme_buy_theme_peach_blossom").assertIsNotEnabled()
+        composeRule.waitUntilNodeExists(hasText("100 more Leaves needed"))
+
+        // 3. Earn 102 Leaves via the real backend; the button becomes tappable.
+        earn102Leaves(email, password, "Earn leaves for Peach Blossom")
         composeRule.waitUntilNodeExists(hasText("102"))
+        scrollToTheme("theme_peach_blossom")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_buy_theme_peach_blossom"))
 
-        // Happy path: Purchase Peach Blossom (100 leaves -> balance becomes 2)
-        composeRule.onNodeWithTag("shop_list")
-            .performScrollToNode(hasTestTag("shop_theme_card_theme_peach_blossom"))
-        composeRule.onNodeWithTag("shop_theme_buy_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasText("Unlock Theme"))
-        composeRule.onNodeWithText("Unlock").performClick()
+        // Edge case: Cancel does not buy.
+        composeRule.onNodeWithTag("theme_buy_theme_peach_blossom").performClick()
+        composeRule.waitUntilNodeExists(hasText("Unlock and use?"))
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitUntilNodeDoesNotExist(hasText("Unlock and use?"))
+        composeRule.onNodeWithTag("theme_buy_theme_peach_blossom").assertIsDisplayed()
 
-        composeRule.waitUntilNodeExists(hasTestTag("shop_theme_owned_theme_peach_blossom"))
+        // Happy path: buying applies the theme at once (100 Leaves -> balance 2).
+        composeRule.onNodeWithTag("theme_buy_theme_peach_blossom").performClick()
+        composeRule.waitUntilNodeExists(hasText("Unlock and use?"))
+        composeRule.onNodeWithTag("theme_unlock_confirm").performClick()
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_peach_blossom"))
         composeRule.waitUntilNodeExists(hasText("2"))
 
-        // 4. Inventory shows 2 themes; equip Peach Blossom and verify persistence across navigation
-        composeRule.onNodeWithText("Inventory").performClick()
-        composeRule.waitUntilNodeExists(hasText("2 Themes"))
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_peach_blossom"))
-        composeRule.onNodeWithTag("inventory_apply_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_peach_blossom"))
-
-        // Navigate away to Home tab and back to Inventory -> Peach Blossom stays equipped
+        // 4. Still in use after leaving the tab.
         composeRule.onNodeWithText("Home").performClick()
         composeRule.waitUntilNodeExists(hasText("Start Focus"))
-        composeRule.openOasisSubTab("Inventory")
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_peach_blossom"))
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_peach_blossom"))
+        composeRule.openOasisSubTab("Themes")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_peach_blossom"))
 
-        // Unequip / revert to System Default
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_system_default"))
-        composeRule.onNodeWithTag("inventory_apply_system_default").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_system_default"))
+        // 5. Switch back to System Default with "Use".
+        scrollToTheme("system_default")
+        composeRule.onNodeWithTag("theme_use_system_default").performClick()
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_system_default"))
+        composeRule.waitUntilNodeExists(hasTestTag("theme_use_theme_peach_blossom"))
 
-        // 5. Purchase Monthly Supporter Pass -> unlocks Midnight Velvet & enables Manage Subscription
-        composeRule.onNodeWithText("Shop").performClick()
-        composeRule.waitUntilNodeExists(hasText("Monthly"))
+        // 6. Monthly Supporter Pass unlocks Midnight Velvet, which can be used right here.
+        scrollToSupporterCard()
         composeRule.onNodeWithText("Monthly").performClick()
         composeRule.waitUntilNodeExists(hasText("Thank you for being a supporter!", substring = true))
+        scrollToTheme("theme_midnight_velvet")
+        composeRule.onNodeWithTag("theme_use_theme_midnight_velvet").performClick()
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_midnight_velvet"))
 
-        // Verify Midnight Velvet now unlocked in Inventory and can be equipped
-        composeRule.onNodeWithText("Inventory").performClick()
-        composeRule.waitUntilNodeExists(hasText("3 Themes"))
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_midnight_velvet"))
-        composeRule.onNodeWithTag("inventory_apply_theme_midnight_velvet").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_midnight_velvet"))
-
-        // 6. Verify Journey dashboard reflects remaining leaf balance (2) & focus stats
+        // 7. Journey dashboard reflects the remaining balance (2) and focus stats.
         composeRule.onNodeWithText("Journey").performClick()
         composeRule.waitUntilNodeExists(hasText("Total Leaves"))
         composeRule.waitUntilNodeExists(hasText("Time in Deep Focus"))
         composeRule.waitUntilNodeExists(hasText("2"))
 
-        // 7. Verify Settings displays Manage Subscription & Restore Purchases works
+        // 8. Settings shows Manage Subscription and Restore Purchases works.
         composeRule.openSettingsFromTopBar()
         composeRule.waitUntilNodeExists(hasText("Manage Subscription"))
         composeRule.onNodeWithText("Restore Purchases").performScrollTo().performClick()
@@ -163,88 +150,63 @@ class ShopInventoryJourneyE2eTest {
     }
 
     @Test
-    fun shopAndThemeEdgeCases_getPassScroll_yearlyPass_signOutPersistence_andExpirationAutoRevert() {
+    fun themesEdgeCases_supporterButtonScroll_yearlyPass_signOutPersistence_andExpirationAutoRevert() {
         val email = E2eTestHarness.uniqueEmail("shop_expire")
         val password = "CozyPass123!"
 
         composeRule.signInWithEmailUi(email, password)
         val userId = E2eTestHarness.currentUserId()
 
-        // Earn 102 leaves so Peach Blossom stays owned even after supporter expiration
-        // Task rewards are capped at 20 per session server-side, so split across two sessions.
-        repeat(2) {
-            BackendTestHelper.completeRealSessionViaApi(
-                email = email,
-                password = password,
-                tasksCompleted = 17,
-                lastTaskText = "Earn leaves before supporter test"
-            )
-        }
-        runBlocking { ServiceLocator.profileRepository.refreshProfile() }
+        // Earn 102 Leaves so Peach Blossom stays owned even after the Supporter pass expires.
+        earn102Leaves(email, password, "Earn leaves before supporter test")
 
-        composeRule.openOasisSubTab("Shop")
+        composeRule.openOasisSubTab("Themes")
         composeRule.waitUntilNodeExists(hasText("102"))
 
-        // Buy & equip Peach Blossom
-        composeRule.onNodeWithTag("shop_list")
-            .performScrollToNode(hasTestTag("shop_theme_card_theme_peach_blossom"))
-        composeRule.onNodeWithTag("shop_theme_buy_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasText("Unlock Theme"))
-        composeRule.onNodeWithText("Unlock").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("shop_theme_owned_theme_peach_blossom"))
+        // Buy Peach Blossom: it is applied straight away.
+        scrollToTheme("theme_peach_blossom")
+        composeRule.onNodeWithTag("theme_buy_theme_peach_blossom").performClick()
+        composeRule.waitUntilNodeExists(hasText("Unlock and use?"))
+        composeRule.onNodeWithTag("theme_unlock_confirm").performClick()
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_peach_blossom"))
 
-        // Edge case: "Get Pass" on premium Midnight Velvet scrolls Shop back to Cozy Supporter card
-        composeRule.onNodeWithTag("shop_list")
-            .performScrollToNode(hasTestTag("shop_theme_card_theme_midnight_velvet"))
-        composeRule.onNodeWithTag("shop_theme_buy_theme_midnight_velvet").performClick()
+        // Edge case: "Get Pass" on premium Midnight Velvet scrolls to the Cozy Supporter card.
+        scrollToTheme("theme_midnight_velvet")
+        composeRule.onNodeWithTag("theme_supporter_theme_midnight_velvet").performClick()
         composeRule.waitUntilNodeExists(hasText("Cozy Supporter"))
         composeRule.waitUntilNodeExists(hasText("Yearly"))
 
-        // Equip Peach Blossom -> Sign Out -> Sign back in -> stays equipped
-        composeRule.onNodeWithText("Inventory").performClick()
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_peach_blossom"))
-        composeRule.onNodeWithTag("inventory_apply_theme_peach_blossom").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_peach_blossom"))
-
+        // Sign out -> sign back in -> Peach Blossom is still in use.
         composeRule.onNodeWithText("Home").performClick()
         composeRule.signOutFromHome()
         composeRule.signInWithEmailUi(email, password)
 
-        composeRule.openOasisSubTab("Inventory")
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_peach_blossom"))
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_peach_blossom"))
+        composeRule.openOasisSubTab("Themes")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_peach_blossom"))
 
-        // Purchase Yearly Supporter Pass and equip Midnight Velvet
-        composeRule.onNodeWithText("Shop").performClick()
-        composeRule.waitUntilNodeExists(hasText("Yearly"))
+        // Yearly Supporter Pass, then use Midnight Velvet.
+        scrollToSupporterCard()
         composeRule.onNodeWithText("Yearly").performClick()
         composeRule.waitUntilNodeExists(hasText("Thank you for being a supporter!", substring = true))
+        scrollToTheme("theme_midnight_velvet")
+        composeRule.onNodeWithTag("theme_use_theme_midnight_velvet").performClick()
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_theme_midnight_velvet"))
 
-        composeRule.onNodeWithText("Inventory").performClick()
-        composeRule.waitUntilNodeExists(hasText("3 Themes"))
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_midnight_velvet"))
-        composeRule.onNodeWithTag("inventory_apply_theme_midnight_velvet").performClick()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_theme_midnight_velvet"))
-
-        // Edge case: RevenueCat EXPIRATION webhook expires pass & auto-reverts equipped premium theme to System Default
+        // Edge case: RevenueCat EXPIRATION webhook expires the pass and reverts a premium theme to System Default.
         BackendTestHelper.triggerSupporterExpirationWebhook(userId)
 
-        // Navigate Home -> Oasis -> Inventory (nav changes trigger refreshProfile())
+        // Navigate Home -> Oasis -> Themes (nav changes trigger refreshProfile()).
         composeRule.onNodeWithText("Home").performClick()
         composeRule.waitUntilNodeExists(hasText("Start Focus"))
-        composeRule.openOasisSubTab("Inventory")
+        composeRule.openOasisSubTab("Themes")
 
-        composeRule.waitUntilNodeExists(hasText("2 Themes"))
-        composeRule.onNodeWithTag("inventory_theme_card_theme_midnight_velvet").assertDoesNotExist()
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_equipped_system_default"))
+        composeRule.waitUntilNodeExists(hasTestTag("theme_in_use_system_default"))
+        scrollToTheme("theme_midnight_velvet")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_supporter_theme_midnight_velvet"))
 
-        // Purchased basic theme (Peach Blossom) remains in Inventory; Manage Subscription disappears in Settings
-        composeRule.onNodeWithTag("inventory_list")
-            .performScrollToNode(hasTestTag("inventory_theme_card_theme_peach_blossom"))
-        composeRule.waitUntilNodeExists(hasTestTag("inventory_apply_theme_peach_blossom"))
+        // The bought basic theme (Peach Blossom) stays usable; Manage Subscription disappears in Settings.
+        scrollToTheme("theme_peach_blossom")
+        composeRule.waitUntilNodeExists(hasTestTag("theme_use_theme_peach_blossom"))
 
         composeRule.openSettingsFromTopBar()
         composeRule.onNodeWithText("Manage Subscription").assertDoesNotExist()

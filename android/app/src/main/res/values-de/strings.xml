@@ -37,7 +37,6 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="action_save">Speichern</string>
     <string name="action_delete">Löschen</string>
-    <string name="action_unlock">Freischalten</string>
     <string name="action_accept">Akzeptieren</string>
     <string name="action_reject">Ablehnen</string>
     <string name="action_continue">Weiter</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Home</string>
     <string name="tab_oasis">Oasis</string>
-    <string name="tab_shop">Shop</string>
-    <string name="tab_inventory">Inventar</string>
+    <string name="tab_shop">Designs</string>
     <string name="tab_journey">Reise</string>
     <string name="tab_friends">Freunde</string>
     <string name="nav_settings">Einstellungen</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">Bist du sicher? Dies wird deine Statistiken, Blätter und Freundesliste dauerhaft löschen. Dies kann nicht rückgängig gemacht werden.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Design freischalten</string>
-    <string name="shop_unlock_theme_confirm">Möchtest du \'%1$s\' für %2$d Blätter freischalten?</string>
-    <string name="shop_owned_themes">Eigene Designs</string>
+    <string name="shop_unlock_theme_title">Freischalten und verwenden?</string>
+    <string name="shop_unlock_theme_confirm">\'%1$s\' für %2$d Blätter freischalten und gleich verwenden?</string>
     <string name="shop_basic_theme">Basis-Design</string>
     <string name="shop_leaves_price">%1$d Blätter</string>
+    <string name="theme_action_use">Verwenden</string>
+    <string name="theme_in_use">Aktiv</string>
+    <string name="theme_unlock_and_use">Freischalten und verwenden</string>
+    <string name="theme_unlock_failed">Das Design konnte nicht freigeschaltet werden. Bitte versuch es noch einmal.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">Noch %1$d Blatt nötig</item>
+        <item quantity="other">Noch %1$d Blätter nötig</item>
+    </plurals>
 
     <string name="shop_supporter_title">Cozy-Unterstützer</string>
     <string name="shop_supporter_active">Vielen Dank für deine Unterstützung! ✨ Dein Beitrag hilft dabei, Cozy Doubling unabhängig, werbefrei und ruhig für alle zu halten.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Premium-Design</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Ausgerüstet</string>
-    <string name="inventory_themes_count">%1$d Designs</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">Toll, dass du heute dabei warst!</string>

@@ -955,28 +955,39 @@ As someone who just got a friend request, I want my phone to tell me, so I don't
 
 ---
 
-## [SHOP-01] Browse Shop Catalog
+## [SHOP-01] Browse the Themes Tab
 **Priority:** High
 
 ### Description
-As a user, I want to browse the Oasis Shop to explore available themes and supporter passes so that I can decide how to customize my experience.
+As a user, I want one Oasis **Themes** tab where I see every theme, can buy it and can use it, so I never have to guess whether a theme is applied somewhere else.
+
+> Changed December 2026: the separate Shop and Inventory tabs were merged into one Themes tab, because people tried to use themes in the Shop where only buying was possible.
 
 ### Business Rules & Constraints
 - Items in the shop are categorized as:
   - **Themes:** Visual color palettes. Can be either standard (purchasable with Leaves) or premium (Supporter Pass only).
   - **Supporter Passes:** Real-money subscription products (e.g., Monthly, Yearly, Lifetime) that unlock all premium themes.
 - Each theme card displays its full Material color palette preview (primary, container, background, surface, etc.).
-- Item ownership status is evaluated per user:
-  - If owned via Leaves: Displays as owned.
-  - If premium and user has active Supporter Pass: Treated as owned/unlocked.
-  - If equipped: Badged as currently equipped.
+- Each theme card has **one** button, decided by `ThemeShelfPresenter` (`features/shop/ShopModels.kt`):
+
+  | State | Button |
+  |---|---|
+  | in use | "In use" (not tappable) |
+  | owned, or premium while Supporter | **"Use"**: applies it ([THEME-02]) |
+  | buyable with Leaves, balance ≥ price | the price: confirm "Unlock and use?", then buy **and** apply ([SHOP-02]) |
+  | buyable with Leaves, balance < price | the price, not tappable, with "N more Leaves needed" |
+  | premium, not Supporter | "Get Pass": scrolls to the Cozy Supporter card |
+- **Order:** the theme in use, other owned themes (System Default first), themes to buy (cheapest first), Supporter-only themes, then the Cozy Supporter card.
+- System Default is always listed once, always owned ([THEME-01]).
+- The top bar's Leaves counter opens this tab.
 - Supporter passes display real localized pricing retrieved from Google Play Billing.
 
 ### Acceptance Criteria
-- [ ] Given the user opens the Shop tab, then all catalog themes and supporter pass tiers are displayed.
+- [x] Given the user opens Oasis, then there is one Themes tab and no Inventory tab, and it lists every theme once plus the supporter pass tiers (`ShopInventoryJourneyE2eTest`).
 - [ ] Given a theme item, its color palette preview renders the identical color values used when equipped in the app.
-- [ ] Given a user who already owns a theme, the card indicates "Owned" instead of showing a purchase price.
-- [ ] Given an active supporter viewing premium themes, the themes indicate unlocked status.
+- [x] Given a user who already owns a theme, the card shows "Use" (or "In use") instead of a price (`ThemeShelfTest`).
+- [x] Given an active supporter viewing premium themes, they show "Use"; for a non-supporter they show "Get Pass" (`ThemeShelfTest`).
+- [x] Given a balance one Leaf short of the price, the price is not tappable and says "1 more Leaf needed"; at exactly the price it can be bought (`ThemeShelfTest`).
 
 ### Open Questions
 - None.
@@ -987,7 +998,7 @@ As a user, I want to browse the Oasis Shop to explore available themes and suppo
 **Priority:** High
 
 ### Description
-As a user with accumulated Leaves, I want to buy non-premium themes from the Shop so that I can expand my theme collection.
+As a user with accumulated Leaves, I want to buy a non-premium theme on the Themes tab and have it applied straight away.
 
 ### Business Rules & Constraints
 - **Eligibility Checks:**
@@ -996,10 +1007,11 @@ As a user with accumulated Leaves, I want to buy non-premium themes from the Sho
   3. The user must have a Leaf balance greater than or equal to `leaf_price`. Insufficient balance returns `"Not enough leaves."`
 - **Atomic Purchase:**
   - If all checks pass, the purchase is processed atomically: the leaf price is deducted from the user's balance and the theme is unlocked in their inventory simultaneously.
-- Once purchased, the theme appears immediately in the user's Inventory ([THEME-01]).
+- Once purchased, the app applies it at once (equip right after a successful buy). A refused purchase applies nothing and shows "Couldn't unlock this theme. Please try again."
 
 ### Acceptance Criteria
-- [ ] Given a theme costing 100 leaves and a user with 150 leaves, when purchased, then 100 leaves are deducted, the theme is added to inventory, and the new balance is 50 leaves.
+- [x] Given a theme costing 100 leaves and a user with 150 leaves, when purchased, then 100 leaves are deducted, the theme is owned and in use, and the new balance is 50 leaves (`ThemeShelfTest`, `ShopInventoryJourneyE2eTest`).
+- [x] Given a refused purchase (premium theme, unknown item), then nothing is applied and no Leaves are spent (`ThemeShelfTest`).
 - [ ] Given a theme costing 100 leaves and a user with 60 leaves, when purchase is attempted, then the transaction fails with `"Not enough leaves"` and the balance remains 60.
 - [ ] Given a premium theme, when a user attempts to buy it with leaves, then the transaction fails with `"Premium items are unlocked via a Supporter Pass..."`.
 - [ ] Given an already owned theme, when purchase is attempted, then the transaction fails with `"You already own this item."`.
@@ -1020,14 +1032,14 @@ As a user, I want to subscribe to a Supporter Pass using Google Play Billing so 
 - Upon successful payment:
   - The supporter entitlement becomes active for the account.
   - The user's profile is updated with supporter status.
-  - All premium themes become instantly available for equipping in Inventory.
+  - All premium themes show "Use" on the Themes tab right away.
 - If a subscription expires or is revoked:
   - Supporter status is deactivated.
   - **Auto-Revert on Expiration:** If the user currently has a premium theme equipped, the system automatically unequips the premium theme and reverts to the system default theme upon the next profile synchronization.
 
 ### Acceptance Criteria
 - [ ] Given a free user, when they complete a Supporter Pass purchase, then their account gains active supporter status.
-- [ ] Given an active supporter, then all premium themes in the Shop and Inventory indicate unlocked status.
+- [ ] Given an active supporter, then all premium themes on the Themes tab show "Use".
 - [ ] Given a purchase attempt that is cancelled by the user in the Google Play dialog, then no charges occur and supporter status remains inactive.
 - [ ] Given a user with a premium theme equipped whose subscription expires, when profile status syncs, then supporter status is deactivated and the equipped theme automatically reverts to the System Default.
 
@@ -1080,9 +1092,9 @@ As a supporter, I want a direct link to manage or cancel my subscription in Goog
 ---
 ---
 
-# Epic: Inventory & Theme Customization
+# Epic: Theme Customization
 
-**Goal:** Allow users to manage their acquired themes, preview cohesive color schemes, and customize the visual aesthetic of the entire application.  
+**Goal:** Allow users to use their acquired themes from the Themes tab ([SHOP-01]), preview cohesive color schemes, and customize the visual aesthetic of the entire application.  
 **Scope:**
 - Owned & Unlocked Theme List
 - Theme Preview & Color Schemes
@@ -1096,21 +1108,22 @@ As a supporter, I want a direct link to manage or cancel my subscription in Goog
 **Priority:** High
 
 ### Description
-As a user in the Oasis Inventory, I want to view all the themes I own or have unlocked so that I can choose which look to apply to my app.
+As a user on the Oasis Themes tab, I want the themes I own or have unlocked to come first, ready to use, so that I can choose which look to apply to my app.
 
 ### Business Rules & Constraints
-- The Inventory list includes:
+- Owned themes (shown with "Use", right after the theme in use):
   1. **System Default Theme:** Always owned and available.
   2. **Purchased Themes:** Themes acquired with leaves by this user.
   3. **Supporter Themes:** Premium themes unlocked via an active Supporter Pass.
-- If a user is not a supporter, unpurchased premium themes do not appear in the owned inventory list.
-- The currently equipped theme is distinctly marked with an "Equipped" indicator.
+- If a user is not a supporter, unpurchased premium themes show "Get Pass" instead of "Use".
+- The theme in use is listed first, outlined, and marked "In use".
+- The server-side ownership table is still called `user_inventory`; only the separate Inventory screen is gone.
 
 ### Acceptance Criteria
-- [ ] Given any user, the "System Default" theme is always visible and available in the inventory.
-- [ ] Given a user who bought "Cozy Moss" with leaves, "Cozy Moss" appears in their owned inventory list.
-- [ ] Given an active supporter, all premium themes appear in their owned inventory list.
-- [ ] Given a non-supporter who has not purchased premium themes, premium themes do not appear in their owned inventory list.
+- [x] Given any user, the "System Default" theme is always listed once and can be used (`ThemeShelfTest`).
+- [x] Given a user who bought a theme with leaves, it shows "Use" or "In use".
+- [x] Given an active supporter, all premium themes show "Use".
+- [x] Given a non-supporter who has not purchased premium themes, premium themes show "Get Pass", even if one is still marked as equipped after the pass expired.
 
 ### Open Questions
 - None.
@@ -1137,7 +1150,7 @@ As a user, I want to equip an owned theme so that the entire app's color palette
   - If a user has a premium theme equipped and their Supporter Pass lapses or is cancelled, the system automatically unequips the premium theme and resets to System Default ([SHOP-03]).
 
 ### Acceptance Criteria
-- [ ] Given an owned theme, when the user taps "Equip", then the theme becomes active across the app.
+- [ ] Given an owned theme, when the user taps "Use" on the Themes tab, then the theme becomes active across the app.
 - [ ] Given a theme not owned by a free user, when equipping is attempted, then the action is rejected.
 - [ ] Given a newly equipped theme, then buttons, top bars, bottom bars, and card containers throughout the app immediately adopt the new color scheme.
 - [ ] Given an equipped premium theme, when the user's Supporter Pass lapses, then upon next session check the theme automatically resets to System Default.

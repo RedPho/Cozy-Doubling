@@ -37,7 +37,6 @@
     <string name="action_cancel">Annuler</string>
     <string name="action_save">Enregistrer</string>
     <string name="action_delete">Supprimer</string>
-    <string name="action_unlock">Débloquer</string>
     <string name="action_accept">Accepter</string>
     <string name="action_reject">Refuser</string>
     <string name="action_continue">Continuer</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Accueil</string>
     <string name="tab_oasis">Oasis</string>
-    <string name="tab_shop">Boutique</string>
-    <string name="tab_inventory">Inventaire</string>
+    <string name="tab_shop">Thèmes</string>
     <string name="tab_journey">Voyage</string>
     <string name="tab_friends">Amis</string>
     <string name="nav_settings">Paramètres</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">Êtes-vous sûr ? Cela supprimera définitivement vos statistiques, vos feuilles et votre liste d\'amis. Cette action est irréversible.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Débloquer le thème</string>
-    <string name="shop_unlock_theme_confirm">Souhaitez-vous débloquer \'%1$s\' pour %2$d feuilles ?</string>
-    <string name="shop_owned_themes">Thèmes possédés</string>
+    <string name="shop_unlock_theme_title">Débloquer et utiliser ?</string>
+    <string name="shop_unlock_theme_confirm">Débloquer \'%1$s\' pour %2$d feuilles et l\'utiliser tout de suite ?</string>
     <string name="shop_basic_theme">Thème de base</string>
     <string name="shop_leaves_price">%1$d Feuilles</string>
+    <string name="theme_action_use">Utiliser</string>
+    <string name="theme_in_use">Utilisé</string>
+    <string name="theme_unlock_and_use">Débloquer et utiliser</string>
+    <string name="theme_unlock_failed">Impossible de débloquer ce thème. Réessaie.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">Encore %1$d feuille</item>
+        <item quantity="other">Encore %1$d feuilles</item>
+    </plurals>
 
     <string name="shop_supporter_title">Soutien Cozy</string>
     <string name="shop_supporter_active">Merci d\'être un soutien ! ✨ Votre contribution aide à garder Cozy Doubling indépendant, sans publicité et calme pour tout le monde.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Thème Premium</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Équipé</string>
-    <string name="inventory_themes_count">%1$d thèmes</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">Félicitations pour être venu aujourd\'hui !</string>

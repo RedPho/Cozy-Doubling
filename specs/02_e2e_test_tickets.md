@@ -97,7 +97,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 ### Happy Path Scenarios
 1. **Task-Based Reward Calculation:** 2 completed tasks → Summary displays `"6"` leaves and `"2 tasks"`.
 2. **Cumulative Balance & Journey Reflection:** Multiple sessions accumulate leaves (`3 + 6 = 9`) visible on both Home top bar and Oasis `"Journey"` tab (`"Total Leaves"`, `"Time in Deep Focus"`).
-3. **Home Leaf Capsule Shortcut:** Tapping the Home top bar leaf capsule navigates straight to Oasis → `"Shop"`.
+3. **Home Leaf Capsule Shortcut:** Tapping the Home top bar leaf capsule navigates straight to Oasis → `"Themes"`.
 
 ### Edge Cases
 1. **Minimum 1-Leaf Floor (0 Tasks, 0 Minutes):** Leaving immediately awards `1` leaf (`"0 tasks"`).
@@ -124,7 +124,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ---
 
-## [E2E-07] Shop & Supporter Subscriptions E2E
+## [E2E-07] Themes Tab & Supporter Subscriptions E2E
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[SHOP-01]`, `[SHOP-02]`, `[SHOP-03]`, `[SHOP-04]`  
@@ -132,27 +132,27 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ### Happy Path Scenarios
 1. **Browse Seeded Catalog:** `"Cozy Supporter"` (`"Monthly"`, `"Yearly"`, `"Lifetime"`), `"Peach Blossom"`, `"Midnight Velvet"`.
-2. **Purchase Basic Theme with Leaves:** Purchase `"Peach Blossom"` for `100` leaves → balance deducted, unlocks in Shop & Inventory.
+2. **Purchase Basic Theme with Leaves:** Purchase `"Peach Blossom"` for `100` leaves → balance deducted, and it is applied at once (`"In use"`).
 3. **Purchase Monthly & Yearly Supporter Passes:** Syncs with `/api/subscriptions/sync`, unlocks `"Midnight Velvet"`, enables `"Manage Subscription"`.
 4. **Restore Purchases in Settings:** Calls `/api/subscriptions/sync` and maintains supporter perks.
 
 ### Edge Cases
-1. **Insufficient Leaves Purchase Attempt & Cancel Dialog:** 0 leaves rejects purchase cleanly; Cancel aborts without purchase.
-2. **`"Get Pass"` Scroll-to-Top Shortcut:** Tapping `"Get Pass"` on a premium theme scrolls Shop back to `"Cozy Supporter"`.
-3. **Supporter Pass Expiration Webhook Auto-Revert:** `POST /api/subscriptions/webhook` (`EXPIRATION`) removes `"Midnight Velvet"`, auto-reverts equipped theme to `"System Default"`, preserves leaf-purchased `"Peach Blossom"`, and hides `"Manage Subscription"`.
+1. **Not Enough Leaves & Cancel Dialog:** with 0 leaves the price is not tappable and reads `"100 more Leaves needed"`; once affordable, Cancel in `"Unlock and use?"` aborts without buying.
+2. **`"Get Pass"` Shortcut:** Tapping `"Get Pass"` on a premium theme scrolls the Themes tab to the `"Cozy Supporter"` card.
+3. **Supporter Pass Expiration Webhook Auto-Revert:** `POST /api/subscriptions/webhook` (`EXPIRATION`) turns `"Midnight Velvet"` back to `"Get Pass"`, auto-reverts equipped theme to `"System Default"`, preserves leaf-purchased `"Peach Blossom"`, and hides `"Manage Subscription"`.
 
 ---
 
-## [E2E-08] Inventory & Theme Customization E2E
+## [E2E-08] Theme Customization E2E (Themes Tab)
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[THEME-01]`, `[THEME-02]`, `[THEME-03]`, `[THEME-04]`  
 **Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`
 
 ### Happy Path & Edge Case Scenarios
-1. **Default Inventory State:** `"System Default"` equipped by default (`"1 Themes"`).
-2. **Equip Purchased & Premium Themes + Revert:** Equip `"Peach Blossom"` → `"System Default"` → `"Midnight Velvet"`.
-3. **Persistence Across Navigation, Sign-Out & Sign-In:** Equipped `"Peach Blossom"` remains equipped after switching tabs, signing out cleanly, and signing back in.
+1. **Default State:** one Themes tab, no Inventory tab; `"System Default"` is `"In use"`.
+2. **Use Purchased & Premium Themes + Revert:** buy-and-use `"Peach Blossom"` → `"Use"` on `"System Default"` → `"Use"` on `"Midnight Velvet"` after the pass.
+3. **Persistence Across Navigation, Sign-Out & Sign-In:** `"Peach Blossom"` stays `"In use"` after switching tabs, signing out cleanly, and signing back in.
 
 ---
 

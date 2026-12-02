@@ -37,7 +37,6 @@
     <string name="action_cancel">İptal</string>
     <string name="action_save">Kaydet</string>
     <string name="action_delete">Sil</string>
-    <string name="action_unlock">Kilidi Aç</string>
     <string name="action_accept">Kabul Et</string>
     <string name="action_reject">Reddet</string>
     <string name="action_continue">Devam Et</string>
@@ -46,8 +45,7 @@
     <!-- Tabs / Navigation -->
     <string name="tab_home">Ana Sayfa</string>
     <string name="tab_oasis">Vaha</string>
-    <string name="tab_shop">Mağaza</string>
-    <string name="tab_inventory">Envanter</string>
+    <string name="tab_shop">Temalar</string>
     <string name="tab_journey">Yolculuk</string>
     <string name="tab_friends">Arkadaşlar</string>
     <string name="nav_settings">Ayarlar</string>
@@ -85,11 +83,18 @@
     <string name="settings_delete_confirm_text">Emin misin? Bu işlem istatistiklerini, yapraklarını ve arkadaş listeni kalıcı olarak silecektir. Bu işlem geri alınamaz.</string>
 
     <!-- Shop / Themes -->
-    <string name="shop_unlock_theme_title">Temanın Kilidini Aç</string>
-    <string name="shop_unlock_theme_confirm">\'%1$s\' temasını %2$d yaprak karşılığında açmak ister misin?</string>
-    <string name="shop_owned_themes">Sahip Olunan Temalar</string>
+    <string name="shop_unlock_theme_title">Açıp kullanılsın mı?</string>
+    <string name="shop_unlock_theme_confirm">\'%1$s\' temasını %2$d yaprak karşılığında açıp hemen kullanmak ister misin?</string>
     <string name="shop_basic_theme">Temel Tema</string>
     <string name="shop_leaves_price">%1$d Yaprak</string>
+    <string name="theme_action_use">Kullan</string>
+    <string name="theme_in_use">Kullanılıyor</string>
+    <string name="theme_unlock_and_use">Aç ve kullan</string>
+    <string name="theme_unlock_failed">Tema açılamadı. Lütfen tekrar dene.</string>
+    <plurals name="theme_need_more_leaves">
+        <item quantity="one">%1$d yaprak daha gerekli</item>
+        <item quantity="other">%1$d yaprak daha gerekli</item>
+    </plurals>
 
     <string name="shop_supporter_title">Cozy Destekçisi</string>
     <string name="shop_supporter_active">Destekçi olduğunuz için teşekkürler! ✨ Katkınız Cozy Doubling\'in herkes için bağımsız, reklamsız ve huzurlu kalmasına yardımcı oluyor.</string>
@@ -101,8 +106,6 @@
     <string name="shop_premium_theme">Premium Tema</string>
 
     <!-- Inventory -->
-    <string name="inventory_equipped">Kuşanıldı</string>
-    <string name="inventory_themes_count">%1$d tema</string>
 
     <!-- Summary Screen -->
     <string name="summary_header">Harika bir iş çıkardın!</string>

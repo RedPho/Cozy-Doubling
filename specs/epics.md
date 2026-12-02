@@ -66,7 +66,7 @@ An executive overview of product domains, goals, current implementation status, 
 ## Epic 5: Shop & Supporter Subscriptions
 **Goal:** Offer a calm, ad-free economy where users unlock aesthetic themes using earned Leaves or subscribe to a Supporter Pass to unlock premium perks.  
 **Stories:**
-- `[SHOP-01]` Browse Shop Catalog *(Implemented)*
+- `[SHOP-01]` Browse the Themes Tab (see, buy and use in one place) *(Implemented)*
 - `[SHOP-02]` Purchase Themes with Earned Leaves *(Implemented)*
 - `[SHOP-03]` Purchase Supporter Pass Subscription & Expiration Auto-Revert *(Implemented)*
 - `[SHOP-04]` Restore Previous In-App Purchases *(Implemented)*
@@ -74,8 +74,8 @@ An executive overview of product domains, goals, current implementation status, 
 
 ---
 
-## Epic 6: Inventory & Theme Customization
-**Goal:** Allow users to manage acquired themes, preview cohesive Material 3 palettes, and customize the visual aesthetic of the entire application without flicker.  
+## Epic 6: Theme Customization
+**Goal:** Allow users to use acquired themes from the Themes tab, preview cohesive Material 3 palettes, and customize the visual aesthetic of the entire application without flicker.  
 **Stories:**
 - `[THEME-01]` View Owned and Supporter-Unlocked Themes *(Implemented)*
 - `[THEME-02]` Equip Theme Palette & App-Wide Dynamic Theming *(Implemented)*

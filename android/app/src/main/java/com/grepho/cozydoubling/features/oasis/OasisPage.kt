@@ -26,13 +26,11 @@ import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.features.friends.FriendsScreen
 import com.grepho.cozydoubling.features.friends.FriendsViewModel
 import com.grepho.cozydoubling.features.home.HomeViewModel
-import com.grepho.cozydoubling.features.inventory.InventoryScreen
 import com.grepho.cozydoubling.features.journey.JourneyScreen
 import com.grepho.cozydoubling.features.shop.ShopScreen
 
 enum class OasisSubTab(@StringRes val titleRes: Int) {
     SHOP(R.string.tab_shop),
-    INVENTORY(R.string.tab_inventory),
     JOURNEY(R.string.tab_journey),
     FRIENDS(R.string.tab_friends)
 }
@@ -54,7 +52,7 @@ fun OasisScreen(
             CozyTopBar(
                 appName = stringResource(R.string.app_name),
                 currencyCount = profile?.leaves?.toInt() ?: 0,
-                onShopClick = { selectedTab = OasisSubTab.SHOP }, // Switch to shop tab
+                onShopClick = { selectedTab = OasisSubTab.SHOP }, // Leaves counter opens Themes
                 onSettingsClick = onNavigateToSettings
             )
         },
@@ -161,7 +159,6 @@ fun OasisPage(
             ) { tab ->
                 when (tab) {
                     OasisSubTab.SHOP -> ShopScreen()
-                    OasisSubTab.INVENTORY -> InventoryScreen()
                     OasisSubTab.JOURNEY -> JourneyScreen()
                     OasisSubTab.FRIENDS -> FriendsScreen(snackbarHostState = snackbarHostState)
                 }
