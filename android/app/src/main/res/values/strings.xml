@@ -230,19 +230,12 @@
     <string name="notif_channel_cafe_name">The Long Table</string>
     <string name="notif_channel_cafe_desc">A heads-up before The Long Table starts</string>
     <string name="cafe_push_heads_up_title">The Long Table starts in %1$d minutes</string>
-    <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d person has pulled up a chair. Join them.</item>
-        <item quantity="other">%d people have pulled up a chair. Join them.</item>
-    </plurals>
-    <string name="cafe_push_heads_up_body_empty">Be the first to pull up a chair.</string>
     <string name="cafe_push_open_title">The Long Table has started</string>
-    <plurals name="cafe_push_open_body">
-        <item quantity="one">Your chair is ready. %d person is already at the table.</item>
-        <item quantity="other">Your chair is ready. %d people are already at the table.</item>
-    </plurals>
-    <string name="cafe_push_open_body_empty">Your chair is ready. Be the first to sit down.</string>
+    <string name="cafe_push_heads_up_body">Pull up a chair. Everyone sits down together.</string>
+    <string name="cafe_push_heads_up_body_leaves">Pull up a chair. %1$d× Leaves for every focus minute at the table.</string>
+    <string name="cafe_push_open_body">Your chair is ready. Come sit down.</string>
+    <string name="cafe_push_open_body_leaves">Your chair is ready. %1$d× Leaves for every focus minute at the table.</string>
     <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_push_leaves_suffix">%1$d× Leaves at the table.</string>
     <string name="cafe_line_nobody_yet">Nobody at the table yet. Be the first to pull up a chair.</string>
     <string name="cafe_line_first_is_me">You\'re first at the table. We\'ll keep your chair warm.</string>
     <string name="cafe_line_one_coming">1 person is coming. Don\'t let them sit alone.</string>

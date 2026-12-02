@@ -193,19 +193,24 @@ class LongTableTest {
     @Test
     fun pushesCarryTheMultiplierAndOldOnesDefaultToOne() {
         assertEquals(
-            CafePush.HeadsUp(15, 2, 3),
-            CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "15", "seats" to "2", "multiplier" to "3"))
+            CafePush.HeadsUp(15, 3),
+            CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "15", "multiplier" to "3"))
         )
-        assertEquals(CafePush.Opening(4, 3), CafePushText.parse(mapOf("type" to "cafe_opening", "people" to "4", "multiplier" to "3")))
-        assertEquals(CafePush.Opening(4, 1), CafePushText.parse(mapOf("type" to "cafe_opening", "people" to "4")))
-        assertEquals(CafePush.Opening(0, 1), CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "-1")))
+        assertEquals(CafePush.Opening(3), CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "3")))
+        // An older server's head counts are ignored: most people join after the push, so they mislead.
+        assertEquals(
+            CafePush.Opening(1),
+            CafePushText.parse(mapOf("type" to "cafe_opening", "people" to "1", "seats" to "1"))
+        )
+        assertEquals(CafePush.Opening(1), CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "-1")))
     }
 
     // ── Every language ─────────────────────────────────────────────────────
 
     private val locales = listOf("values", "values-tr", "values-de", "values-es", "values-fr", "values-it")
     private val newKeys = listOf(
-        "cafe_push_leaves_suffix", "cafe_line_nobody_yet", "cafe_line_first_is_me", "cafe_line_one_coming",
+        "cafe_push_heads_up_body", "cafe_push_heads_up_body_leaves", "cafe_push_open_body",
+        "cafe_push_open_body_leaves", "cafe_line_nobody_yet", "cafe_line_first_is_me", "cafe_line_one_coming",
         "cafe_line_table_set", "cafe_leaves_chip", "cafe_stamps_caption", "summary_long_table_bonus",
         "summary_stamp_collected", "summary_card_theme", "cafe_line_me_and_others", "cafe_line_coming",
         "cafe_line_at_table", "cafe_new_since_saved", "summary_long_table_bonus_value", "summary_card_leaves"
@@ -239,6 +244,11 @@ class LongTableTest {
                 }
             }
             assertTrue("$locale still has the old seat count", "cafe_seats_saved" !in strings)
+            // Pushes never carry a head count: one wording each, no plurals, at most the multiplier.
+            for (key in listOf("cafe_push_heads_up_body", "cafe_push_open_body")) {
+                assertEquals("$locale $key is a single string", 1, strings.getValue(key).size)
+                assertTrue("$locale $key has a count", !placeholder.containsMatchIn(strings.getValue(key).single()))
+            }
         }
     }
 }

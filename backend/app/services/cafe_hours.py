@@ -2,8 +2,8 @@
 into the room together.
 
 The room never closes. Café hours drive the countdown in the app, "Pull up a chair" (a saved seat),
-two calm pushes (a heads-up to everyone shortly before opening, and "your chair is ready" at opening
-to the people who saved one), and the rewards in `long_table.py`: 3× Leaves and a stamp card.
+two calm pushes without head counts (a heads-up to everyone shortly before opening, and "your chair
+is ready" at opening to the people who saved one), and the rewards in `long_table.py`: 3× Leaves and a stamp card.
 Code names keep "cafe"; only what people read says "The Long Table".
 
 All datetimes here are naive UTC, like the rest of the backend.
@@ -198,33 +198,23 @@ class LongTableRules:
 
 
 # ── Messages ─────────────────────────────────────────────────────────────────
-# English fallback only: the app words café pushes itself, in the phone's language, from the counts.
+# English fallback only: the app words café pushes itself, in the phone's language.
+# No head counts: the pushes go out before most people sit down (many join *because* of the push),
+# so a count would nearly always read "1 person" and make the table look empty. The live count is
+# on the Home card instead, where it refreshes while people arrive.
 
-def _leaves_clause(multiplier: int) -> str:
-    return f" {multiplier}× Leaves at the table." if multiplier > 1 else ""
+def _leaves_line(multiplier: int, fallback: str) -> str:
+    return f"{multiplier}× Leaves for every focus minute at the table." if multiplier > 1 else fallback
 
 
-def build_heads_up_message(heads_up_minutes: int, seats_saved: int, multiplier: int = 1) -> tuple[str, str]:
+def build_heads_up_message(heads_up_minutes: int, multiplier: int = 1) -> tuple[str, str]:
     title = f"The Long Table starts in {heads_up_minutes} minutes"
-    # One multicast reaches seat holders too, so the wording works for them as well.
-    if seats_saved == 1:
-        body = "1 person has pulled up a chair. Join them."
-    elif seats_saved > 1:
-        body = f"{seats_saved} people have pulled up a chair. Join them."
-    else:
-        body = "Be the first to pull up a chair."
-    return title, body + _leaves_clause(multiplier)
+    return title, "Pull up a chair. " + _leaves_line(multiplier, "Everyone sits down together.")
 
 
-def build_opening_message(people_here: int, multiplier: int = 1) -> tuple[str, str]:
+def build_opening_message(multiplier: int = 1) -> tuple[str, str]:
     title = "The Long Table has started"
-    if people_here == 1:
-        body = "Your chair is ready. 1 person is already at the table."
-    elif people_here > 1:
-        body = f"Your chair is ready. {people_here} people are already at the table."
-    else:
-        body = "Your chair is ready. Be the first to sit down."
-    return title, body + _leaves_clause(multiplier)
+    return title, "Your chair is ready. " + _leaves_line(multiplier, "Come sit down.")
 
 
 # ── Seats ────────────────────────────────────────────────────────────────────
@@ -340,16 +330,16 @@ def run_cafe_tick(
             continue
         if kind == HEADS_UP:
             tokens = heads_up_tokens(db, in_room_user_ids)
-            seats = seat_count(db, hour)
-            title, body = build_heads_up_message(schedule.heads_up_minutes, seats, multiplier)
-            # Raw counts let the app word the push in the phone's language; title/body are the fallback.
-            counts = {"minutes": str(schedule.heads_up_minutes), "seats": str(seats), "multiplier": str(multiplier)}
+            title, body = build_heads_up_message(schedule.heads_up_minutes, multiplier)
+            # The app words the push in the phone's language from these; title/body are the fallback.
+            # No "seats": apps that predate The Long Table then fall back to their count-free wording.
+            counts = {"minutes": str(schedule.heads_up_minutes), "multiplier": str(multiplier)}
             # Undelivered after opening, "starts in 15 minutes" would be wrong: let FCM drop it.
             expires_at = hour.starts_at
         else:
             tokens = opening_tokens(db, hour, in_room_user_ids)
-            title, body = build_opening_message(len(in_room_user_ids), multiplier)
-            counts = {"people": str(len(in_room_user_ids)), "multiplier": str(multiplier)}
+            title, body = build_opening_message(multiplier)
+            counts = {"multiplier": str(multiplier)}
             expires_at = hour.ends_at
 
         delivered = 0

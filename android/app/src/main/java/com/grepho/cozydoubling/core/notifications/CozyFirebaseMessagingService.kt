@@ -55,25 +55,14 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
 
     /** The Long Table pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
     private fun showCafeNotification(push: CafePush, data: Map<String, String>) {
-        val multiplier = when (push) {
-            is CafePush.HeadsUp -> push.multiplier
-            is CafePush.Opening -> push.multiplier
-        }
-        val leaves = if (multiplier > 1) " " + getString(R.string.cafe_push_leaves_suffix, multiplier) else ""
         val (title, body) = when (push) {
             is CafePush.HeadsUp -> getString(R.string.cafe_push_heads_up_title, push.minutes) to
-                if (push.seats > 0) {
-                    resources.getQuantityString(R.plurals.cafe_push_heads_up_body, push.seats, push.seats)
-                } else {
-                    getString(R.string.cafe_push_heads_up_body_empty)
-                }
+                if (push.multiplier > 1) getString(R.string.cafe_push_heads_up_body_leaves, push.multiplier)
+                else getString(R.string.cafe_push_heads_up_body)
             is CafePush.Opening -> getString(R.string.cafe_push_open_title) to
-                if (push.people > 0) {
-                    resources.getQuantityString(R.plurals.cafe_push_open_body, push.people, push.people)
-                } else {
-                    getString(R.string.cafe_push_open_body_empty)
-                }
-        }.let { (title, body) -> title to body + leaves }
+                if (push.multiplier > 1) getString(R.string.cafe_push_open_body_leaves, push.multiplier)
+                else getString(R.string.cafe_push_open_body)
+        }
         // The same tag replaces rather than stacks, so a repeated delivery never shows twice.
         showNotification(
             title = title,

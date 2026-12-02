@@ -238,10 +238,9 @@ class CafeHoursTest {
 
     @Test
     fun cafePushDataIsParsedAndFriendPushesAreLeftAlone() {
-        assertEquals(CafePush.HeadsUp(15, 3), CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "15", "seats" to "3")))
-        assertEquals(CafePush.HeadsUp(15, 0), CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "x", "seats" to "-2")))
-        assertEquals(CafePush.Opening(4), CafePushText.parse(mapOf("type" to "cafe_opening", "people" to "4")))
-        assertEquals(CafePush.Opening(0), CafePushText.parse(mapOf("type" to "cafe_opening")))
+        assertEquals(CafePush.HeadsUp(15), CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "15")))
+        assertEquals(CafePush.HeadsUp(15), CafePushText.parse(mapOf("type" to "cafe_heads_up", "minutes" to "x")))
+        assertEquals(CafePush.Opening(), CafePushText.parse(mapOf("type" to "cafe_opening")))
         assertNull(CafePushText.parse(mapOf("title" to "Friend Focusing!")))
         assertNull(CafePushText.parse(emptyMap()))
     }

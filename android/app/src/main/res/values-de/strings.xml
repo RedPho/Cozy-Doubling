@@ -190,19 +190,12 @@
     <string name="notif_channel_cafe_name">Der lange Tisch</string>
     <string name="notif_channel_cafe_desc">Ein kurzer Hinweis, bevor der lange Tisch beginnt</string>
     <string name="cafe_push_heads_up_title">Der lange Tisch beginnt in %1$d Minuten</string>
-    <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d Person hat sich einen Stuhl genommen. Komm dazu.</item>
-        <item quantity="other">%d Personen haben sich einen Stuhl genommen. Komm dazu.</item>
-    </plurals>
-    <string name="cafe_push_heads_up_body_empty">Nimm dir als Erstes einen Stuhl.</string>
     <string name="cafe_push_open_title">Der lange Tisch hat begonnen</string>
-    <plurals name="cafe_push_open_body">
-        <item quantity="one">Dein Stuhl ist bereit. %d Person sitzt schon am Tisch.</item>
-        <item quantity="other">Dein Stuhl ist bereit. %d Personen sitzen schon am Tisch.</item>
-    </plurals>
-    <string name="cafe_push_open_body_empty">Dein Stuhl ist bereit. Setz dich als Erstes hin.</string>
+    <string name="cafe_push_heads_up_body">Nimm dir einen Stuhl. Alle setzen sich gemeinsam hin.</string>
+    <string name="cafe_push_heads_up_body_leaves">Nimm dir einen Stuhl. %1$d× Blätter für jede Fokusminute am Tisch.</string>
+    <string name="cafe_push_open_body">Dein Stuhl ist bereit. Komm und setz dich.</string>
+    <string name="cafe_push_open_body_leaves">Dein Stuhl ist bereit. %1$d× Blätter für jede Fokusminute am Tisch.</string>
     <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_push_leaves_suffix">%1$d× Blätter am Tisch.</string>
     <string name="cafe_line_nobody_yet">Noch niemand am Tisch. Nimm dir als Erstes einen Stuhl.</string>
     <string name="cafe_line_first_is_me">Du bist als Erstes am Tisch. Wir halten deinen Stuhl warm.</string>
     <string name="cafe_line_one_coming">1 Person kommt. Lass sie nicht allein sitzen.</string>

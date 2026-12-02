@@ -190,19 +190,12 @@
     <string name="notif_channel_cafe_name">La mesa larga</string>
     <string name="notif_channel_cafe_desc">Un aviso antes de que empiece la mesa larga</string>
     <string name="cafe_push_heads_up_title">La mesa larga empieza en %1$d minutos</string>
-    <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d persona ha acercado una silla. Únete.</item>
-        <item quantity="other">%d personas han acercado una silla. Únete.</item>
-    </plurals>
-    <string name="cafe_push_heads_up_body_empty">Sé la primera persona en acercar una silla.</string>
     <string name="cafe_push_open_title">La mesa larga ha empezado</string>
-    <plurals name="cafe_push_open_body">
-        <item quantity="one">Tu silla está lista. %d persona ya está en la mesa.</item>
-        <item quantity="other">Tu silla está lista. %d personas ya están en la mesa.</item>
-    </plurals>
-    <string name="cafe_push_open_body_empty">Tu silla está lista. Sé la primera persona en sentarse.</string>
+    <string name="cafe_push_heads_up_body">Acerca una silla. Todos se sientan juntos.</string>
+    <string name="cafe_push_heads_up_body_leaves">Acerca una silla. %1$d× Hojas por cada minuto de concentración en la mesa.</string>
+    <string name="cafe_push_open_body">Tu silla está lista. Ven a sentarte.</string>
+    <string name="cafe_push_open_body_leaves">Tu silla está lista. %1$d× Hojas por cada minuto de concentración en la mesa.</string>
     <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_push_leaves_suffix">%1$d× Hojas en la mesa.</string>
     <string name="cafe_line_nobody_yet">Aún no hay nadie en la mesa. Sé la primera persona en acercar una silla.</string>
     <string name="cafe_line_first_is_me">Eres la primera persona en la mesa. Te guardamos la silla calentita.</string>
     <string name="cafe_line_one_coming">Viene 1 persona. Que no se siente sola.</string>

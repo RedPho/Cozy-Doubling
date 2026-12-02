@@ -1478,7 +1478,8 @@ As someone who wants to join The Long Table, I want one calm reminder before it 
 - Server down at the time? A late heads-up still goes out until café hour starts; a late start ping until 10 minutes after; anything later is skipped.
 - FCM data messages with TTL and collapse key; the phone also replaces by tag. Own Android channel, named `"The Long Table"` (id `cafe_hours_channel` unchanged, so people who muted it stay muted).
 - A push token FCM says no longer exists (`UNREGISTERED`, sender mismatch) is forgotten right away, so it stops failing; the app sends its current token on every start. Other failures (payload, quota, FCM down) keep tokens. The log names failure reasons by type, never tokens. A push that failed is not retried (never twice wins over late).
-- Pushes carry counts and the Leaves `multiplier` so the phone words them in its own language. The heads-up reaches seat holders too, so it never says "don't let them sit alone". English fallback: `"The Long Table starts in 15 minutes"` / `"N people have pulled up a chair. Join them. 3× Leaves at the table."` (nobody yet: `"Be the first to pull up a chair."`), and `"The Long Table has started"` / `"Your chair is ready. N people are already at the table. 3× Leaves at the table."` (nobody yet: `"…Be the first to sit down."`). The Leaves sentence is left out when the multiplier is 1.
+- **No head counts in pushes.** They go out before most people sit down, and many join *because* of the push, so a count would nearly always read "1 person" and make the table look empty. The live count belongs on the Home card (`[CAFE-05]`), which refreshes while people arrive.
+- Pushes carry `minutes` and the Leaves `multiplier` so the phone words them in its own language; no `seats` or `people` (app versions before The Long Table then fall back to their own count-free wording). English fallback: `"The Long Table starts in 15 minutes"` / `"Pull up a chair. 3× Leaves for every focus minute at the table."`, and `"The Long Table has started"` / `"Your chair is ready. 3× Leaves for every focus minute at the table."`. With a multiplier of 1 the second sentence is `"Everyone sits down together."` / `"Come sit down."`.
 - Friend pushes are separate and never muted by café hour: people want to know when a friend sits down, café hour or not (`[ROOM-05]`).
 - Switched by **Settings > Notifications > Long Table reminders** (`[NOTIF-01]`), stored as `profiles.cafe_push_enabled` (default `true`).
 
@@ -1486,8 +1487,8 @@ As someone who wants to join The Long Table, I want one calm reminder before it 
 - [x] Repeated ticks, a restart and 8 concurrent workers on one database send each push once (`backend/tests/test_cafe_hours.py`; breaking the claim on purpose makes these fail).
 - [x] The heads-up reaches reminder-on users not in the room; the start ping reaches only seat holders.
 - [x] Late pushes inside the grace windows go out; later ones are skipped.
-- [x] Fallback wording matches the event framing.
-- [x] The app parses café push data (with the multiplier, 1 when an older server leaves it out) and leaves friend pushes alone (`CafeHoursTest`, `LongTableTest`).
+- [x] Fallback wording matches the event framing and never carries a head count; push data has no `seats` or `people` (`backend/tests/test_cafe_hours.py`).
+- [x] The app parses café push data (with the multiplier, 1 when an older server leaves it out), ignores any head count an older server sends, words pushes without counts in all 6 languages, and leaves friend pushes alone (`CafeHoursTest`, `LongTableTest`).
 - [x] Given café hour is about to start, has just started, or is hours away, when a friend starts a session, then every friend with Friend activity on is notified, Long Table reminders on or off (`backend/tests/test_cafe_hours.py`).
 - [x] Given a seat holder's token is gone, then the start ping still reaches the others, counts only them, and forgets that token; a payload or quota error never wipes tokens (`backend/tests/test_cafe_hours.py`).
 

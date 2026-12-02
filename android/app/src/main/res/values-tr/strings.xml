@@ -190,19 +190,12 @@
     <string name="notif_channel_cafe_name">Uzun Masa</string>
     <string name="notif_channel_cafe_desc">Uzun Masa başlamadan önce kısa bir haber</string>
     <string name="cafe_push_heads_up_title">Uzun Masa %1$d dakika sonra başlıyor</string>
-    <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d kişi sandalyesini çekti. Sen de gel.</item>
-        <item quantity="other">%d kişi sandalyesini çekti. Sen de gel.</item>
-    </plurals>
-    <string name="cafe_push_heads_up_body_empty">İlk sandalyeyi sen çek.</string>
     <string name="cafe_push_open_title">Uzun Masa başladı</string>
-    <plurals name="cafe_push_open_body">
-        <item quantity="one">Sandalyen hazır. Masada şu an %d kişi var.</item>
-        <item quantity="other">Sandalyen hazır. Masada şu an %d kişi var.</item>
-    </plurals>
-    <string name="cafe_push_open_body_empty">Sandalyen hazır. İlk oturan sen ol.</string>
+    <string name="cafe_push_heads_up_body">Bir sandalye çek. Herkes birlikte oturuyor.</string>
+    <string name="cafe_push_heads_up_body_leaves">Bir sandalye çek. Masadaki her odak dakikası için %1$d× Yaprak.</string>
+    <string name="cafe_push_open_body">Sandalyen hazır. Gel otur.</string>
+    <string name="cafe_push_open_body_leaves">Sandalyen hazır. Masadaki her odak dakikası için %1$d× Yaprak.</string>
     <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_push_leaves_suffix">Masada %1$d× Yaprak.</string>
     <string name="cafe_line_nobody_yet">Masada henüz kimse yok. İlk sandalyeyi sen çek.</string>
     <string name="cafe_line_first_is_me">Masaya ilk sen geldin. Sandalyeni sıcak tutacağız.</string>
     <string name="cafe_line_one_coming">1 kişi geliyor. Yalnız oturmasın.</string>

@@ -190,19 +190,12 @@
     <string name="notif_channel_cafe_name">La tavola lunga</string>
     <string name="notif_channel_cafe_desc">Un avviso prima che inizi la tavola lunga</string>
     <string name="cafe_push_heads_up_title">La tavola lunga inizia tra %1$d minuti</string>
-    <plurals name="cafe_push_heads_up_body">
-        <item quantity="one">%d persona ha preso una sedia. Unisciti.</item>
-        <item quantity="other">%d persone hanno preso una sedia. Unisciti.</item>
-    </plurals>
-    <string name="cafe_push_heads_up_body_empty">Prendi tu la prima sedia.</string>
     <string name="cafe_push_open_title">La tavola lunga è iniziata</string>
-    <plurals name="cafe_push_open_body">
-        <item quantity="one">La tua sedia è pronta. %d persona è già a tavola.</item>
-        <item quantity="other">La tua sedia è pronta. %d persone sono già a tavola.</item>
-    </plurals>
-    <string name="cafe_push_open_body_empty">La tua sedia è pronta. Sii la prima persona a sederti.</string>
+    <string name="cafe_push_heads_up_body">Prendi una sedia. Tutti si siedono insieme.</string>
+    <string name="cafe_push_heads_up_body_leaves">Prendi una sedia. %1$d× Foglie per ogni minuto di concentrazione a tavola.</string>
+    <string name="cafe_push_open_body">La tua sedia è pronta. Vieni a sederti.</string>
+    <string name="cafe_push_open_body_leaves">La tua sedia è pronta. %1$d× Foglie per ogni minuto di concentrazione a tavola.</string>
     <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_push_leaves_suffix">%1$d× Foglie a tavola.</string>
     <string name="cafe_line_nobody_yet">Ancora nessuno a tavola. Prendi tu la prima sedia.</string>
     <string name="cafe_line_first_is_me">Sei la prima persona a tavola. Ti teniamo la sedia al caldo.</string>
     <string name="cafe_line_one_coming">Arriva 1 persona. Non lasciarla sola.</string>
