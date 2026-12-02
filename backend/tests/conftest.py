@@ -15,6 +15,14 @@ test_engine = create_engine(
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
+@pytest.fixture(autouse=True)
+def no_long_table_bonus_by_default(monkeypatch):
+    """Sessions in tests run on the real clock: without this, a test run across 18:00 UTC would earn
+    3× Leaves and change unrelated Leaves assertions. Long Table tests set their own multiplier."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "CAFE_LEAF_MULTIPLIER", 1)
+
+
 @pytest.fixture(scope="function", autouse=True)
 def setup_db():
     from app.services.login_throttle import login_throttle

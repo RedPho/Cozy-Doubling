@@ -34,6 +34,8 @@ class Theme:
     leaf_price: int
     is_premium: bool
     palette: dict[str, str]
+    # Earned, never sold: hidden from the shop unless owned, and refused by /api/shop/buy.
+    reward_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,9 @@ class Pass:
 
 
 CATEGORIES = {"theme": "Themes", "pass": "Supporter Passes"}
+
+# Unlocked by the first full Long Table stamp card ([CAFE-07]).
+LONG_TABLE_THEME_ID = "theme_long_table"
 
 THEMES: tuple[Theme, ...] = (
     # 2.0 themes
@@ -61,6 +66,12 @@ THEMES: tuple[Theme, ...] = (
         "#BAC3FF", "#08218A", "#293CA0", "#DEE0FF", "#C5C4DD", "#2E2F42",
         "#454559", "#E2E0F9", "#E6BAD7", "#45263E", "#5D3C55", "#FFD7F1",
         "#1B1B22", "#E4E1E9", "#131318", "#E4E1E9", "#46464F", "#C7C5D0",
+    )),
+    # The Long Table reward: warm wood and amber, like a café table in the evening.
+    Theme(LONG_TABLE_THEME_ID, "The Long Table", leaf_price=0, is_premium=False, reward_only=True, palette=_palette(
+        "#8B5A2B", "#FFFFFF", "#F3D9B9", "#2E1700", "#B7791F", "#FFFFFF",
+        "#FCE3B4", "#2B1A00", "#6B7F4A", "#FFFFFF", "#DCE8C3", "#1A2600",
+        "#FFFBF5", "#2A2119", "#FAF3E8", "#2A2119", "#EFE2D0", "#54473A",
     )),
     # 1.1.0 themes (IDs and colours from the 1.1.0 catalog)
     Theme("1e1b0991-5e8a-431f-a83d-3cfa967ece5a", "Arctic Frost", leaf_price=0, is_premium=True, palette=_palette(
@@ -128,8 +139,9 @@ PASSES: tuple[Pass, ...] = (
 
 
 def _sync_item(db: Session, item_id: str, category_id: str, name: str, leaf_price: int,
-               is_premium: bool, iap_id: Optional[str]) -> None:
-    values = dict(category_id=category_id, name=name, leaf_price=leaf_price, is_premium=is_premium, iap_id=iap_id)
+               is_premium: bool, iap_id: Optional[str], reward_only: bool = False) -> None:
+    values = dict(category_id=category_id, name=name, leaf_price=leaf_price, is_premium=is_premium, iap_id=iap_id,
+                  reward_only=reward_only)
     item = db.get(Item, item_id)
     if item is None:
         db.add(Item(id=item_id, **values))
@@ -148,7 +160,7 @@ def sync_catalog(db: Session) -> None:
     db.flush()
 
     for theme in THEMES:
-        _sync_item(db, theme.id, "theme", theme.name, theme.leaf_price, theme.is_premium, None)
+        _sync_item(db, theme.id, "theme", theme.name, theme.leaf_price, theme.is_premium, None, theme.reward_only)
         db.flush()
         details = db.get(ThemeDetails, theme.id)
         if details is None:

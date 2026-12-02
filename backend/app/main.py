@@ -19,7 +19,7 @@ from app.services.session_lifecycle import (
     record_ws_connect,
     record_ws_disconnect,
 )
-from app.services.cafe_hours import CafeSchedule, run_cafe_tick, utcnow
+from app.services.cafe_hours import CafeSchedule, LongTableRules, run_cafe_tick, utcnow
 from app.models.profile import Profile
 from app.models.safety import UserBlock
 from app.websockets.room_manager import focus_room_manager
@@ -76,6 +76,7 @@ async def lifespan(app: FastAPI):
     config_problems = settings.validate()
     try:
         CafeSchedule.from_settings()
+        LongTableRules.from_settings()
     except ValueError as e:
         config_problems.append(str(e))
     if config_problems:

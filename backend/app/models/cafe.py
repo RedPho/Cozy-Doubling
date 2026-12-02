@@ -13,6 +13,20 @@ class CafeSeat(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
 
+class CafeStamp(Base):
+    """One loyalty stamp: this person focused long enough at the table during this café hour.
+
+    The primary key is the "one stamp per hour" guarantee, however many sessions or requests race.
+    Kept for the life of the account (the card count is built from it); deleted with the account.
+    """
+    __tablename__ = "cafe_stamps"
+
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    # Naive UTC start of the café hour the stamp is for.
+    hour_start = Column(DateTime, primary_key=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+
 class CafePush(Base):
     """One row per (café hour, push kind). The primary key is the "never twice" guarantee:
     a push is only sent by whoever manages to insert its row first."""

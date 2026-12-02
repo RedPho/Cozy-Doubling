@@ -81,6 +81,14 @@ class Settings:
     CAFE_HOUR_MINUTES: int = int(os.getenv("CAFE_HOUR_MINUTES", "60"))
     # The heads-up push goes out this many minutes before a café hour opens.
     CAFE_HEADS_UP_MINUTES: int = int(os.getenv("CAFE_HEADS_UP_MINUTES", "15"))
+    # The Long Table rewards ([CAFE-06], [CAFE-07]). Focus minutes inside a café hour earn this many
+    # Leaves instead of 1; task Leaves are unchanged.
+    CAFE_LEAF_MULTIPLIER: int = int(os.getenv("CAFE_LEAF_MULTIPLIER", "3"))
+    # Verified focus minutes inside one café hour that earn that hour's stamp (one per hour at most).
+    CAFE_STAMP_MINUTES: int = int(os.getenv("CAFE_STAMP_MINUTES", "15"))
+    # Stamps per loyalty card. The first full card unlocks The Long Table theme, later ones give Leaves.
+    CAFE_STAMPS_PER_CARD: int = int(os.getenv("CAFE_STAMPS_PER_CARD", "10"))
+    CAFE_CARD_LEAVES: int = int(os.getenv("CAFE_CARD_LEAVES", "500"))
 
     @property
     def is_production(self) -> bool:

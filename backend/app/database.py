@@ -45,6 +45,12 @@ def ensure_schema_migrations(target_engine=engine) -> None:
                 with target_engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} BOOLEAN NOT NULL DEFAULT TRUE"))
 
+    if inspector.has_table("items"):
+        item_cols = {col["name"] for col in inspector.get_columns("items")}
+        if "reward_only" not in item_cols:
+            with target_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE items ADD COLUMN reward_only BOOLEAN NOT NULL DEFAULT FALSE"))
+
     if not inspector.has_table("focus_sessions"):
         return
 
@@ -58,6 +64,9 @@ def ensure_schema_migrations(target_engine=engine) -> None:
         ("last_activity_at", "DATETIME"),
         ("end_reason", "VARCHAR"),
         ("was_capped", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("cafe_bonus_leaves", "INTEGER NOT NULL DEFAULT 0"),
+        ("cafe_stamps_earned", "INTEGER NOT NULL DEFAULT 0"),
+        ("cafe_card_reward", "VARCHAR"),
     ]
     with target_engine.begin() as conn:
         for col_name, col_type in migrations:

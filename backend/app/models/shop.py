@@ -1,5 +1,5 @@
 import datetime
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, false
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -20,6 +20,8 @@ class Item(Base):
     leaf_price = Column(Integer, default=0, nullable=False)
     is_premium = Column(Boolean, default=False, nullable=False)
     iap_id = Column(String, nullable=True)
+    # Earned, never sold (The Long Table theme): hidden from the shop unless owned, and not buyable.
+    reward_only = Column(Boolean, default=False, server_default=false(), nullable=False)
 
     category = relationship("ItemCategory", back_populates="items")
     theme_details = relationship("ThemeDetails", back_populates="item", uselist=False, cascade="all, delete-orphan")

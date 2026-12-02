@@ -16,6 +16,7 @@ from app.schemas.session import (
 )
 from app.services.auth import get_current_user_and_profile
 from app.services.notification import send_friend_focus_notification
+from app.services import long_table
 from app.services.session_lifecycle import (
     auto_finalize_stale_sessions,
     finalize_open_sessions_on_new_start,
@@ -128,7 +129,7 @@ def finish_session(
         forced_end_reason=forced_reason,
     )
 
-    return FocusSessionResponse.from_orm_model(session)
+    return long_table.finish_response(db, session)
 
 @router.get("/{session_id}", response_model=FocusSessionResponse)
 def get_session(

@@ -1,8 +1,10 @@
-"""Café hours: a few fixed daily times when everyone is invited into the room together.
+"""Café hours, called "The Long Table" in the app: a few fixed daily times when everyone is invited
+into the room together.
 
-The room never closes. Café hours only drive the countdown in the app, "Save me a seat", and two
-calm pushes: a heads-up to everyone shortly before opening, and "your seat is ready" at opening to
-the people who saved a seat.
+The room never closes. Café hours drive the countdown in the app, "Pull up a chair" (a saved seat),
+two calm pushes (a heads-up to everyone shortly before opening, and "your chair is ready" at opening
+to the people who saved one), and the rewards in `long_table.py`: 3× Leaves and a stamp card.
+Code names keep "cafe"; only what people read says "The Long Table".
 
 All datetimes here are naive UTC, like the rest of the backend.
 """
@@ -31,6 +33,11 @@ SEAT_RETENTION_AFTER_HOUR = dt.timedelta(days=1)
 
 MAX_HOUR_MINUTES = 12 * 60
 MAX_HEADS_UP_MINUTES = 3 * 60
+MAX_LEAF_MULTIPLIER = 10
+MAX_STAMPS_PER_CARD = 100
+MAX_CARD_LEAVES = 100_000
+# Sessions longer than this are not searched for café hours (the 12 h cap makes them impossible anyway).
+MAX_OVERLAP_SPAN = dt.timedelta(days=3)
 
 
 def utcnow() -> dt.datetime:
@@ -131,6 +138,24 @@ class CafeSchedule:
         """The hour "Save me a seat" refers to: the open one, else the next one."""
         return self.current_hour(now) or self.next_hour(now)
 
+    def overlaps(self, start: dt.datetime, end: dt.datetime) -> list[tuple[CafeHour, float]]:
+        """Every café hour that [start, end) touches, with the seconds they share, in order."""
+        start, end = to_naive_utc(start), to_naive_utc(end)
+        if end <= start:
+            return []
+        start = max(start, end - MAX_OVERLAP_SPAN)
+        duration = dt.timedelta(minutes=self.minutes)
+        found: list[tuple[CafeHour, float]] = []
+        day = start.date() - dt.timedelta(days=1)
+        while day <= end.date():
+            for hour, minute in self.times:
+                opens = dt.datetime.combine(day, dt.time(hour, minute))
+                shared = (min(end, opens + duration) - max(start, opens)).total_seconds()
+                if shared > 0:
+                    found.append((CafeHour(starts_at=opens, ends_at=opens + duration), shared))
+            day += dt.timedelta(days=1)
+        return found
+
     def due_pushes(self, now: dt.datetime) -> list[tuple[str, CafeHour]]:
         """Pushes whose time window contains `now`. The caller still has to claim each one."""
         now = to_naive_utc(now)
@@ -144,28 +169,62 @@ class CafeSchedule:
         return due
 
 
+@dataclass(frozen=True)
+class LongTableRules:
+    """The Long Table rewards ([CAFE-06], [CAFE-07])."""
+    leaf_multiplier: int
+    stamp_minutes: int
+    stamps_per_card: int
+    card_leaves: int
+
+    @classmethod
+    def parse(cls, leaf_multiplier: int, stamp_minutes: int, stamps_per_card: int, card_leaves: int,
+              hour_minutes: int) -> "LongTableRules":
+        """Validates the configuration; raises ValueError with a readable reason."""
+        if not 1 <= leaf_multiplier <= MAX_LEAF_MULTIPLIER:
+            raise ValueError(f"CAFE_LEAF_MULTIPLIER must be between 1 and {MAX_LEAF_MULTIPLIER}")
+        if not 1 <= stamp_minutes <= hour_minutes:
+            raise ValueError("CAFE_STAMP_MINUTES must be between 1 and CAFE_HOUR_MINUTES")
+        if not 1 <= stamps_per_card <= MAX_STAMPS_PER_CARD:
+            raise ValueError(f"CAFE_STAMPS_PER_CARD must be between 1 and {MAX_STAMPS_PER_CARD}")
+        if not 0 <= card_leaves <= MAX_CARD_LEAVES:
+            raise ValueError(f"CAFE_CARD_LEAVES must be between 0 and {MAX_CARD_LEAVES}")
+        return cls(leaf_multiplier, stamp_minutes, stamps_per_card, card_leaves)
+
+    @classmethod
+    def from_settings(cls) -> "LongTableRules":
+        return cls.parse(settings.CAFE_LEAF_MULTIPLIER, settings.CAFE_STAMP_MINUTES, settings.CAFE_STAMPS_PER_CARD,
+                         settings.CAFE_CARD_LEAVES, settings.CAFE_HOUR_MINUTES)
+
+
 # ── Messages ─────────────────────────────────────────────────────────────────
+# English fallback only: the app words café pushes itself, in the phone's language, from the counts.
 
-def build_heads_up_message(heads_up_minutes: int, seats_saved: int) -> tuple[str, str]:
-    title = f"Café hour starts in {heads_up_minutes} minutes"
+def _leaves_clause(multiplier: int) -> str:
+    return f" {multiplier}× Leaves at the table." if multiplier > 1 else ""
+
+
+def build_heads_up_message(heads_up_minutes: int, seats_saved: int, multiplier: int = 1) -> tuple[str, str]:
+    title = f"The Long Table starts in {heads_up_minutes} minutes"
+    # One multicast reaches seat holders too, so the wording works for them as well.
     if seats_saved == 1:
-        body = "1 person saved a seat. Come sit down together."
+        body = "1 person has pulled up a chair. Join them."
     elif seats_saved > 1:
-        body = f"{seats_saved} people saved a seat. Come sit down together."
+        body = f"{seats_saved} people have pulled up a chair. Join them."
     else:
-        body = "Bring your task, everyone sits down at once."
-    return title, body
+        body = "Be the first to pull up a chair."
+    return title, body + _leaves_clause(multiplier)
 
 
-def build_opening_message(people_here: int) -> tuple[str, str]:
-    title = "Café hour has started"
+def build_opening_message(people_here: int, multiplier: int = 1) -> tuple[str, str]:
+    title = "The Long Table has started"
     if people_here == 1:
-        body = "Your seat is ready. 1 person is already here."
+        body = "Your chair is ready. 1 person is already at the table."
     elif people_here > 1:
-        body = f"Your seat is ready. {people_here} people are already here."
+        body = f"Your chair is ready. {people_here} people are already at the table."
     else:
-        body = "Your seat is ready. Come sit down."
-    return title, body
+        body = "Your chair is ready. Be the first to sit down."
+    return title, body + _leaves_clause(multiplier)
 
 
 # ── Seats ────────────────────────────────────────────────────────────────────
@@ -271,6 +330,7 @@ def run_cafe_tick(
     Returns (kind, devices) for every push this call sent.
     """
     schedule = schedule or CafeSchedule.from_settings()
+    multiplier = settings.CAFE_LEAF_MULTIPLIER
     send = send or _default_sender
     now = to_naive_utc(now)
     sent: list[tuple[str, int]] = []
@@ -281,15 +341,15 @@ def run_cafe_tick(
         if kind == HEADS_UP:
             tokens = heads_up_tokens(db, in_room_user_ids)
             seats = seat_count(db, hour)
-            title, body = build_heads_up_message(schedule.heads_up_minutes, seats)
+            title, body = build_heads_up_message(schedule.heads_up_minutes, seats, multiplier)
             # Raw counts let the app word the push in the phone's language; title/body are the fallback.
-            counts = {"minutes": str(schedule.heads_up_minutes), "seats": str(seats)}
+            counts = {"minutes": str(schedule.heads_up_minutes), "seats": str(seats), "multiplier": str(multiplier)}
             # Undelivered after opening, "starts in 15 minutes" would be wrong: let FCM drop it.
             expires_at = hour.starts_at
         else:
             tokens = opening_tokens(db, hour, in_room_user_ids)
-            title, body = build_opening_message(len(in_room_user_ids))
-            counts = {"people": str(len(in_room_user_ids))}
+            title, body = build_opening_message(len(in_room_user_ids), multiplier)
+            counts = {"people": str(len(in_room_user_ids)), "multiplier": str(multiplier)}
             expires_at = hour.ends_at
 
         delivered = 0

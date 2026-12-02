@@ -47,7 +47,8 @@ def test_legacy_themes_are_back_with_full_palettes(db):
     themes = {item.id: item for item in db.query(Item).filter(Item.category_id == "theme")}
     assert LEGACY_THEME_IDS <= set(themes)
     assert {"system_default", "theme_peach_blossom", "theme_midnight_velvet"} <= set(themes)
-    assert len(themes) == 14
+    assert len(themes) == 15
+    assert [t for t in themes.values() if t.reward_only] == [themes["theme_long_table"]]
     for theme_id in themes:
         details = db.get(ThemeDetails, theme_id)
         assert details is not None, theme_id
@@ -66,4 +67,4 @@ def test_sync_updates_an_existing_catalog_without_duplicates(db):
 
     assert db.get(Item, "pass_monthly").iap_id == "cozy_supporter:monthly"
     assert db.get(ThemeDetails, "system_default").primary == "#7A8471"
-    assert db.query(Item).count() == 17  # 14 themes + 3 passes
+    assert db.query(Item).count() == 18  # 15 themes + 3 passes

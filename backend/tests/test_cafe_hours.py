@@ -161,13 +161,23 @@ def test_due_pushes_windows(now, expected):
 
 def test_message_wording():
     assert build_heads_up_message(15, 0) == (
-        "Café hour starts in 15 minutes", "Bring your task, everyone sits down at once."
+        "The Long Table starts in 15 minutes", "Be the first to pull up a chair."
     )
-    assert build_heads_up_message(15, 1)[1] == "1 person saved a seat. Come sit down together."
-    assert build_heads_up_message(15, 3)[1] == "3 people saved a seat. Come sit down together."
-    assert build_opening_message(0) == ("Café hour has started", "Your seat is ready. Come sit down.")
-    assert build_opening_message(1)[1] == "Your seat is ready. 1 person is already here."
-    assert build_opening_message(4)[1] == "Your seat is ready. 4 people are already here."
+    assert build_heads_up_message(15, 1)[1] == "1 person has pulled up a chair. Join them."
+    assert build_heads_up_message(15, 3)[1] == "3 people have pulled up a chair. Join them."
+    assert build_opening_message(0) == ("The Long Table has started", "Your chair is ready. Be the first to sit down.")
+    assert build_opening_message(1)[1] == "Your chair is ready. 1 person is already at the table."
+    assert build_opening_message(4)[1] == "Your chair is ready. 4 people are already at the table."
+
+
+def test_message_wording_names_the_leaf_multiplier():
+    assert build_heads_up_message(15, 2, multiplier=3)[1] == (
+        "2 people have pulled up a chair. Join them. 3× Leaves at the table."
+    )
+    assert build_opening_message(0, multiplier=3)[1] == (
+        "Your chair is ready. Be the first to sit down. 3× Leaves at the table."
+    )
+    assert "Leaves" not in build_opening_message(0, multiplier=1)[1]
 
 
 # ── Scheduler: who gets what, and never twice ───────────────────────────────
@@ -193,11 +203,11 @@ def test_heads_up_goes_to_opted_in_users_not_in_room(client, room):
     tokens, data, ttl = send.calls[0]
     assert tokens == ["tok-alice"]
     assert data["type"] == "cafe_heads_up"
-    assert data["title"] == "Café hour starts in 15 minutes"
-    assert data["body"] == "1 person saved a seat. Come sit down together."
+    assert data["title"] == "The Long Table starts in 15 minutes"
+    assert data["body"] == "1 person has pulled up a chair. Join them."
     assert data["hour_start"] == "2026-12-02T18:00:00Z"
     assert data["tag"] == "cafe-heads_up-2026-12-02T18:00:00Z"
-    assert (data["minutes"], data["seats"]) == ("15", "1")
+    assert (data["minutes"], data["seats"], data["multiplier"]) == ("15", "1", "1")
     assert all(isinstance(v, str) for v in data.values())
     # Undelivered heads-ups expire at opening (14 minutes from 17:46).
     assert ttl == 14 * 60
@@ -227,8 +237,8 @@ def test_opening_push_only_reaches_seat_holders(client, room):
     assert tokens == ["tok-alice"]
     assert bob["profile"]["id"] not in tokens
     assert data["type"] == "cafe_opening"
-    assert data["body"] == "Your seat is ready. 2 people are already here."
-    assert data["people"] == "2"
+    assert data["body"] == "Your chair is ready. 2 people are already at the table."
+    assert (data["people"], data["multiplier"]) == ("2", "1")
     assert ttl == 59 * 60  # expires when the hour ends
 
 
