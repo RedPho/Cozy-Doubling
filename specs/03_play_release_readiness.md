@@ -2,14 +2,14 @@
 
 > **Scope:** What has to happen before the FastAPI-backed 2.0 client replaces the Supabase-backed 1.1.0 build that is live on Google Play.
 > **Done:** 2.0.0 (`versionCode 10`) replaced 1.1.0 (`versionCode 9`, Supabase) in production on 2026-11-29. This page is the record of what that took.
-> **Next release:** 2.1.0, `versionCode 11` (The Long Table, Themes tab, friend request pushes, full translations). Release notes and Play "What's new" texts: [docs/release-notes/2.1.0.md](../docs/release-notes/2.1.0.md). Deploy the server before the app goes out.
+> **Before:** 2.1.0 (`versionCode 11`: The Long Table, Themes tab, friend request pushes, full translations; [notes](../docs/release-notes/2.1.0.md)). Its server is live: `/api/cafe/status` answered 401 on 2026-12-03.
+> **Next release:** 2.2.0, `versionCode 12` (the Shared focus hour redesign, [CAFE-08], and fixes). Release notes and Play "What's new" texts: [docs/release-notes/2.2.0.md](../docs/release-notes/2.2.0.md). Deploy the server before the app goes out.
 >
-> **Status (2026-12-02):** all 2.1.0 code is on `main` (PRs #37–#41, including "Add friend" in the focus room, [SOC-10]); tests pass (backend 185, Android 128, lint 0 errors). The live server still runs 2.0: its Long Table endpoints (`/api/cafe/status`) answered 404 on 2026-12-02. Left, in order:
-> 1. Deploy the server (backup first, then `deploy/oracle/checkup.sh --deploy` from a network that allows SSH). Done when `/api/cafe/status` answers 401 instead of 404. Deploy before the app ships: 2.1.0 also needs the new `POST /api/friends/request-user`.
-> 2. Build the signed bundle on the old PC (`versionCode 11` is set) and upload it to a testing track ([04 §3](04_release_machine_inventory.md)).
-> 3. Check on phones: reopening the app and switching networks shows no connection page, Journey in landscape on a tablet, one Long Table hour on two phones (18:00 UTC), the notifications-off banners, "Add friend" from a room card on two phones (the other phone sees the request).
-> 4. Paste the "What's new" texts and promote to production.
-> 5. Optional: check the Data safety form, since the app version is now stored with the push token (Device IDs).
+> **Status (2026-12-03):** all 2.2.0 code is on `main`, `versionCode 12` is set; tests pass on this PC (backend 189, Android unit 140, lint 0 errors, device layout tests 9, all 5 single-device E2E suites); the two-device E2E tier was not run. Left, in order:
+> 1. Deploy the server (backup first, then `deploy/oracle/checkup.sh --deploy` from a network that allows SSH). The 2.2 changes are additions only (`faces` in `/api/cafe/status`, `first_session` on session responses, `hour_end_ms` in the "it has started" push); no database changes. Check: while the hour is on, `/api/cafe/status` includes `faces`.
+> 2. Build the signed bundle on the old PC and upload it to a testing track ([04 §3](04_release_machine_inventory.md)).
+> 3. Check on phones: the new Home card and details sheet (Later, Soon, On), one shared hour on two phones (initials show during the hour), the notifications-off nudge and banners, a new account's first summary.
+> 4. Upload the new listing images in `docs/images/play-listing/` (they show the 2.2.0 card, so only with 2.2.0), paste the "What's new" texts and promote to production.
 >
 > Hosting: one Oracle VM, see `deploy/oracle/README.md`. Release flow and secrets: [04_release_machine_inventory.md](04_release_machine_inventory.md).
 
