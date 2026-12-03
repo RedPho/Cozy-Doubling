@@ -5,7 +5,8 @@ data class FriendUiState(
     val name: String,
     val playerTag: String,
     val lastSessionDuration: Int? = null,
-    val lastSessionDate: String? = null,
+    /** When the friend's last focus session ended, epoch ms; shown as "2 hours ago" in the phone's language. */
+    val lastSessionEndedAtMs: Long? = null,
     val lastTaskText: String? = null,
     val friendsSince: String? = null
 )

@@ -18,6 +18,8 @@ class FakeFriendsRepository(
     private val safetyRepository: SafetyRepository? = null
 ) : FriendsRepository {
 
+    private val now = System.currentTimeMillis()
+
     private val _friends = MutableStateFlow(
         listOf(
             FriendUiState(
@@ -25,7 +27,7 @@ class FakeFriendsRepository(
                 name = "Sam",
                 playerTag = "SAMM9999",
                 lastSessionDuration = 45,
-                lastSessionDate = "2 hours ago",
+                lastSessionEndedAtMs = now - 2 * HOUR_MS,
                 lastTaskText = "Reviewing system architecture",
                 friendsSince = "2026-02-01"
             ),
@@ -34,7 +36,7 @@ class FakeFriendsRepository(
                 name = "Aria",
                 playerTag = "ARIA7777",
                 lastSessionDuration = 60,
-                lastSessionDate = "Yesterday",
+                lastSessionEndedAtMs = now - 26 * HOUR_MS,
                 lastTaskText = "Writing product roadmap",
                 friendsSince = "2026-02-10"
             ),
@@ -43,7 +45,7 @@ class FakeFriendsRepository(
                 name = "Milo",
                 playerTag = "MILO5555",
                 lastSessionDuration = 30,
-                lastSessionDate = "3 days ago",
+                lastSessionEndedAtMs = now - 74 * HOUR_MS,
                 lastTaskText = "Practicing French vocabulary",
                 friendsSince = "2026-02-14"
             )
@@ -103,7 +105,7 @@ class FakeFriendsRepository(
             name = "Cozy Buddy ($cleanTag)",
             playerTag = cleanTag,
             lastSessionDuration = 25,
-            lastSessionDate = "Just now",
+            lastSessionEndedAtMs = System.currentTimeMillis(),
             lastTaskText = "Getting things done",
             friendsSince = "Today"
         )
@@ -133,7 +135,7 @@ class FakeFriendsRepository(
             name = request.displayName,
             playerTag = request.playerTag,
             lastSessionDuration = 20,
-            lastSessionDate = "Today",
+            lastSessionEndedAtMs = System.currentTimeMillis() - 3 * HOUR_MS,
             lastTaskText = "Focusing cozy",
             friendsSince = "Today"
         )
@@ -160,3 +162,5 @@ class FakeFriendsRepository(
         return friends.value
     }
 }
+
+private const val HOUR_MS = 3_600_000L

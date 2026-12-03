@@ -819,7 +819,7 @@ As a user, I want to view my list of friends along with their most recent focus 
 - For each friend, the list displays:
   - Display name and player tag
   - Duration of their most recent completed session in minutes (if available)
-  - Date/time of their most recent completed session (if available)
+  - When their most recent completed session ended (if available), as a relative time in the phone's language ("2 hours ago", "vor 2 Stunden"). The server sends `end_time` as UTC ISO-8601 (Python `isoformat()`, no zone); the app reads it as UTC.
   - The task description of their last completed task (if available)
   - Date they became friends (`accepted_at`)
 - If a friend has not yet completed any sessions, their card displays gracefully without session statistics (fields are nullable).
@@ -1434,6 +1434,7 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - **Shared values are shown in the reader's language.** A value another phone sends (the room's "No active task") keeps its English wire value for 2.0.0 apps; 2.1+ shows it in the reader's language.
 - **Nothing is cut off on short screens.** Pages scroll when their content is taller than the screen (a tablet or phone in landscape, a large font): Journey, Home, Settings, Sign-in, Session Summary and the connection screen. Dialog lists scroll, and the room's task list takes at most a quarter of the screen (240dp max), so the room stays visible on a landscape phone.
 - French uses `vous` everywhere, including The Long Table and friend pushes.
+- **Counts sit beside their label.** A count on a label (pending friend requests on the Oasis "Friends" tab) goes next to the text, not in Material's `BadgedBox`, which draws the badge over the label's end ("Frien①").
 
 ### Acceptance Criteria
 - [x] Zero untranslated non-brand string keys missing from any supported locale `strings.xml` (`StringResourcesTest.everyEnglishStringIsTranslatedIntoEveryLanguage`; `lintDebug` reports no `MissingTranslation`).
@@ -1443,6 +1444,7 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - [x] Screens and ViewModels contain no hard-coded English (`PhoneLanguageAndSmallScreenTest.screensAndViewModelsHaveNoHardCodedEnglish`); the Journey labels, friend snackbars, purchase and restore toasts, and the friend activity notification channel are translated.
 - [x] Every refused friend request has a server code and its own translated message (`everyServerFriendRequestCodeBecomesAFailureTheAppTranslates`, `everyFriendRequestOutcomeHasItsOwnMessage`; backend `test_friend_request_outcomes_carry_a_code_the_app_translates`).
 - [x] On a 260dp-tall screen the Journey focus time and the Home prompt can be scrolled into view (`SmallScreenLayoutTest`, on a device); full-screen pages scroll (`fullScreenPagesScroll`).
+- [x] On a 360dp phone, in all 6 languages at 100% and the largest font the app allows, the Friends count sits beside its label and no Oasis tab label is cut off (`OasisTabsLayoutTest`, on a device, 2026-12-03).
 
 ---
 ---

@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.features.friends
 
+import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -360,7 +361,9 @@ fun FriendCard(
                 val storyText = if (friend.lastTaskText != null) {
                     stringResource(
                         R.string.friends_last_focus,
-                        friend.lastSessionDate?.take(10) ?: "",
+                        friend.lastSessionEndedAtMs?.let {
+                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                        } ?: "",
                         friend.lastSessionDuration ?: 0,
                         friend.lastTaskText
                     )
