@@ -210,7 +210,8 @@ fun FriendsPage(
             onClick = { showAddDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(24.dp),
+                .padding(24.dp)
+                .testTag(FRIENDS_ADD_BUTTON_TAG),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = CircleShape
@@ -494,3 +495,6 @@ fun ReportDialog(
         }
     )
 }
+
+/** The "+" button that opens the Add a Friend dialog. */
+const val FRIENDS_ADD_BUTTON_TAG = "friends_add_button"

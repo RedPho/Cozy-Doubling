@@ -11,10 +11,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.MainActivity
 import com.grepho.cozydoubling.e2e.E2eTestHarness
 import com.grepho.cozydoubling.e2e.addTaskInFocusRoom
@@ -135,14 +137,17 @@ class AuthAndSettingsE2eTest {
         // Edge case: Top-bar leaf capsule shortcut navigates directly from Home to Oasis Shop
         composeRule.waitUntilNodeExists(hasTestTag("top_bar_leaves"))
         composeRule.onNodeWithTag("top_bar_leaves").performClick()
-        composeRule.waitUntilNodeExists(hasText("Cozy Supporter"))
+        composeRule.waitUntilNodeExists(hasTestTag("themes_list"))
+        // The Supporter card sits after every theme, below the fold.
+        composeRule.onNodeWithTag("themes_list").performScrollToNode(hasTestTag("supporter_card"))
+        composeRule.onNodeWithText("Cozy Supporter").assertIsDisplayed()
         composeRule.onNodeWithText("Home").performClick()
         composeRule.waitUntilNodeExists(hasText("Start Focus"))
 
         composeRule.openSettingsFromTopBar()
 
         // Verify version info renders accurately
-        composeRule.onNodeWithText("1.1.0 (9)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").performScrollTo().assertIsDisplayed()
 
         // Happy path: Update display name to SageFocus
         composeRule.onNodeWithText("Display Name").performScrollTo().performClick()
@@ -161,12 +166,13 @@ class AuthAndSettingsE2eTest {
         composeRule.waitUntilNodeDoesNotExist(hasText("Edit Username"))
         composeRule.onNodeWithText("SageFocus").assertIsDisplayed()
 
-        // Edge case: Blank / whitespace display name is ignored and keeps "SageFocus"
+        // Edge case: a blank / whitespace display name cannot be saved, and "SageFocus" is kept
         composeRule.onNodeWithText("Display Name").performClick()
         composeRule.waitUntilNodeExists(hasTestTag("settings_username_input"))
         composeRule.onNodeWithTag("settings_username_input").performTextClearance()
         composeRule.onNodeWithTag("settings_username_input").performTextInput("    ")
-        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitUntilNodeDoesNotExist(hasText("Edit Username"))
         composeRule.onNodeWithText("SageFocus").assertIsDisplayed()
 

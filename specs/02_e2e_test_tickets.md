@@ -17,7 +17,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 - Starts Uvicorn (`app.main:app`) backed by a fresh ephemeral SQLite DB (`DATABASE_URL`) seeded via standard startup catalog seeding (`sync_catalog`).
 - Runs a test-only `ThreadingHTTPServer` coordinator (`E2eCoordinator`) offering `/kv`, `/barrier`, and `/abort` endpoints over `adb reverse`.
 - Boots/attaches 2 dedicated emulators (`Medium_Phone_API_37.0` and `Medium_Phone_API_37.0_2`), disables Wi-Fi and enables cellular data on the 2nd emulator, disables animations, and grants `POST_NOTIFICATIONS`.
-- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and `-PrevenueCatPublicKey=` (empty: the build uses simulated Supporter purchases even when `local.properties` holds the real key, which would open the Google Play sheet over the app) and installs across both devices.
+- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and `-PrevenueCatPublicKey=` (empty: the build uses simulated Supporter purchases even when `local.properties` holds the real key, which would open the Google Play sheet over the app) and `-PgoogleWebClientId=` (empty: Google Sign-In uses the debug mock token instead of the real Google sheet), and installs across both devices.
 - Pins the isolated backend's RevenueCat settings: `REVENUECAT_SECRET_KEY` empty (so `/api/subscriptions/sync` trusts the debug client instead of asking the real RevenueCat about test users, even when `backend/.env` holds the key) and `REVENUECAT_WEBHOOK_AUTH` at the development default that `BackendTestHelper` sends.
 - Waits until `dumpsys connectivity` shows a connected network with `INTERNET`; it reads both `CONNECTED/CONNECTED` (older images) and `CONNECTED extra` (API 37). Unit tests: `scripts/tests/test_run_e2e.py`.
 - Uses **no simulated peer clients** for multi-user tests: all multi-user tests run real Android apps on both emulators concurrently.
@@ -35,7 +35,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[AUTH-01]`, `[AUTH-02]`, `[AUTH-03]`, `[AUTH-06]`, `[AUTH-07]`  
 **Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`  
-**Status:** Fails on an emulator (2026-12-03): Google Sign-In opens the real Google sheet when `local.properties` holds `GOOGLE_WEB_CLIENT_ID`, and the leaf-shortcut step waits for `"Cozy Supporter"` without scrolling to the end of the Themes list. Open follow-up.
+**Status:** Passes on an emulator (`Medium_Phone_API_37.0`, 2026-12-03). It had failed three steps: Google Sign-In opened the real Google sheet when `local.properties` holds `GOOGLE_WEB_CLIENT_ID` (the harness now builds with it empty); the leaf-shortcut step waited for `"Cozy Supporter"` without scrolling to the end of the Themes list; and the Settings checks expected the old version `"1.1.0 (9)"` (now read from `BuildConfig`) and a tappable Save for a blank name (Save is now disabled while the name is blank).
 
 ### Happy Path Scenarios
 1. **New Email Auto-Registration & Login:** Open Reviewer Access dialog → enter new email & password → submit → lands on Home screen with `"Start Focus"` visible.
@@ -189,7 +189,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Type:** Edge Cases (already automated; this ticket records what the test classes refer to as E2E-11)  
 **Linked Specs:** `[AUTH-02]`, `[AUTH-05]`, `[AUTH-07]`, `[SOC-05]`, `[THEME-02]`, `[SHOP-03]`  
 **Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`  
-**Status (2026-12-03):** the `ShopInventoryJourneyE2eTest` items pass. `FriendsSingleDeviceEdgeCasesE2eTest` fails: it looks for the content description `"Add Friend"`, but the button now reads `"Add a Friend"`. Open follow-up.
+**Status (2026-12-03):** passes on an emulator. `FriendsSingleDeviceEdgeCasesE2eTest` had failed three steps: it looked for the content description `"Add Friend"` (the button reads `"Add a Friend"`; tests now find it by the `friends_add_button` tag); it tapped "Send Request" with a blank code (the button is now disabled while the code is blank); and "No Internet" never showed with Wi-Fi and data off, a real app bug: `ConnectivityObserver` asked `activeNetwork` while it still named the network just lost, so it reported online. It now treats that network as offline.
 
 ### Happy Path & Edge Case Scenarios
 1. **Login & Settings UI Edge Cases:** cancel the email dialog, whitespace-only input keeps submit disabled, unknown email does not create an account, duplicate registration and wrong password show generic errors.

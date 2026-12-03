@@ -341,6 +341,8 @@ def build_apks(backend_port: int) -> tuple[Path, Path]:
         # backend. A RevenueCat key in local.properties would open the real Google Play sheet
         # over the app, and the Compose test then finds no window (E2E-07/E2E-11).
         "-PrevenueCatPublicKey=",
+        # Empty too: debug builds then use the fake Google sign-in instead of the real Google sheet.
+        "-PgoogleWebClientId=",
     ]
     gradle_env = os.environ.copy()
     java_home = find_java_home()

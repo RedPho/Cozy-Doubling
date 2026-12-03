@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.e2e
 
+import com.grepho.cozydoubling.features.friends.FRIENDS_ADD_BUTTON_TAG
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -414,8 +415,8 @@ fun ComposeTestRule.readOwnConnectCodeInFriends(): String {
 }
 
 fun ComposeTestRule.sendFriendRequestViaDialog(tagInput: String) {
-    waitUntilNodeExists(hasContentDescription("Add Friend"))
-    onNodeWithContentDescription("Add Friend").performClick()
+    waitUntilNodeExists(hasTestTag(FRIENDS_ADD_BUTTON_TAG))
+    onNodeWithTag(FRIENDS_ADD_BUTTON_TAG).performClick()
     waitUntilNodeExists(hasTestTag("friends_add_input"))
     onNodeWithTag("friends_add_input").performTextInput(tagInput)
     onNodeWithText("Send Request").performClick()

@@ -23,6 +23,19 @@ def no_long_table_bonus_by_default(monkeypatch):
     monkeypatch.setattr(settings, "CAFE_LEAF_MULTIPLIER", 1)
 
 
+@pytest.fixture(autouse=True)
+def no_real_services(monkeypatch):
+    """Tests never reach real Firebase or RevenueCat, whatever `backend/.env` holds on this machine (a
+    release machine has both). A test that needs one of these settings sets its own value."""
+    from app.config import settings
+    from app.services import notification
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_JSON", "")
+    monkeypatch.setattr(settings, "FIREBASE_CREDENTIALS_FILE", "")
+    monkeypatch.setattr(settings, "REVENUECAT_SECRET_KEY", "")
+    monkeypatch.setattr(notification, "_firebase_app", None)
+    monkeypatch.setattr(notification, "_firebase_init_failed", False)
+
+
 @pytest.fixture(scope="function", autouse=True)
 def setup_db():
     from app.services.login_throttle import login_throttle
