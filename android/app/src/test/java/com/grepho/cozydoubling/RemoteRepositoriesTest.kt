@@ -35,6 +35,18 @@ class RemoteRepositoriesTest {
         assertEquals(Color(0xFF00FF00), colorBare)
     }
 
+    /** A friend's last session time from the server ("2 hours ago" on the card), [SOC-04]. */
+    @Test
+    fun serverUtcTimesParseWithAndWithoutFractionsAndOffset() {
+        val expected = 1_796_292_930_000L // 2026-12-03T10:15:30Z
+        assertEquals(expected, serverUtcMs("2026-12-03T10:15:30"))
+        assertEquals(expected, serverUtcMs("2026-12-03T10:15:30.123456"))
+        assertEquals(expected, serverUtcMs("2026-12-03T10:15:30+00:00"))
+        assertNull(serverUtcMs(null))
+        assertNull(serverUtcMs("2 hours ago"))
+        assertNull(serverUtcMs("2026-13-45T99:99:99"))
+    }
+
     @Test
     fun testDtoSerializationAndDeserialization() {
         val apiClient = ApiClient(baseUrl = "http://localhost:8000")

@@ -252,10 +252,28 @@ class RemoteFriendsRepository(
         name = displayName,
         playerTag = playerTag,
         lastSessionDuration = durationMinutes,
-        lastSessionDate = endTime,
+        lastSessionEndedAtMs = serverUtcMs(endTime),
         lastTaskText = lastTaskText,
         friendsSince = acceptedAt ?: "Recently"
     )
+}
+
+/**
+ * The server sends session times as Python `datetime.utcnow().isoformat()`: UTC, with or without
+ * fractions of a second and a "+00:00" suffix. Returns epoch ms, or null when missing or unreadable.
+ * (java.time needs API 26; minSdk is 24.)
+ */
+internal fun serverUtcMs(iso: String?): Long? {
+    if (iso == null || iso.length < 19) return null
+    val format = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+        isLenient = false
+    }
+    return try {
+        format.parse(iso.substring(0, 19))?.time
+    } catch (e: java.text.ParseException) {
+        null
+    }
 }
 
 /** The server's stable error codes for refused friend requests (backend app/errors.py). */

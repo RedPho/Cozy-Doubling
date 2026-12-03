@@ -52,7 +52,7 @@
 
     <!-- Home Screen -->
     <string name="home_start_focus">Start Focus</string>
-    <string name="home_ready_prompt">Ready for a quiet session? Lets focus together.</string>
+    <string name="home_ready_prompt">Ready for a quiet session? Let\'s focus together.</string>
 
     <!-- Friends Screen -->
     <string name="friends_add_title">Add a Friend</string>
@@ -119,7 +119,10 @@
     <string name="summary_title">Session Summary</string>
     <string name="summary_time_focused">Time Focused</string>
     <string name="summary_tasks_finished">Tasks Finished</string>
-    <string name="summary_tasks_count">%1$d tasks</string>
+    <plurals name="summary_tasks_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
     <string name="summary_time_format_hours">%1$dh %2$dm</string>
     <string name="summary_time_format_minutes">%1$dm</string>
 
@@ -198,77 +201,44 @@
     <string name="summary_notice_offline_gap">Offline time over 10 minutes wasn\'t counted toward your verified focus time.</string>
     <string name="summary_notice_load_error">We couldn\'t reach the server for full session stats right now, but your last session has been closed cleanly.</string>
 
-    <!-- The Long Table (café hours; code names keep "cafe") -->
-    <plurals name="cafe_people_now">
-        <item quantity="one">%d person in the café now</item>
-        <item quantity="other">%d people in the café now</item>
-    </plurals>
-    <string name="cafe_quiet_now">The café is quiet right now</string>
-    <string name="cafe_open_title">The Long Table is on</string>
-    <string name="cafe_opens_in">The Long Table starts in %1$s</string>
-    <string name="cafe_opens_at">Everyone sits down together at %1$s</string>
-    <string name="cafe_next_today">The Long Table · today at %1$s</string>
-    <string name="cafe_next_tomorrow">The Long Table · tomorrow at %1$s</string>
-    <string name="cafe_in">in %1$s</string>
-    <string name="cafe_save_seat">Pull up a chair</string>
-    <string name="cafe_seat_saved">Your chair is saved</string>
-    <string name="cafe_cancel_seat">Give up my chair</string>
+    <!-- Shared focus hour (café hours; code names keep "cafe"). The reward theme keeps the name The Long Table. -->
+    <string name="cafe_next_today">Shared focus hour · today at %1$s</string>
+    <string name="cafe_next_tomorrow">Shared focus hour · tomorrow at %1$s</string>
+    <string name="cafe_save_seat">I\'ll be there</string>
+    <string name="cafe_seat_saved">✓ You\'ll be there</string>
     <string name="cafe_duration_m">%1$d min</string>
     <string name="cafe_duration_h">%1$dh</string>
     <string name="cafe_duration_hm">%1$dh %2$dm</string>
-    <string name="cafe_room_open">The Long Table now · until %1$s</string>
-    <string name="cafe_room_next">Next Long Table at %1$s · in %2$s</string>
-    <string name="cafe_nudge_text">Turn on notifications for a heads-up before The Long Table starts, and to know when a friend sits down.</string>
+    <string name="cafe_room_open">Shared focus hour now · until %1$s</string>
+    <string name="cafe_room_next">Next shared focus hour at %1$s · in %2$s</string>
     <string name="cafe_nudge_turn_on">Turn on</string>
     <string name="cafe_nudge_not_now">Not now</string>
-    <string name="settings_label_cafe_push">Long Table reminders</string>
-    <string name="settings_cafe_push_subtitle">A heads-up before The Long Table starts</string>
+    <string name="settings_label_cafe_push">Shared focus hour reminders</string>
+    <string name="settings_cafe_push_subtitle">A heads-up before the shared focus hour starts</string>
     <string name="settings_group_notifications">Notifications</string>
-    <string name="settings_notifications_off">Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down.</string>
+    <string name="settings_notifications_off">Notifications are off for Cozy Doubling. Turn them on for a heads-up before the shared focus hour starts and to know when a friend sits down.</string>
     <string name="settings_notifications_turn_on">Turn on</string>
     <string name="settings_label_friend_activity">Friend activity</string>
     <string name="settings_friend_activity_subtitle">When a friend sits down in the room</string>
     <string name="settings_label_phone_notifications">Phone notification settings</string>
     <string name="settings_phone_notifications_subtitle">Sound, vibration and each kind of notification</string>
-    <string name="notif_channel_cafe_name">The Long Table</string>
-    <string name="notif_channel_cafe_desc">A heads-up before The Long Table starts</string>
-    <string name="cafe_push_heads_up_title">The Long Table starts in %1$d minutes</string>
-    <string name="cafe_push_open_title">The Long Table has started</string>
-    <string name="cafe_push_heads_up_body">Pull up a chair. Everyone sits down together.</string>
-    <string name="cafe_push_heads_up_body_leaves">Pull up a chair. %1$d× Leaves for every focus minute at the table.</string>
-    <string name="cafe_push_open_body">Your chair is ready. Come sit down.</string>
-    <string name="cafe_push_open_body_leaves">Your chair is ready. %1$d× Leaves for every focus minute at the table.</string>
-    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_line_nobody_yet">Nobody at the table yet. Be the first to pull up a chair.</string>
-    <string name="cafe_line_first_is_me">You\'re first at the table. We\'ll keep your chair warm.</string>
-    <string name="cafe_line_one_coming">1 person is coming. Don\'t let them sit alone.</string>
-    <string name="cafe_line_table_set">The table is set until %1$s. Be the first to sit down.</string>
+    <string name="notif_channel_cafe_name">Shared focus hour</string>
+    <string name="notif_channel_cafe_desc">A heads-up before the shared focus hour starts</string>
+    <string name="cafe_push_open_title">Shared focus hour has started</string>
+    <string name="cafe_push_heads_up_body">Anyone can drop in.</string>
+    <string name="cafe_push_heads_up_body_leaves">%1$d× Leaves for every focus minute during the hour.</string>
+    <string name="cafe_push_open_body">You said you\'d be there.</string>
+    <string name="cafe_push_open_body_leaves">You said you\'d be there. %1$d× Leaves until %2$s.</string>
+    <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Leaves</string>
-    <string name="cafe_stamps_caption">%1$d/%2$d stamps · %3$d min at the table earns one</string>
-    <string name="cafe_card_reward_theme">Fill the card to unlock The Long Table theme</string>
+    <string name="cafe_card_reward_theme">Fill the card to unlock a special theme</string>
     <plurals name="cafe_card_reward_leaves">
         <item quantity="one">Fill the card: +%d Leaf</item>
         <item quantity="other">Fill the card: +%d Leaves</item>
     </plurals>
-    <string name="summary_long_table_bonus">Long Table bonus</string>
+    <string name="summary_long_table_bonus">Shared focus hour bonus</string>
     <string name="summary_stamp_collected">Stamp collected · %1$d/%2$d</string>
     <string name="summary_card_theme">Card complete! The Long Table theme is yours.</string>
-    <plurals name="cafe_line_me_and_others">
-        <item quantity="one">You and %d other person are coming.</item>
-        <item quantity="other">You and %d others are coming.</item>
-    </plurals>
-    <plurals name="cafe_line_coming">
-        <item quantity="one">%d person is coming. Join them?</item>
-        <item quantity="other">%d people are coming. Join them?</item>
-    </plurals>
-    <plurals name="cafe_line_at_table">
-        <item quantity="one">%1$d person at the table now · until %2$s</item>
-        <item quantity="other">%1$d people at the table now · until %2$s</item>
-    </plurals>
-    <plurals name="cafe_new_since_saved">
-        <item quantity="one">+%d since you saved</item>
-        <item quantity="other">+%d since you saved</item>
-    </plurals>
     <plurals name="summary_long_table_bonus_value">
         <item quantity="one">+%d Leaf</item>
         <item quantity="other">+%d Leaves</item>
@@ -318,4 +288,54 @@
     <string name="room_add_friend">Add friend</string>
     <string name="room_friend_requested">Request sent</string>
     <string name="room_already_friends">Friends</string>
+    <!-- Shared focus hour ([CAFE-08]): Home card, details sheet, Start Focus and summary -->
+    <string name="cafe_name">Shared focus hour</string>
+    <string name="cafe_next_tonight">Shared focus hour · tonight at %1$s</string>
+    <string name="cafe_starts_in">Shared focus hour · starts in %1$s</string>
+    <string name="cafe_on_now">Shared focus hour · on now, until %1$s</string>
+    <plurals name="cafe_people_said">
+        <item quantity="one">%1$d person said they\'ll be there</item>
+        <item quantity="other">%1$d people said they\'ll be there</item>
+    </plurals>
+    <plurals name="cafe_me_and_others_said">
+        <item quantity="one">You and %1$d other said you\'ll be there</item>
+        <item quantity="other">You and %1$d others said you\'ll be there</item>
+    </plurals>
+    <string name="cafe_reward_between">%1$d× Leaves between %2$s and %3$s!</string>
+    <string name="cafe_reward_until">%1$d× Leaves until %2$s!</string>
+    <plurals name="cafe_focusing_now">
+        <item quantity="one">%1$d focusing now</item>
+        <item quantity="other">%1$d focusing now</item>
+    </plurals>
+    <string name="cafe_more_faces">+%1$d</string>
+    <string name="cafe_stamp_chip">☕ %1$d/%2$d</string>
+    <string name="cafe_stamps_count">%1$d/%2$d</string>
+    <string name="cafe_new_person_hint">Fill the card to unlock a special theme ›</string>
+    <plurals name="cafe_nudge_line">
+        <item quantity="one">🔔 Get a reminder %1$d min before</item>
+        <item quantity="other">🔔 Get a reminder %1$d min before</item>
+    </plurals>
+    <string name="cafe_sheet_description">One hour every day when people on Cozy Doubling focus at the same time. Anyone can drop in.</string>
+    <string name="cafe_sheet_cities">%1$s for you · %2$s in %3$s · %4$s in %5$s</string>
+    <string name="cafe_city_london">London</string>
+    <string name="cafe_city_berlin">Berlin</string>
+    <string name="cafe_city_istanbul">Istanbul</string>
+    <string name="cafe_city_new_york">New York</string>
+    <string name="cafe_city_los_angeles">Los Angeles</string>
+    <string name="cafe_city_tokyo">Tokyo</string>
+    <string name="cafe_sheet_whos_coming">Who\'s coming</string>
+    <string name="cafe_sheet_why_come">Why come</string>
+    <string name="cafe_why_leaves">Every focus minute during the hour earns %1$d× Leaves.</string>
+    <plurals name="cafe_why_stamp">
+        <item quantity="one">Focus %1$d min in an hour to collect a stamp.</item>
+        <item quantity="other">Focus %1$d min in an hour to collect a stamp.</item>
+    </plurals>
+    <string name="home_start_focusing">Start focusing</string>
+    <string name="home_prompt_soon">Start now, or at %1$s with the others.</string>
+    <string name="home_prompt_on">Every minute until %1$s earns %2$d× Leaves.</string>
+    <plurals name="cafe_push_heads_up_title">
+        <item quantity="one">Shared focus hour starts in %1$d minute</item>
+        <item quantity="other">Shared focus hour starts in %1$d minutes</item>
+    </plurals>
+    <string name="summary_shared_hour_invite">Every day at %1$s there\'s a shared focus hour. Anyone can drop in.</string>
 </resources>

@@ -36,6 +36,25 @@ class FocusRoomManager:
     def people_count(self) -> int:
         return len(self.user_ids())
 
+    def visible_people(self, viewer_id: str, viewer_blocked_ids: Set[str], limit: int) -> list[tuple[str, str]]:
+        """Up to `limit` distinct people in the room as (user_id, name), in the order they came in.
+
+        The same people the viewer would see on opening the room: never the viewer, and never anyone
+        the viewer blocked or who blocked the viewer (`viewer_blocked_ids` holds both directions; the
+        room's own block sets are checked too, so a block made while sitting in the room counts).
+        """
+        seen: Set[str] = set()
+        people: list[tuple[str, str]] = []
+        for entry in list(self.active_participants.values()):
+            if len(people) >= limit:
+                break
+            uid = entry.user_id
+            if uid == viewer_id or uid in seen or uid in viewer_blocked_ids or viewer_id in entry.blocked_ids:
+                continue
+            seen.add(uid)
+            people.append((uid, str(entry.presence_data.get("name") or "")))
+        return people
+
     def clear(self):
         """Used in test teardowns to reset active participants."""
         self.active_participants.clear()

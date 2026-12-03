@@ -168,7 +168,7 @@ class FocusRoomAndSummaryE2eTest {
         composeRule.waitForIdle()
         Espresso.pressBack()
         composeRule.waitUntilNodeExists(hasText("Great job showing up today!"))
-        composeRule.waitUntilNodeExists(hasText("1 tasks"))
+        composeRule.waitUntilNodeExists(hasText("1 task"))
         composeRule.waitUntilNodeExists(hasTestTag("summary_leaves_value") and hasText("3"))
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.waitUntilNodeExists(hasText("Start Focus"))

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
+import com.grepho.cozydoubling.features.cafe.cafeLocalTimeText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -247,10 +248,10 @@ fun SummaryPage(
                     // Tasks Row
                     SummaryRow(
                         label = stringResource(R.string.summary_tasks_finished),
-                        value = stringResource(R.string.summary_tasks_count, uiState.tasksFinished),
+                        value = pluralStringResource(R.plurals.summary_tasks_count, uiState.tasksFinished, uiState.tasksFinished),
                         icon = Icons.Default.CheckCircleOutline
                     )
-                    LongTableSummaryRows(resolveLongTableSummary(uiState.longTable))
+                    LongTableSummaryRows(resolveLongTableSummary(uiState.longTable, uiState.sharedHourStartsAtMs))
                 }
             }
 
@@ -278,7 +279,7 @@ fun SummaryPage(
     }
 }
 
-/** The Long Table bonus and stamp card ([CAFE-06], [CAFE-07]); nothing for a session away from the table. */
+/** The shared focus hour bonus and stamp card ([CAFE-06], [CAFE-07]), and a first session's invite ([CAFE-08]). */
 @Composable
 private fun LongTableSummaryRows(lines: List<LongTableSummaryLine>) {
     lines.forEach { line ->
@@ -299,6 +300,9 @@ private fun LongTableSummaryRows(lines: List<LongTableSummaryLine>) {
             )
             is LongTableSummaryLine.CardLeaves -> LongTableNote(
                 pluralStringResource(R.plurals.summary_card_leaves, line.leaves, line.leaves), "summary_card_reward"
+            )
+            is LongTableSummaryLine.SharedHourInvite -> LongTableNote(
+                stringResource(R.string.summary_shared_hour_invite, cafeLocalTimeText(line.startsAtMs)), "summary_shared_hour"
             )
         }
     }

@@ -20,11 +20,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.components.CozyTopBar
 import com.grepho.cozydoubling.features.cafe.CafeHomeCard
 import com.grepho.cozydoubling.features.cafe.CafeViewModel
+import com.grepho.cozydoubling.features.cafe.homePromptText
+import com.grepho.cozydoubling.features.cafe.startFocusLabel
 
 // --- THE SCREEN ENTRY POINT ---
 @Composable
@@ -38,6 +41,8 @@ fun HomeScreen(
     // 1. Collect the profile state from the ViewModel
     // We use a default value while it's loading
     val profile by viewModel.profile.collectAsState()
+    // The shared focus hour changes what Start Focus and the prompt under the ring say ([CAFE-08]).
+    val cafeState by cafeViewModel.uiState.collectAsStateWithLifecycle()
 
     HomePage(
         topBar = {
@@ -50,7 +55,9 @@ fun HomeScreen(
             )
         },
         onFocusClick = onNavigateToFocus,
-        cafeCard = { CafeHomeCard(cafeViewModel, modifier = Modifier.padding(top = 8.dp)) }
+        cafeCard = { CafeHomeCard(cafeViewModel, modifier = Modifier.padding(top = 8.dp)) },
+        startLabel = startFocusLabel(cafeState),
+        prompt = homePromptText(cafeState)
     )
 }
 
@@ -60,6 +67,8 @@ fun HomePage(
     topBar: @Composable () -> Unit,
     onFocusClick: () -> Unit,
     cafeCard: @Composable () -> Unit = {},
+    startLabel: String = stringResource(R.string.home_start_focus),
+    prompt: String = stringResource(R.string.home_ready_prompt),
 ) {
 
     val ringColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -85,7 +94,7 @@ fun HomePage(
                     .padding(horizontal = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Café hours banner: the next café hour, who is here now, "Save me a seat".
+                // The compact shared focus hour card; its details are one tap away in a sheet.
                 cafeCard()
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -97,7 +106,7 @@ fun HomePage(
                         .padding(top = 24.dp)
                         .size(ringSize)
                 ) {
-                    // Outer Ring
+                    // Outer Ring: plain in every state, no countdown in it ([CAFE-08]).
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
                             color = ringColor,
@@ -108,6 +117,7 @@ fun HomePage(
                     // Start Focus Capsule Button
                     Button(
                         onClick = onFocusClick,
+                        modifier = Modifier.testTag(HOME_START_FOCUS_TAG),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.tertiary
@@ -123,7 +133,7 @@ fun HomePage(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.home_start_focus),
+                                text = startLabel,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onTertiary
                             )
@@ -135,7 +145,8 @@ fun HomePage(
 
                 // Description Text
                 Text(
-                    text = stringResource(R.string.home_ready_prompt),
+                    text = prompt,
+                    modifier = Modifier.testTag(HOME_PROMPT_TAG),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
@@ -149,3 +160,5 @@ fun HomePage(
 }
 
 const val HOME_SCROLL_TAG = "home_scroll"
+const val HOME_START_FOCUS_TAG = "home_start_focus"
+const val HOME_PROMPT_TAG = "home_prompt"

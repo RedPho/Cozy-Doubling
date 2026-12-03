@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -102,40 +103,11 @@ fun OasisPage(
                         selected = selected,
                         onClick = { onTabSelected(tab) }
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp, vertical = 12.dp)
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (tab == OasisSubTab.FRIENDS && pendingRequestsCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge {
-                                            Text(text = pendingRequestsCount.toString())
-                                        }
-                                    }
-                                ) {
-                                    Text(
-                                        text = stringResource(tab.titleRes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = stringResource(tab.titleRes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                        OasisTabLabel(
+                            title = stringResource(tab.titleRes),
+                            selected = selected,
+                            badgeCount = if (tab == OasisSubTab.FRIENDS) pendingRequestsCount else 0
+                        )
                     }
                 }
             }
@@ -166,3 +138,37 @@ fun OasisPage(
         }
     }
 }
+
+/**
+ * One sub-tab's label. A count (pending friend requests) sits beside the label, not in a BadgedBox,
+ * which draws the badge over the label's end ("Frien①").
+ */
+@Composable
+internal fun OasisTabLabel(title: String, selected: Boolean, badgeCount: Int) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 4.dp, vertical = 12.dp)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.testTag(OASIS_TAB_LABEL_TAG)
+        )
+        if (badgeCount > 0) {
+            Spacer(Modifier.width(4.dp))
+            Badge(modifier = Modifier.testTag(OASIS_TAB_BADGE_TAG)) {
+                Text(text = badgeCount.toString())
+            }
+        }
+    }
+}
+
+internal const val OASIS_TAB_LABEL_TAG = "oasis_tab_label"
+internal const val OASIS_TAB_BADGE_TAG = "oasis_tab_badge"

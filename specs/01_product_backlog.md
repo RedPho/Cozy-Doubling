@@ -318,7 +318,7 @@ As a returning user, I want my authentication session token to be securely persi
 - If the device is offline on cold start with a stored token, retain the token and display the offline recovery dialog rather than logging the user out ([AUTH-04]).
 - **The connection page is for real outages, not blips.**
   - When checking the saved login fails for any reason other than a rejected token (no network yet, timeout, server error), the app retries quietly behind the splash screen after 1, 2 and 4 seconds. Only after that does the connection page appear. Checks never run twice at once.
-  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline.
+  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline. When the default network is lost with nothing to replace it (Wi-Fi and mobile data both off), it is offline, even while Android still names the lost network as active.
   - The page clears by itself: it retries after 3, 10 and then every 30 seconds, at once when the network comes back or the app comes to the front, and goes away as soon as the login check succeeds. "Try again" stays for the impatient.
 - Signing out or deleting the account immediately wipes the persisted token ([AUTH-06], [AUTH-07]).
 
@@ -819,7 +819,7 @@ As a user, I want to view my list of friends along with their most recent focus 
 - For each friend, the list displays:
   - Display name and player tag
   - Duration of their most recent completed session in minutes (if available)
-  - Date/time of their most recent completed session (if available)
+  - When their most recent completed session ended (if available), as a relative time in the phone's language ("2 hours ago", "vor 2 Stunden"). The server sends `end_time` as UTC ISO-8601 (Python `isoformat()`, no zone); the app reads it as UTC.
   - The task description of their last completed task (if available)
   - Date they became friends (`accepted_at`)
 - If a friend has not yet completed any sessions, their card displays gracefully without session statistics (fields are nullable).
@@ -1007,7 +1007,7 @@ As a user, I want one Oasis **Themes** tab where I see every theme, can buy it a
   | buyable with Leaves, balance ≥ price | the price: confirm "Unlock and use?", then buy **and** apply ([SHOP-02]) |
   | buyable with Leaves, balance < price | the price, not tappable, with "N more Leaves needed" |
   | premium, not Supporter | "Get Pass": scrolls to the Cozy Supporter card |
-- **Order:** the theme in use, other owned themes (System Default first), themes to buy (cheapest first), Supporter-only themes, then the Cozy Supporter card.
+- **Order (fixed):** System Default, themes bought with Leaves (cheapest first), Supporter themes, then the Cozy Supporter card. Using or buying a theme, the balance or a Supporter Pass never moves a card (`ThemeShelfTest.orderIsFixedDefaultThenCheapestLeafThemesThenSupporter`).
 - System Default is always listed once, always owned ([THEME-01]).
 - The top bar's Leaves counter opens this tab.
 - Supporter passes display real localized pricing retrieved from Google Play Billing.
@@ -1138,15 +1138,15 @@ As a supporter, I want a direct link to manage or cancel my subscription in Goog
 **Priority:** High
 
 ### Description
-As a user on the Oasis Themes tab, I want the themes I own or have unlocked to come first, ready to use, so that I can choose which look to apply to my app.
+As a user on the Oasis Themes tab, I want the themes I own or have unlocked marked "Use", in a list that keeps its order, so that I can choose which look to apply to my app.
 
 ### Business Rules & Constraints
-- Owned themes (shown with "Use", right after the theme in use):
+- Owned themes (shown with "Use"; the list keeps its fixed order, see [SHOP-01]):
   1. **System Default Theme:** Always owned and available.
   2. **Purchased Themes:** Themes acquired with leaves by this user.
   3. **Supporter Themes:** Premium themes unlocked via an active Supporter Pass.
 - If a user is not a supporter, unpurchased premium themes show "Get Pass" instead of "Use".
-- The theme in use is listed first, outlined, and marked "In use".
+- The theme in use stays in its place in the list, outlined and marked "In use".
 - The server-side ownership table is still called `user_inventory`; only the separate Inventory screen is gone.
 
 ### Acceptance Criteria
@@ -1403,6 +1403,7 @@ As a user with large system accessibility font sizes or entering long text, I wa
 
 ### Business Rules & Constraints
 - **Font Scale Cap (`CozyDoublingTheme`):** `LocalDensity.fontScale` is bounded via `TextLimits.clampFontScale` (`0.85f..1.25f`).
+- **Top bar:** "Cozy Doubling" stays on one line and clear of the Leaves pill; on a small phone at large font sizes it shrinks a little (down to 14sp) instead of wrapping.
 - **Input & Server Bounds:**
   - Display Name: max **30** characters (`ProfileUpdateRequest`, `UserRegisterRequest`, `SettingsPage`, `SettingsViewModel`, `/ws/room`).
   - Focus Task Text: max **120** characters (`FinishSessionRequest`, `FocusRoomPage`, `FocusRoomViewModel`, `/ws/room`).
@@ -1413,6 +1414,7 @@ As a user with large system accessibility font sizes or entering long text, I wa
 ### Acceptance Criteria
 - [x] Given OS font scale is set to `2.0x`, `CozyDoublingTheme` clamps effective `fontScale` to `1.25f`.
 - [x] Given a user types or sends a 50-char display name or 200-char task/report, UI and backend enforce limits cleanly without layout breakage.
+- [x] On a 360dp phone at 100% and 125% font with a five-digit Leaves balance, the app name in the top bar is one line, not cut off, and at least 4dp clear of the Leaves pill (`TopBarLayoutTest`; passes on an emulator, 2026-12-03).
 
 ---
 
@@ -1434,6 +1436,7 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - **Shared values are shown in the reader's language.** A value another phone sends (the room's "No active task") keeps its English wire value for 2.0.0 apps; 2.1+ shows it in the reader's language.
 - **Nothing is cut off on short screens.** Pages scroll when their content is taller than the screen (a tablet or phone in landscape, a large font): Journey, Home, Settings, Sign-in, Session Summary and the connection screen. Dialog lists scroll, and the room's task list takes at most a quarter of the screen (240dp max), so the room stays visible on a landscape phone.
 - French uses `vous` everywhere, including The Long Table and friend pushes.
+- **Counts sit beside their label.** A count on a label (pending friend requests on the Oasis "Friends" tab) goes next to the text, not in Material's `BadgedBox`, which draws the badge over the label's end ("Frien①").
 
 ### Acceptance Criteria
 - [x] Zero untranslated non-brand string keys missing from any supported locale `strings.xml` (`StringResourcesTest.everyEnglishStringIsTranslatedIntoEveryLanguage`; `lintDebug` reports no `MissingTranslation`).
@@ -1443,6 +1446,7 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - [x] Screens and ViewModels contain no hard-coded English (`PhoneLanguageAndSmallScreenTest.screensAndViewModelsHaveNoHardCodedEnglish`); the Journey labels, friend snackbars, purchase and restore toasts, and the friend activity notification channel are translated.
 - [x] Every refused friend request has a server code and its own translated message (`everyServerFriendRequestCodeBecomesAFailureTheAppTranslates`, `everyFriendRequestOutcomeHasItsOwnMessage`; backend `test_friend_request_outcomes_carry_a_code_the_app_translates`).
 - [x] On a 260dp-tall screen the Journey focus time and the Home prompt can be scrolled into view (`SmallScreenLayoutTest`, on a device); full-screen pages scroll (`fullScreenPagesScroll`).
+- [x] On a 360dp phone, in all 6 languages at 100% and the largest font the app allows, the Friends count sits beside its label and no Oasis tab label is cut off (`OasisTabsLayoutTest`, on a device, 2026-12-03).
 
 ---
 ---
@@ -1457,11 +1461,11 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - Home card, room line and a calm notifications nudge
 - 3× Leaves for focus minutes at the table and a stamp card with rewards
 
-**Planned rename (`[CAFE-08]`):** the event becomes **"Shared focus hour"** and the Home card becomes a compact card with a details sheet. Until it ships, the rules below describe the app.
+**Renamed by `[CAFE-08]` (implemented after 2.1.0, not yet released):** the event is now **"Shared focus hour"** and the Home card is a compact card with a details sheet. `[CAFE-08]` replaces the Home card, seat button, seat lines, "+N since you saved" chip and wording rules of `[CAFE-01]`–`[CAFE-07]`; their server rules, pushes (apart from wording), Leaves and stamps still apply as written. 2.1.0 on Google Play still shows "The Long Table".
 
-**Naming rule:** people read **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
+**Naming rule:** people read **"Shared focus hour"** (`tr` Ortak odak saati, `de` Gemeinsame Fokusstunde, `es` Hora de enfoque compartida, `fr` Heure de concentration partagée, `it` Ora di concentrazione condivisa; `[CAFE-08]`). The reward theme keeps the name **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
 
-**Wording rule:** the focus room never closes. The Long Table is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
+**Wording rule:** the focus room never closes. The shared focus hour is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
 
 ---
 
@@ -1491,7 +1495,7 @@ As someone who body-doubles, I want one shared time each day when everyone sits 
 - [x] Given the phone clock is 5 minutes behind the server, then the countdown is still right (`CafeHoursTest`).
 - [x] Local time is right in Istanbul, Berlin, New York, Los Angeles and Kolkata, across both daylight-saving switches; "today"/"tomorrow" follows the local day.
 - [x] Countdowns round minutes up and never show 0.
-- [ ] Given the table is about 3 hours away, then Home shows `"The Long Table · …"`, the seat line, the `"3× Leaves"` chip and `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given the table is about 3 hours away, then Home shows `"The Long Table · …"`, the seat line, the `"3× Leaves"` chip and `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - Is one café hour a day the right number? A second hour is a config change.
@@ -1517,7 +1521,7 @@ As someone planning to come to The Long Table, I want to save a chair and see th
 - [x] Given today's café hour has ended, then seats refer to tomorrow's.
 - [x] Given the account is deleted, then its seats are gone.
 - [x] Given another phone has Home open, then a seat saved elsewhere shows there within 15 s; nothing polls while the app is in the background (`CafeHoursTest` cadence; lifecycle-aware collection in `CafeUi.kt`).
-- [ ] Given a signed-in user taps "Pull up a chair", then it shows `"Your chair is saved"` and the seat line counts them in; tapping again gives the chair up (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a signed-in user taps "Pull up a chair", then it shows `"Your chair is saved"` and the seat line counts them in; tapping again gives the chair up (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - None.
@@ -1666,7 +1670,7 @@ As a regular, I want my visits to add up to something, without a streak that pun
 - [x] An invalid `CAFE_*` reward value refuses to boot; an existing database gets the new columns on boot.
 - [x] Deleting the account deletes its stamps.
 - [x] The app maps bonus, stamp and card rewards to summary lines, and an older server to none (`LongTableTest`).
-- [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - A locked "N/10 stamps" card for the theme on the Themes tab too, once the Themes tab and this branch are both merged (the Home card already previews it). Moved to the backlog by `[CAFE-08]`, which puts the reward in the details sheet.
@@ -1675,7 +1679,7 @@ As a regular, I want my visits to add up to something, without a streak that pun
 
 ## [CAFE-08] Shared Focus Hour: Compact Home Card, Details Sheet & Rename
 **Priority:** High  
-**Status:** `Planned` (next release after 2.1.0)
+**Status:** `Implemented` (2.2.0, `versionCode 12`)
 
 ### Description
 As someone opening the app, I want Start Focus to be the first thing I see, and the daily shared hour to read as a short, honest invitation that anyone can take up, with the details one tap away.
@@ -1746,23 +1750,35 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - First session summary of a new account: one line, `"Every day at 21:00 there's a shared focus hour. Anyone can drop in."`
 
 **Layout**
-- No fixed heights on anything holding text; the card grows with the font scale (up to 200%) and Home scrolls, as it already does.
-- Chips and the button sit in a `FlowRow`: they move to the next line instead of overflowing (long languages, large fonts, small phones).
+- No fixed heights on anything holding text; the card grows with the font scale and Home scrolls, as it already does. The app caps the font scale at 125% ([UI-01]); the card is still checked at 200%, so it holds if that cap is ever raised.
+- Chips and the button never overflow (long languages, large fonts, small phones): when chips and button fit on one line, the chips sit at the left and the button at the right; otherwise the chips wrap in a `FlowRow` and the button spans the card's width under them. The button never floats alone at the right of its own line.
 - With a compact window height (Material window size class, e.g. a phone in landscape) the card always uses the Later layout without the people line, even while highlighted.
 - Every tap target is at least 48×48dp, including the button and the nudge's ✕.
 - All copy in the 6 app languages, through plurals for every count; French uses "vous".
 
 ### Acceptance Criteria
-- [ ] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing.
-- [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling.
-- [ ] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (unit test on the line logic).
-- [ ] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (backend test on `faces`); an older server without `faces` shows the count only.
-- [ ] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest`).
-- [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat.
-- [ ] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now".
-- [ ] "+N since you saved" and its stored count are gone; no string, test or preference refers to them.
-- [ ] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme.
-- [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes.
+- [x] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing, and "I'll be there" keeps its label on one line (`SharedFocusHourLayoutTest.startFocusIsFullyVisibleWithoutScrollingOnA360x640PhoneInEveryState`; passes on an emulator, 2026-12-03).
+- [x] At 200% font, in landscape and in German, no text in the card is cut off, overlaps or sticks out of the card, and Start Focus is reachable by scrolling (`SharedFocusHourLayoutTest`; passes on an emulator, 2026-12-03; screenshots checked by eye).
+- [x] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (`SharedFocusHourTest.peopleLineBeforeTheHourHasARowForEveryCase`, `peopleLineDuringTheHourCountsPeopleInTheRoom`).
+- [x] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (`backend/tests/test_cafe_hours.py::test_faces_*`; removing the block filter on purpose makes them fail); an older server without `faces` shows the count only (`LongTableTest.statusParsesFacesAndOlderServersShowTheCountOnly`, `SharedFocusHourTest.duringTheHourAtMostFourInitialsThenPlusN`).
+- [x] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest.citiesFollowThePhonesTimeZoneSetting`, `theAppNeverAsksForLocation`).
+- [x] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat (`[E2E-12]`, passes on an emulator, 2026-12-03; both buttons call the same `CafeViewModel.onToggleSeat`). The E2E runs with notifications allowed, so it checks the nudge stays hidden; the sheet's nudge itself is covered by the placement tests and was seen in the sheet screenshots.
+- [x] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now" (`SharedFocusHourTest.nudgeIsOnTheCardOnlyRightAfterIllBeThereWithNotificationsOff`). Seeing it on a real phone with notifications off is a manual check (pending).
+- [x] "+N since you saved" and its stored count are gone; no string, test or preference refers to them (`LongTableTest.theRemovedSinceYouSavedChipLeavesNoTrace`; 2.1.0's preferences file is deleted on start).
+- [x] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme (`LongTableTest.everyLanguageHasTheLongTableStringsWithTheSamePlaceholders`; backend `test_message_wording*`; `docs/privacy-policy.html`).
+- [x] `[E2E-12]` finds every element in its new place (card or sheet) and passes (emulator, 2026-12-03; 4 runs in a row).
+
+### Implementation Notes
+- **Line 1 before the hour:** `"…tonight at 21:00"` when the hour starts at 17:00 or later on the phone's today, `"…today at 09:00"` for an earlier hour today, `"…tomorrow at 21:00"` otherwise, so a Tokyo phone never reads "tonight at 03:00".
+- **Pushes:** the opening push carries `hour_end_ms`, so the app says `"3× Leaves until 22:00."` in the phone's own time zone. The server does not know that time zone, so its English fallback names no clock time: `"You said you'd be there. 3× Leaves for every focus minute during the hour."` An older server without `hour_end_ms` gets the same wording from the app. The heads-up title goes through plurals.
+- **`faces`** is sent only while the hour is on (empty otherwise): initials (at most two letters, `"?"` for an empty name) and a colour seed `0..7` from a hash of the user id. The caller never sees their own face; the server checks blocks in the database and in the room's own block sets.
+- **Nudge copy:** the sheet uses the same one-line nudge as the card (`"🔔 Get a reminder 15 min before · Turn on · ✕"`); ✕ reads "Not now" to screen readers. It wraps under the text when a long language or large font needs it.
+- **First session:** session responses carry `first_session` (no earlier finished session for the account); the summary then shows the invite line with the next hour's local time. Older servers leave it out and the line is not shown.
+- **Compact height:** the window height under 480dp (Material's compact height class) keeps line 1 and the chip row; the people line and the reward hint are left out.
+- **Test tags added beyond the list above:** `cafe_title`, `cafe_people_line` (the card's line 2), `cafe_reward_hint`, `cafe_card_nudge` (the card's one-line nudge), `cafe_cit- **Button and chips:** `ChipsAndButton` in `CafeUi.kt` picks one of two arrangements from one-line widths: one row (chips left, button right, both centred) or stacked (chips, then a full-width button with a centred label). A `FlowRow` with a weighted button was tried first and left "✓ You'll be there" floating alone at the right of its own line. The card's button is a compact filled button (outlined with the card's text colour once saved), with a 48dp tap target that the layout test checks. Chips have 8dp sides so Later fits on one line at 360dp. Clock times use non-breaking spaces, so "PM" never wraps alone.ater fits on one line at 360dp. Clock times use non-breaking spaces, so "PM" never wraps alone. The outlined "✓ You'll be there" uses the card's text colour, readable on the warm highlight.
+- **Checking for cut-off text:** `TextLayoutResult.hasVisualOverflow` reports every text narrower than its parent as overflowing (the paragraph is laid out at the full width, then the box shrinks), so `SharedFocusHourLayoutTest` checks ellipsized lines, height overflow, glyphs wider than the box, and text outside the card, using unclipped bounds because Home may be scrolled.
+- **Retired data:** 2.1.0's `cozy_long_table_seat` preferences file (the "+N since you saved" count) is deleted when the app starts.
+- **Translations** are proposals for a native speaker to check, including the city names and the renamed Settings, channel and banner texts (`"A heads-up before the shared focus hour starts"`).
 
 ### Open Questions
 - None.
@@ -1789,10 +1805,10 @@ As a user, I want one place in Settings to see whether notifications reach me an
 
 ### Business Rules & Constraints
 - **Settings > Notifications** sits above Focus & Safety and contains, in order:
-  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
-  2. **Long Table reminders** switch (`[CAFE-03]`).
+  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before the shared focus hour starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
+  2. **Shared focus hour reminders** switch (`[CAFE-03]`; "Long Table reminders" in 2.1.0, renamed by `[CAFE-08]`).
   3. **Friend activity** switch (`[SOC-07]`).
-  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"The Long Table"`, `"Friend Activity"` and `"Friend requests"` channels).
+  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Shared focus hour"` (2.1.0: `"The Long Table"`), `"Friend Activity"` and `"Friend requests"` channels).
 - The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
 - Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
 - A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.
@@ -1804,7 +1820,7 @@ As a user, I want one place in Settings to see whether notifications reach me an
 - [x] The Settings banner shows whenever notifications are off, even after Home gave up (`NotificationSettingsTest`).
 - [x] A pending tap wins over the last server answer and is cleared only by its own save.
 - [x] The app sends only the changed switch, keeps the last answer on failure, and forgets it on sign-out.
-- [ ] Given notifications are allowed, then no banner shows and both switches round-trip to the server (`[E2E-12]`, automated; first emulator run pending).
+- [x] Given notifications are allowed, then no banner shows and both switches round-trip to the server (`[E2E-12]`, passes on an emulator, 2026-12-03).
 - [ ] On a real phone with notifications off, the banner shows each time Settings opens and disappears after Turn on (manual check pending).
 
 ### Open Questions

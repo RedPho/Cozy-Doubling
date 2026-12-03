@@ -93,8 +93,8 @@ data class ThemeCardUi(val theme: ShopItemUiState.Theme, val action: ThemeAction
 /**
  * One list of themes where each can be seen, bought and used, replacing the old Shop + Inventory split.
  *
- * Order: the theme in use, other owned themes (System Default first), themes to buy with Leaves
- * (cheapest first), then Supporter-only themes.
+ * Order, fixed whatever is in use or owned: System Default, themes bought with Leaves (cheapest first),
+ * then Supporter themes. Using or buying a theme never moves its card.
  */
 object ThemeShelfPresenter {
     const val DEFAULT_THEME_ID = "system_default"
@@ -124,20 +124,15 @@ object ThemeShelfPresenter {
             ThemeCardUi(theme.copy(isOwned = owned(theme), isEquipped = action == ThemeAction.InUse), action)
         }
 
+        // A fixed order: using, buying or a Supporter Pass never moves a card under the user's finger.
+        // Same price keeps the server's order (the sort is stable).
         return cards.sortedWith(
             compareBy<ThemeCardUi>(
-                { rank(it.action) },
                 { if (it.theme.id == DEFAULT_THEME_ID) 0 else 1 },
-                { if (it.action is ThemeAction.Buy || it.action is ThemeAction.NeedLeaves) it.theme.leafPrice else 0 }
+                { if (it.theme.isPremium) 1 else 0 },
+                { it.theme.leafPrice }
             )
         )
-    }
-
-    private fun rank(action: ThemeAction): Int = when (action) {
-        ThemeAction.InUse -> 0
-        ThemeAction.Use -> 1
-        is ThemeAction.Buy, is ThemeAction.NeedLeaves -> 2
-        ThemeAction.GetSupporter -> 3
     }
 }
 

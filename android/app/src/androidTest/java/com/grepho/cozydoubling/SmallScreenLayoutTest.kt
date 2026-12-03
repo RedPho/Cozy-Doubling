@@ -61,8 +61,8 @@ class SmallScreenLayoutTest {
                         topBar = {},
                         onFocusClick = {},
                         cafeCard = {
-                            // Stands in for a Long Table card with its stamp row, as tall as the screen.
-                            Text("Long Table card")
+                            // Stands in for a shared focus hour card, as tall as the screen.
+                            Text("Shared focus hour card")
                             Spacer(Modifier.height(280.dp))
                         }
                     )

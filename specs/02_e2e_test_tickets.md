@@ -17,14 +17,16 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 - Starts Uvicorn (`app.main:app`) backed by a fresh ephemeral SQLite DB (`DATABASE_URL`) seeded via standard startup catalog seeding (`sync_catalog`).
 - Runs a test-only `ThreadingHTTPServer` coordinator (`E2eCoordinator`) offering `/kv`, `/barrier`, and `/abort` endpoints over `adb reverse`.
 - Boots/attaches 2 dedicated emulators (`Medium_Phone_API_37.0` and `Medium_Phone_API_37.0_2`), disables Wi-Fi and enables cellular data on the 2nd emulator, disables animations, and grants `POST_NOTIFICATIONS`.
-- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and installs across both devices.
+- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and `-PrevenueCatPublicKey=` (empty: the build uses simulated Supporter purchases even when `local.properties` holds the real key, which would open the Google Play sheet over the app) and `-PgoogleWebClientId=` (empty: Google Sign-In uses the debug mock token instead of the real Google sheet), and installs across both devices.
+- Pins the isolated backend's RevenueCat settings: `REVENUECAT_SECRET_KEY` empty (so `/api/subscriptions/sync` trusts the debug client instead of asking the real RevenueCat about test users, even when `backend/.env` holds the key) and `REVENUECAT_WEBHOOK_AUTH` at the development default that `BackendTestHelper` sends.
+- Waits until `dumpsys connectivity` shows a connected network with `INTERNET`; it reads both `CONNECTED/CONNECTED` (older images) and `CONNECTED extra` (API 37). Unit tests: `scripts/tests/test_run_e2e.py`.
 - Uses **no simulated peer clients** for multi-user tests: all multi-user tests run real Android apps on both emulators concurrently.
 - Production code outside `data/` and `core/di/` must never import `data.*`, `okhttp3.*`, or `@SerialName`.
 
 ### Acceptance Criteria
 - [x] Running `python scripts/run_e2e.py` executes 1-device and real 2-device suites and cleans up all temporary resources.
 - [x] `ArchitectureBoundaryTest` passes with zero violations after any semantic `testTag` / UI updates.
-- [x] Every E2E test resets `ServiceLocator` and `LocalTaskDataSource` cleanly before running.
+- [x] Every E2E test resets `ServiceLocator` and `LocalTaskDataSource` cleanly before running, and starts signed out: `resetAppState()` clears the saved login token, so a test never opens Home as the previous test's user.
 
 ---
 
@@ -32,7 +34,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** Critical  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[AUTH-01]`, `[AUTH-02]`, `[AUTH-03]`, `[AUTH-06]`, `[AUTH-07]`  
-**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`  
+**Status:** Passes on an emulator (`Medium_Phone_API_37.0`, 2026-12-03). It had failed three steps: Google Sign-In opened the real Google sheet when `local.properties` holds `GOOGLE_WEB_CLIENT_ID` (the harness now builds with it empty); the leaf-shortcut step waited for `"Cozy Supporter"` without scrolling to the end of the Themes list; and the Settings checks expected the old version `"1.1.0 (9)"` (now read from `BuildConfig`) and a tappable Save for a blank name (Save is now disabled while the name is blank).
 
 ### Happy Path Scenarios
 1. **New Email Auto-Registration & Login:** Open Reviewer Access dialog → enter new email & password → submit → lands on Home screen with `"Start Focus"` visible.
@@ -128,7 +131,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[SHOP-01]`, `[SHOP-02]`, `[SHOP-03]`, `[SHOP-04]`  
-**Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`
+**Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`  
+**Status:** Passes on an emulator (`Medium_Phone_API_37.0`, 2026-12-03, 4 runs in a row, the last within the full single-device tier; also covers E2E-08 and the E2E-11 theme items). It had failed both tests: the second test started signed in as the first test's user (saved token), so the Login screen never came; the build used the real RevenueCat key, so a pass opened Google Play over the app; the debug build's simulated store offered `pass_monthly`/`pass_yearly`/`pass_lifetime` while the catalog's `iap_id`s are the live IDs (`cozy_supporter:monthly`, `cozy_supporter:yearly`, `cozy_supporter_lifetime`), so the Supporter card was hidden; and the backend used the real RevenueCat secret from `backend/.env`, so `/api/subscriptions/sync` answered 503. See `[E2E-01]` for the harness rules that now prevent each.
 
 ### Happy Path Scenarios
 1. **Browse Seeded Catalog:** `"Cozy Supporter"` (`"Monthly"`, `"Yearly"`, `"Lifetime"`), `"Peach Blossom"`, `"Midnight Velvet"`.
@@ -184,7 +188,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** Medium  
 **Type:** Edge Cases (already automated; this ticket records what the test classes refer to as E2E-11)  
 **Linked Specs:** `[AUTH-02]`, `[AUTH-05]`, `[AUTH-07]`, `[SOC-05]`, `[THEME-02]`, `[SHOP-03]`  
-**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`  
+**Status (2026-12-03):** passes on an emulator. `FriendsSingleDeviceEdgeCasesE2eTest` had failed three steps: it looked for the content description `"Add Friend"` (the button reads `"Add a Friend"`; tests now find it by the `friends_add_button` tag); it tapped "Send Request" with a blank code (the button is now disabled while the code is blank); and "No Internet" never showed with Wi-Fi and data off, a real app bug: `ConnectivityObserver` asked `activeNetwork` while it still named the network just lost, so it reported online. It now treats that network as offline.
 
 ### Happy Path & Edge Case Scenarios
 1. **Login & Settings UI Edge Cases:** cancel the email dialog, whitespace-only input keeps submit disabled, unknown email does not create an account, duplicate registration and wrong password show generic errors.
@@ -194,22 +199,22 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ---
 
-## [E2E-12] The Long Table & Notification Settings E2E
+## [E2E-12] Shared Focus Hour & Notification Settings E2E
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
-**Linked Specs:** `[CAFE-01]`, `[CAFE-02]`, `[CAFE-05]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
-**Planned change:** `[CAFE-08]` moves the seat line, stamp cups, reward preview and nudge into a details sheet and renames the event; update steps 1, 2 and 4 and the copy below when it ships.  
+**Linked Specs:** `[CAFE-08]`, `[CAFE-01]`, `[CAFE-02]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
 **Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
-**Status:** Automated and compiled; first emulator run pending.
+**Status:** Updated for `[CAFE-08]` (compact card and details sheet); passes on an emulator (2026-12-03, 4 runs in a row).
 
 ### Setup
-`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm "The Long Table · today at …" state and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`.
+`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm Later state (`"Shared focus hour · … at …"`) and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`, and the runner turns autofill off on the emulator (`autofill_service null`): otherwise "Save password to Google Password Manager" opens over the app after registering and takes window focus, and Espresso's back press fails at random. The card is one clickable surface, so the test finds its chips and lines in the unmerged semantics tree; a chip's tag is on its surface and its words are the text inside it.
 
 ### Happy Path & Edge Case Scenarios
-1. **Home Long Table Card:** after registering, Home shows the card with `"The Long Table · …"`, the live people line, the seat line, the `"3× Leaves"` chip, the stamp cups with `"0/10 stamps"`, and the reward preview `"Fill the card to unlock The Long Table theme"` with its colour tile.
-2. **Pull Up a Chair & Give It Up:** tap → `"Your chair is saved"` and the seat line counts me in (`"You're first at the table…"` or `"You and N others…"`); tap again → `"Pull up a chair"`.
-3. **No Nagging When Allowed:** with notifications allowed, neither the Home nudge nor the Settings `"Notifications are off"` banner shows.
-4. **Settings > Notifications Round Trip:** Friend activity off, then Long Table reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
+1. **Compact Home Card:** after registering, Home shows `cafe_home_card` with `"Shared focus hour · …"`, the `"3× Leaves"` chip (`cafe_leaves_chip`), `"☕ 0/10"` (`cafe_stamp_chip`), **I'll be there** (`cafe_seat_button`) and, for a new person, `"Fill the card to unlock a special theme ›"`.
+2. **Details Sheet:** tapping the card opens `cafe_details_sheet` with the description (`"…Anyone can drop in."`), the two cities (`cafe_cities`), the stamp row with `"0/10"` (`cafe_stamp_row`), and the reward `"Fill the card to unlock a special theme"` with its colour tile (`cafe_card_reward_tile`).
+3. **I'll Be There & Give It Up:** **I'll be there** in the sheet (`cafe_sheet_seat_button`) → `"✓ You'll be there"`, and the sheet's line (`cafe_seat_line`) counts me in (`"You and N others…"`, or `"3× Leaves between …"` when I am the only one). Closing the sheet, the card's button reads `"✓ You'll be there"` too (one seat); tapping it gives the place up → **I'll be there**.
+4. **No Nagging When Allowed:** with notifications allowed, neither the card's nudge (`cafe_card_nudge`), the sheet's nudge (`cafe_notification_nudge`) nor the Settings `"Notifications are off"` banner shows.
+5. **Settings > Notifications Round Trip:** Friend activity off, then Shared focus hour reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
 
 ### Not Covered Here (manual)
 - The Settings banner and Home nudge with notifications blocked (revoking the permission restarts the app process); covered by `NotificationSettingsTest` / `CafeHoursTest` policy tests and the manual checks in `[CAFE-04]` and `[NOTIF-01]`.

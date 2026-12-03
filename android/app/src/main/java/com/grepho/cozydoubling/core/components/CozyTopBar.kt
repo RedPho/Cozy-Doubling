@@ -1,6 +1,8 @@
 package com.grepho.cozydoubling.core.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -18,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grepho.cozydoubling.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -30,7 +33,7 @@ fun CozyTopBar(
 ) {
     TopAppBar(
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
                 // Leaf Logo
                 Icon(
                     imageVector = Icons.Default.Eco, // Using Eco as a placeholder for the leaf
@@ -39,10 +42,16 @@ fun CozyTopBar(
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                // One line always: at large font sizes on a small phone it shrinks a little instead of
+                // wrapping under itself and running into the Leaves pill.
+                val titleStyle = MaterialTheme.typography.titleLarge
+                BasicText(
                     text = appName,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    style = titleStyle.copy(color = MaterialTheme.colorScheme.primary),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = titleStyle.fontSize),
+                    modifier = Modifier.weight(1f, fill = false).testTag(TOP_BAR_TITLE_TAG)
                 )
             }
         },
@@ -90,3 +99,6 @@ fun CozyTopBar(
         )
     )
 }
+
+/** The app name in the top bar. */
+const val TOP_BAR_TITLE_TAG = "top_bar_title"

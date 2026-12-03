@@ -54,16 +54,18 @@ class ThemeShelfTest {
     }
 
     @Test
-    fun orderIsInUseThenOwnedThenCheapestToBuyThenSupporter() {
-        assertEquals(
-            listOf("owned_one", "system_default", "peach", "forest", "velvet"),
-            shelf(equipped = "owned_one", leaves = 150).map { it.theme.id }
+    fun orderIsFixedDefaultThenCheapestLeafThemesThenSupporter() {
+        val order = listOf("system_default", "peach", "owned_one", "forest", "velvet")
+        // Using, owning, the balance or a Supporter Pass never moves a card.
+        assertEquals(order, shelf(leaves = 150).map { it.theme.id })
+        assertEquals(order, shelf(equipped = "owned_one", leaves = 150).map { it.theme.id })
+        assertEquals(order, shelf(equipped = "forest", leaves = 5000).map { it.theme.id })
+        assertEquals(order, shelf(equipped = "velvet", supporter = true).map { it.theme.id })
+        val afterBuyingPeach = ThemeShelfPresenter.present(
+            catalog.map { if (it is ShopItemUiState.Theme && it.id == "peach") it.copy(isOwned = true) else it },
+            default, "peach", false, 50
         )
-        // System Default leads the owned themes when something else is in use.
-        assertEquals(
-            listOf("system_default", "owned_one", "peach", "forest", "velvet"),
-            shelf(leaves = 150).map { it.theme.id }
-        )
+        assertEquals(order, afterBuyingPeach.map { it.theme.id })
     }
 
     @Test

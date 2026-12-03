@@ -57,7 +57,7 @@ data class FocusSession(
 
 enum class CardReward { THEME, LEAVES }
 
-/** What a finished session earned at The Long Table ([CAFE-06], [CAFE-07]). */
+/** What a finished session earned during the shared focus hour ([CAFE-06], [CAFE-07]). */
 data class LongTableResult(
     /** Extra Leaves for minutes at the table; already counted in earnedLeaves. */
     val bonusLeaves: Long = 0,
@@ -66,7 +66,9 @@ data class LongTableResult(
     val cardReward: CardReward? = null,
     val cardRewardLeaves: Long = 0,
     val stampsOnCard: Int? = null,
-    val stampsPerCard: Int? = null
+    val stampsPerCard: Int? = null,
+    /** A new account's first finished session: the summary says when the shared focus hour is ([CAFE-08]). */
+    val firstSession: Boolean = false
 )
 
 sealed class RoomSessionEvent {

@@ -75,13 +75,15 @@ data class FocusSessionDto(
     @SerialName("duration_minutes") val durationMinutes: Int = 0,
     @SerialName("end_reason") val endReason: String? = null,
     @SerialName("was_capped") val wasCapped: Boolean = false,
-    // The Long Table ([CAFE-06], [CAFE-07]); cafe_bonus_leaves is already part of earned_leaves.
+    // Shared focus hour ([CAFE-06], [CAFE-07]); cafe_bonus_leaves is already part of earned_leaves.
     @SerialName("cafe_bonus_leaves") val cafeBonusLeaves: Long = 0,
     @SerialName("stamp_earned") val stampEarned: Boolean = false,
     @SerialName("card_reward") val cardReward: String? = null,
     @SerialName("card_reward_leaves") val cardRewardLeaves: Long = 0,
     @SerialName("stamps_on_card") val stampsOnCard: Int? = null,
-    @SerialName("stamps_per_card") val stampsPerCard: Int? = null
+    @SerialName("stamps_per_card") val stampsPerCard: Int? = null,
+    // [CAFE-08]; older servers leave it out, and the summary then says nothing about the hour.
+    @SerialName("first_session") val firstSession: Boolean = false
 ) {
     fun toDomain(): FocusSession = FocusSession(
         id = id,
@@ -104,7 +106,8 @@ data class FocusSessionDto(
             },
             cardRewardLeaves = cardRewardLeaves.coerceAtLeast(0),
             stampsOnCard = stampsOnCard,
-            stampsPerCard = stampsPerCard
+            stampsPerCard = stampsPerCard,
+            firstSession = firstSession
         )
     )
 }

@@ -1,6 +1,8 @@
 package com.grepho.cozydoubling.e2e.single
 
+import com.grepho.cozydoubling.features.friends.FRIENDS_ADD_BUTTON_TAG
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -55,23 +57,24 @@ class FriendsSingleDeviceEdgeCasesE2eTest {
         composeRule.openOasisSubTab("Friends")
         composeRule.waitUntilNodeExists(hasText("YOUR CONNECT CODE"))
 
-        // Edge case: Blank/whitespace friend code is ignored cleanly without snackbar
-        composeRule.onNodeWithContentDescription("Add Friend").performClick()
+        // Edge case: a blank/whitespace friend code cannot be sent, and nothing is shown
+        composeRule.onNodeWithTag(FRIENDS_ADD_BUTTON_TAG).performClick()
         composeRule.waitUntilNodeExists(hasTestTag("friends_add_input"))
         composeRule.onNodeWithTag("friends_add_input").performTextInput("   ")
-        composeRule.onNodeWithText("Send Request").performClick()
+        composeRule.onNodeWithText("Send Request").assertIsNotEnabled()
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitUntilNodeDoesNotExist(hasTestTag("friends_add_input"))
         composeRule.onNodeWithText("Friend request sent!").assertDoesNotExist()
         composeRule.onNodeWithText("User not found").assertDoesNotExist()
 
         // Edge case: Cancel clears unsaved friend code draft when re-opening dialog
-        composeRule.onNodeWithContentDescription("Add Friend").performClick()
+        composeRule.onNodeWithTag(FRIENDS_ADD_BUTTON_TAG).performClick()
         composeRule.waitUntilNodeExists(hasTestTag("friends_add_input"))
         composeRule.onNodeWithTag("friends_add_input").performTextInput("ABCD1234")
         composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitUntilNodeDoesNotExist(hasTestTag("friends_add_input"))
 
-        composeRule.onNodeWithContentDescription("Add Friend").performClick()
+        composeRule.onNodeWithTag(FRIENDS_ADD_BUTTON_TAG).performClick()
         composeRule.waitUntilNodeExists(hasTestTag("friends_add_input"))
         composeRule.onNodeWithText("ABCD1234").assertDoesNotExist()
         composeRule.onNodeWithText("Cancel").performClick()

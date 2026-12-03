@@ -1,8 +1,10 @@
-"""Café hours API ("The Long Table" in the app): when it starts, how many people are in it,
-"Pull up a chair" (a saved seat), and the caller's own stamp card with what filling it gives.
+"""Café hours API ("Shared focus hour" in the app): when it starts, how many people are in it,
+"I'll be there" (a saved seat), and the caller's own stamp card with what filling it gives.
 
-Everything here is counts only; no names or identities of other people are returned.
+Counts only, apart from `faces`: the initials of up to 4 people in the room (the people anyone
+opening the room would see), with a colour seed. Never a name, user id or anything else about them.
 """
+import hashlib
 from typing import Optional
 
 from fastapi import APIRouter, Depends
@@ -11,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.profile import Profile
+from app.models.safety import UserBlock
 from app.models.user import User
 from app.services.auth import get_current_user_and_profile
 from app.services.cafe_hours import (
@@ -32,6 +35,40 @@ from app.services.long_table import CARD_REWARD_THEME, next_card_reward, stamps_
 from app.websockets.room_manager import focus_room_manager
 
 router = APIRouter(prefix="/api/cafe", tags=["cafe"])
+
+# How many people's initials the Home card shows while the hour is on ([CAFE-08]).
+MAX_FACES = 4
+# Colour seeds run 0..FACE_COLOURS-1: enough for neighbours to differ, too few to tell anyone apart.
+FACE_COLOURS = 8
+
+
+class CafeFaceOut(BaseModel):
+    initials: str
+    color_seed: int
+
+
+def initials_of(name: str) -> str:
+    """'Ada Lovelace' -> 'AL', 'ada' -> 'A', '' -> '?'. At most two letters, first two words."""
+    words = [w for w in (name or "").split() if w]
+    letters = "".join(w[0] for w in words[:2]).upper()
+    return letters or "?"
+
+
+def color_seed_of(user_id: str) -> int:
+    return int(hashlib.sha256(user_id.encode("utf-8")).hexdigest(), 16) % FACE_COLOURS
+
+
+def _blocked_either_way(db: Session, user_id: str) -> set[str]:
+    blocks = db.query(UserBlock).filter(
+        (UserBlock.blocker_id == user_id) | (UserBlock.blocked_id == user_id)
+    ).all()
+    return {b.blocked_id if b.blocker_id == user_id else b.blocker_id for b in blocks}
+
+
+def room_faces(db: Session, viewer_id: str) -> list[CafeFaceOut]:
+    """Up to MAX_FACES people in the room now, after blocks in both directions ([SAFE-01], [SAFE-02])."""
+    people = focus_room_manager.visible_people(viewer_id, _blocked_either_way(db, viewer_id), MAX_FACES)
+    return [CafeFaceOut(initials=initials_of(name), color_seed=color_seed_of(uid)) for uid, name in people]
 
 
 class CafeHourOut(BaseModel):
@@ -63,7 +100,7 @@ class CafeStatusResponse(BaseModel):
     seat_hour: CafeHourOut
     seats_saved: int
     my_seat: bool
-    # The Long Table rewards ([CAFE-06], [CAFE-07]): the caller's own card only.
+    # Shared focus hour rewards ([CAFE-06], [CAFE-07]): the caller's own card only.
     leaf_multiplier: int
     stamp_minutes: int
     stamps_on_card: int
@@ -73,6 +110,8 @@ class CafeStatusResponse(BaseModel):
     next_card_reward: str
     card_leaves: int
     reward_theme_palette: Optional[ThemePaletteSchema] = None
+    # [CAFE-08]: initials of up to 4 people in the room, for the Home card while the hour is on.
+    faces: list[CafeFaceOut] = []
 
 
 def _status(db: Session, profile: Profile) -> CafeStatusResponse:
@@ -105,6 +144,8 @@ def _status(db: Session, profile: Profile) -> CafeStatusResponse:
         next_card_reward=reward,
         card_leaves=rules.card_leaves,
         reward_theme_palette=palette,
+        # Only while the hour is on: the card shows them then and nothing else needs them.
+        faces=room_faces(db, profile.id) if current else [],
     )
 
 

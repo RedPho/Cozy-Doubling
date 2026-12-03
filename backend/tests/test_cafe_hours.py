@@ -59,10 +59,10 @@ def room():
     focus_room_manager.clear()
 
 
-def put_in_room(user_id: str, suffix: str = "s1"):
+def put_in_room(user_id: str, suffix: str = "s1", name: str = "Cozy Doubler"):
     key = f"{user_id}:{suffix}"
     focus_room_manager.active_participants[key] = RoomParticipantEntry(
-        user_id=user_id, presence_key=key, websocket=None, presence_data={"id": key}, blocked_ids=set()
+        user_id=user_id, presence_key=key, websocket=None, presence_data={"id": key, "name": name}, blocked_ids=set()
     )
 
 
@@ -163,19 +163,20 @@ def test_due_pushes_windows(now, expected):
 
 
 def test_message_wording():
-    assert build_heads_up_message(15) == (
-        "The Long Table starts in 15 minutes", "Pull up a chair. Everyone sits down together."
-    )
-    assert build_opening_message() == ("The Long Table has started", "Your chair is ready. Come sit down.")
+    # [CAFE-08]: the event is "Shared focus hour"; copy never claims everyone takes part.
+    assert build_heads_up_message(15) == ("Shared focus hour starts in 15 minutes", "Anyone can drop in.")
+    assert build_opening_message() == ("Shared focus hour has started", "You said you'd be there.")
 
 
 def test_message_wording_names_the_leaf_multiplier_and_never_a_head_count():
-    assert build_heads_up_message(15, multiplier=3)[1] == (
-        "Pull up a chair. 3× Leaves for every focus minute at the table."
-    )
+    assert build_heads_up_message(15, multiplier=3)[1] == "3× Leaves for every focus minute during the hour."
+    # The app says "until 22:00" in the phone's time zone; the server's fallback names no clock time.
     assert build_opening_message(multiplier=3)[1] == (
-        "Your chair is ready. 3× Leaves for every focus minute at the table."
+        "You said you'd be there. 3× Leaves for every focus minute during the hour."
     )
+    for title, body in (build_heads_up_message(15, 3), build_opening_message(3)):
+        assert "Long Table" not in title + body
+        assert "chair" not in body
 
 
 # ── Scheduler: who gets what, and never twice ───────────────────────────────
@@ -201,8 +202,8 @@ def test_heads_up_goes_to_opted_in_users_not_in_room(client, room):
     tokens, data, ttl = send.calls[0]
     assert tokens == ["tok-alice"]
     assert data["type"] == "cafe_heads_up"
-    assert data["title"] == "The Long Table starts in 15 minutes"
-    assert data["body"] == "Pull up a chair. Everyone sits down together."
+    assert data["title"] == "Shared focus hour starts in 15 minutes"
+    assert data["body"] == "Anyone can drop in."
     assert data["hour_start"] == "2026-12-02T18:00:00Z"
     assert data["tag"] == "cafe-heads_up-2026-12-02T18:00:00Z"
     assert (data["minutes"], data["multiplier"]) == ("15", "1")
@@ -237,8 +238,10 @@ def test_opening_push_only_reaches_seat_holders(client, room):
     assert tokens == ["tok-alice"]
     assert bob["profile"]["id"] not in tokens
     assert data["type"] == "cafe_opening"
-    assert data["body"] == "Your chair is ready. Come sit down."
+    assert data["body"] == "You said you'd be there."
     assert data["multiplier"] == "1"
+    # The phone words "until 22:00" in its own time zone from this.
+    assert data["hour_end_ms"] == str(int(dt.datetime(2026, 12, 2, 19, tzinfo=dt.timezone.utc).timestamp() * 1000))
     assert "people" not in data and "seats" not in data
     assert ttl == 59 * 60  # expires when the hour ends
 
@@ -642,3 +645,67 @@ def test_forgetting_never_touches_other_accounts(client):
         assert db.query(Profile).filter(Profile.id == a["profile"]["id"]).one().fcm_token is None
     finally:
         gen.close()
+
+
+# ── Faces during the hour ([CAFE-08]) ──────────────────────────────────────
+
+def test_faces_show_up_to_four_initials_only_while_the_hour_is_on(client, room, frozen):
+    alice = create_user_helper(client, "alice@cozy.com")
+    put_in_room("u1", "a", "Ada Lovelace")
+    put_in_room("u1", "b", "Ada Lovelace")  # same person on two devices shows once
+    put_in_room("u2", name="grace")
+    put_in_room("u3", name="  Alan   Mathison Turing ")
+    put_in_room("u4", name="")
+    put_in_room("u5", name="Barbara Liskov")
+    put_in_room(alice["profile"]["id"], name="Alice")  # never shown to herself
+
+    frozen(at(15, 45))
+    before = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert before["faces"] == []
+
+    frozen(at(18, 20))
+    body = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert body["people_in_room"] == 6
+    assert [f["initials"] for f in body["faces"]] == ["AL", "G", "AM", "?"]
+    for face in body["faces"]:
+        # Initials and a small colour seed only: no names, ids or anything else.
+        assert set(face) == {"initials", "color_seed"}
+        assert 0 <= face["color_seed"] < 8
+    text = str(body["faces"])
+    assert "Ada" not in text and "u1" not in text
+    # The same person keeps the same colour from one refresh to the next.
+    assert client.get("/api/cafe/status", headers=alice["headers"]).json()["faces"] == body["faces"]
+
+
+def test_faces_never_include_people_blocked_either_way(client, room, frozen):
+    frozen(at(18, 20))
+    alice = create_user_helper(client, "alice@cozy.com", name="Alice")
+    bob = create_user_helper(client, "bob@cozy.com", name="Bob Blocked")
+    carol = create_user_helper(client, "carol@cozy.com", name="Carol Blocker")
+    dave = create_user_helper(client, "dave@cozy.com", name="Dave")
+    # Alice blocks Bob; Carol blocks Alice. Both blocks are older than their room visits, so only
+    # the database knows them.
+    assert client.post("/api/safety/block", headers=alice["headers"],
+                       json={"target_id": bob["profile"]["id"]}).status_code == 200
+    assert client.post("/api/safety/block", headers=carol["headers"],
+                       json={"target_id": alice["profile"]["id"]}).status_code == 200
+    for user in (bob, carol, dave):
+        put_in_room(user["profile"]["id"], name=user["profile"]["display_name"])
+
+    alice_view = client.get("/api/cafe/status", headers=alice["headers"]).json()
+    assert [f["initials"] for f in alice_view["faces"]] == ["D"]
+    # The count stays a plain count of people in the room.
+    assert alice_view["people_in_room"] == 3
+
+    # Dave blocked nobody and sees both of the others.
+    dave_view = client.get("/api/cafe/status", headers=dave["headers"]).json()
+    assert [f["initials"] for f in dave_view["faces"]] == ["BB", "CB"]
+
+
+def test_faces_respect_a_block_made_while_sitting_in_the_room(client, room, frozen):
+    """The room's own block sets count too, before the database is read again."""
+    frozen(at(18, 20))
+    alice = create_user_helper(client, "alice@cozy.com")
+    put_in_room("u-erin", name="Erin")
+    focus_room_manager.active_participants["u-erin:s1"].blocked_ids.add(alice["profile"]["id"])
+    assert client.get("/api/cafe/status", headers=alice["headers"]).json()["faces"] == []

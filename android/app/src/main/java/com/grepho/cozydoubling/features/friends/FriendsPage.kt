@@ -1,5 +1,6 @@
 package com.grepho.cozydoubling.features.friends
 
+import android.text.format.DateUtils
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -209,7 +210,8 @@ fun FriendsPage(
             onClick = { showAddDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(24.dp),
+                .padding(24.dp)
+                .testTag(FRIENDS_ADD_BUTTON_TAG),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = CircleShape
@@ -360,7 +362,9 @@ fun FriendCard(
                 val storyText = if (friend.lastTaskText != null) {
                     stringResource(
                         R.string.friends_last_focus,
-                        friend.lastSessionDate?.take(10) ?: "",
+                        friend.lastSessionEndedAtMs?.let {
+                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                        } ?: "",
                         friend.lastSessionDuration ?: 0,
                         friend.lastTaskText
                     )
@@ -491,3 +495,6 @@ fun ReportDialog(
         }
     )
 }
+
+/** The "+" button that opens the Add a Friend dialog. */
+const val FRIENDS_ADD_BUTTON_TAG = "friends_add_button"

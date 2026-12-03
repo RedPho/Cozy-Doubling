@@ -1,7 +1,7 @@
 package com.grepho.cozydoubling.core.notifications
 
 /**
- * A café hour ("The Long Table") push, read from the FCM data the server sends ("cafe_heads_up" /
+ * A café hour ("Shared focus hour", [CAFE-08]) push, read from the FCM data the server sends ("cafe_heads_up" /
  * "cafe_opening").
  *
  * No head counts: the pushes go out before most people sit down (many join because of the push),
@@ -10,7 +10,8 @@ package com.grepho.cozydoubling.core.notifications
  */
 sealed class CafePush {
     data class HeadsUp(val minutes: Int, val multiplier: Int = 1) : CafePush()
-    data class Opening(val multiplier: Int = 1) : CafePush()
+    /** [endsAtMs] lets the phone say "until 22:00" in its own time zone; null from older servers. */
+    data class Opening(val multiplier: Int = 1, val endsAtMs: Long? = null) : CafePush()
 }
 
 object CafePushText {
@@ -20,7 +21,10 @@ object CafePushText {
             minutes = data["minutes"]?.toIntOrNull()?.takeIf { it > 0 } ?: 15,
             multiplier = multiplier(data)
         )
-        "cafe_opening" -> CafePush.Opening(multiplier = multiplier(data))
+        "cafe_opening" -> CafePush.Opening(
+            multiplier = multiplier(data),
+            endsAtMs = data["hour_end_ms"]?.toLongOrNull()?.takeIf { it > 0 }
+        )
         else -> null
     }
 

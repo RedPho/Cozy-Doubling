@@ -1,10 +1,10 @@
-"""Café hours, called "The Long Table" in the app: a few fixed daily times when everyone is invited
-into the room together.
+"""Café hours, called "Shared focus hour" in the app ([CAFE-08]; "The Long Table" in 2.1.0): a few
+fixed daily times when anyone can drop into the room and focus at the same time as others.
 
-The room never closes. Café hours drive the countdown in the app, "Pull up a chair" (a saved seat),
-two calm pushes without head counts (a heads-up to everyone shortly before opening, and "your chair
-is ready" at opening to the people who saved one), and the rewards in `long_table.py`: 3× Leaves and a stamp card.
-Code names keep "cafe"; only what people read says "The Long Table".
+The room never closes. Café hours drive the countdown in the app, "I'll be there" (a saved seat),
+two calm pushes without head counts (a heads-up to everyone shortly before it starts, and "it has
+started" to the people who said they'd be there), and the rewards in `long_table.py`: 3× Leaves and
+a stamp card. Code names keep "cafe"; only what people read says "Shared focus hour".
 
 All datetimes here are naive UTC, like the rest of the backend.
 """
@@ -206,18 +206,20 @@ class LongTableRules:
 # so a count would nearly always read "1 person" and make the table look empty. The live count is
 # on the Home card instead, where it refreshes while people arrive.
 
-def _leaves_line(multiplier: int, fallback: str) -> str:
-    return f"{multiplier}× Leaves for every focus minute at the table." if multiplier > 1 else fallback
-
-
 def build_heads_up_message(heads_up_minutes: int, multiplier: int = 1) -> tuple[str, str]:
-    title = f"The Long Table starts in {heads_up_minutes} minutes"
-    return title, "Pull up a chair. " + _leaves_line(multiplier, "Everyone sits down together.")
+    title = f"Shared focus hour starts in {heads_up_minutes} minutes"
+    body = f"{multiplier}× Leaves for every focus minute during the hour." if multiplier > 1 else "Anyone can drop in."
+    return title, body
 
 
 def build_opening_message(multiplier: int = 1) -> tuple[str, str]:
-    title = "The Long Table has started"
-    return title, "Your chair is ready. " + _leaves_line(multiplier, "Come sit down.")
+    title = "Shared focus hour has started"
+    # The app says "3× Leaves until 22:00" in the phone's own time zone (from `hour_end_ms`). The
+    # server does not know that time zone, so its fallback names no clock time.
+    body = "You said you'd be there."
+    if multiplier > 1:
+        body += f" {multiplier}× Leaves for every focus minute during the hour."
+    return title, body
 
 
 # ── Seats ────────────────────────────────────────────────────────────────────
@@ -337,7 +339,7 @@ def run_cafe_tick(
             tokens = heads_up_tokens(db, in_room_user_ids)
             title, body = build_heads_up_message(schedule.heads_up_minutes, multiplier)
             # The app words the push in the phone's language from these; title/body are the fallback.
-            # No "seats": apps that predate The Long Table then fall back to their count-free wording.
+            # No "seats": apps that predate the shared focus hour then fall back to their count-free wording.
             counts = {"minutes": str(schedule.heads_up_minutes), "multiplier": str(multiplier)}
             # Undelivered after opening, "starts in 15 minutes" would be wrong: let FCM drop it.
             expires_at = hour.starts_at
@@ -355,6 +357,8 @@ def run_cafe_tick(
                 "title": title,
                 "body": body,
                 "hour_start": iso_utc(hour.starts_at),
+                # So the app can say "until 22:00" in the phone's own time zone ([CAFE-08]).
+                "hour_end_ms": str(epoch_ms(hour.ends_at)),
                 # Same tag on the device replaces instead of stacking, a last guard against doubles.
                 "tag": f"cafe-{kind}-{iso_utc(hour.starts_at)}",
                 **counts,

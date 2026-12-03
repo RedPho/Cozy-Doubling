@@ -213,4 +213,18 @@ class AuthFlowsTest {
         assertFalse(billing.purchase(Activity(), "pass_monthly"))
         assertFalse(calls.any { it.path == "/api/subscriptions/sync" && it.body.contains("is_supporter") })
     }
+
+    @Test
+    fun billing_simulatedPurchases_offerTheServerCatalogsPassIds() {
+        // The Shop shows a pass only when a package's productId equals the catalog's iap_id
+        // (backend/app/seed.py, checked in backend/tests/test_catalog.py).
+        val api = fakeApi(mutableListOf()) { 200 to meJson }
+        val auth = RemoteAuthRepository(api, InMemoryTokenStore())
+        val billing = RemoteBillingRepository(api, RemoteProfileRepository(api, auth), simulatePurchases = true)
+
+        assertEquals(
+            listOf("cozy_supporter:monthly", "cozy_supporter:yearly", "cozy_supporter_lifetime"),
+            billing.offerings.value?.availablePackages.orEmpty().map { it.productId }
+        )
+    }
 }

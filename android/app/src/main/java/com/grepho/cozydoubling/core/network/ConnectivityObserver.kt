@@ -33,8 +33,9 @@ class ConnectivityObserver(context: Context) {
             }
 
             override fun onLost(network: Network) {
-                // Another network may already have taken over; ask instead of assuming offline.
-                trySend(currentlyOnline())
+                // Another network may already have taken over; ask instead of assuming offline. While this
+                // callback runs, activeNetwork can still name the network that was just lost: that is offline.
+                trySend(connectivityManager.activeNetwork != network && currentlyOnline())
             }
 
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
