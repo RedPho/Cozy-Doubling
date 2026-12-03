@@ -287,6 +287,11 @@ def configure_device_network_and_settings(adb: str, serial: str, slot_idx: int, 
     run_cmd([adb, "-s", serial, "shell", "input", "keyevent", "82"], check=False)
     run_cmd([adb, "-s", serial, "shell", "svc", "power", "stayon", "true"], check=False)
 
+    # No autofill: after a test registers an account, "Save password to Google Password Manager" opens
+    # over the app at a random moment and takes window focus, and Espresso then finds no focused window
+    # (RootViewWithoutFocusException in E2E-12's pressBack).
+    run_cmd([adb, "-s", serial, "shell", "settings", "put", "secure", "autofill_service", "null"], check=False)
+
     # Emulator 2 disables Wi-Fi (prevents 10.0.2.16 AndroidWifi conflict) and uses cellular data
     if slot_idx == 0:
         run_cmd([adb, "-s", serial, "shell", "svc", "wifi", "enable"], check=False)

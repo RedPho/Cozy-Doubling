@@ -199,10 +199,10 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[CAFE-08]`, `[CAFE-01]`, `[CAFE-02]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
 **Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
-**Status:** Updated for `[CAFE-08]` (compact card and details sheet); first emulator run pending.
+**Status:** Updated for `[CAFE-08]` (compact card and details sheet); passes on an emulator (2026-12-03, 4 runs in a row).
 
 ### Setup
-`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm Later state (`"Shared focus hour · … at …"`) and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`. The card is one clickable surface, so the test finds its chips and lines in the unmerged semantics tree.
+`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm Later state (`"Shared focus hour · … at …"`) and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`, and the runner turns autofill off on the emulator (`autofill_service null`): otherwise "Save password to Google Password Manager" opens over the app after registering and takes window focus, and Espresso's back press fails at random. The card is one clickable surface, so the test finds its chips and lines in the unmerged semantics tree; a chip's tag is on its surface and its words are the text inside it.
 
 ### Happy Path & Edge Case Scenarios
 1. **Compact Home Card:** after registering, Home shows `cafe_home_card` with `"Shared focus hour · …"`, the `"3× Leaves"` chip (`cafe_leaves_chip`), `"☕ 0/10"` (`cafe_stamp_chip`), **I'll be there** (`cafe_seat_button`) and, for a new person, `"Fill the card to unlock a special theme ›"`.

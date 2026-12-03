@@ -20,6 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -29,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.grepho.cozydoubling.R
@@ -51,11 +58,14 @@ fun cafeCountdownText(ms: Long): String {
     }
 }
 
-/** A time in the phone's time zone and 12/24-hour setting. */
+/**
+ * A time in the phone's time zone and 12/24-hour setting. Its spaces don't break, so a wrapping line
+ * never leaves "PM" alone on the next one.
+ */
 @Composable
 fun cafeLocalTimeText(epochMs: Long, timeZone: TimeZone = TimeZone.getDefault()): String {
     val context = LocalContext.current
-    return CafeClock.localTime(epochMs, timeZone, DateFormat.is24HourFormat(context))
+    return CafeClock.localTime(epochMs, timeZone, DateFormat.is24HourFormat(context)).replace(' ', ' ')
 }
 
 /**
@@ -161,11 +171,11 @@ fun CafeHomeCardContent(
                     Modifier.align(Alignment.CenterVertically)
                 )
                 if (state.canSaveSeat) {
-                    // Fills what is left of the line, so the button sits at the right; on a full
-                    // line it moves to the next one instead of overflowing.
+                    // Fills what is left of the line, so the button sits at the right; when its
+                    // one-line label does not fit there, it moves to the next line instead.
                     Box(
                         contentAlignment = Alignment.CenterEnd,
-                        modifier = Modifier.weight(1f).align(Alignment.CenterVertically)
+                        modifier = Modifier.weight(1f).then(KeepOneLineWidth).align(Alignment.CenterVertically)
                     ) {
                         SeatButton(state, highlighted, onToggleSeat, "cafe_seat_button")
                     }
@@ -187,6 +197,22 @@ fun CafeHomeCardContent(
             }
         }
     }
+}
+
+/**
+ * A FlowRow decides where a weighted item goes from its min intrinsic width, which for a label is its
+ * longest word: "I'll be there" would squeeze in next to the chips on two lines. Reporting the
+ * one-line width instead moves the button to the next line when it does not fit; alone on a line it
+ * can still wrap (a long language at a large font) rather than be cut off.
+ */
+private object KeepOneLineWidth : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.maxIntrinsicWidth(height)
 }
 
 /** "Shared focus hour · tonight at 21:00 ›", "· starts in 25 min ›" or "· on now, until 22:00 ›". */
@@ -315,7 +341,8 @@ private fun CafeChip(text: String, highlighted: Boolean, tag: String, modifier: 
             text = text,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            // 8dp sides keep both chips and "I'll be there" on one line on a 360dp phone.
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
 }
@@ -325,7 +352,15 @@ private fun CafeChip(text: String, highlighted: Boolean, tag: String, modifier: 
 private fun SeatButton(state: CafeUiState, highlighted: Boolean, onClick: () -> Unit, tag: String) {
     val modifier = Modifier.heightIn(min = 48.dp).testTag(tag)
     if (state.mySeat) {
-        OutlinedButton(onClick = onClick, enabled = !state.seatBusy, modifier = modifier) {
+        // In the card's (or sheet's) own text colour, so it stays readable on the warm highlight.
+        val ink = LocalContentColor.current
+        OutlinedButton(
+            onClick = onClick,
+            enabled = !state.seatBusy,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
+            border = BorderStroke(1.dp, ink.copy(alpha = 0.5f)),
+            modifier = modifier
+        ) {
             Text(stringResource(R.string.cafe_seat_saved))
         }
     } else {

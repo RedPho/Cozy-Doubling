@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -100,8 +101,9 @@ class SharedFocusHourLayoutTest {
     @Composable
     private fun Home(state: CafeUiState, fontScale: Float, compactHeight: Boolean, locale: Locale?) {
         val base = LocalContext.current
+        val baseConfiguration = LocalConfiguration.current
         val localized = if (locale == null) base else base.createConfigurationContext(
-            Configuration(base.resources.configuration).apply { setLocale(locale) }
+            Configuration(baseConfiguration).apply { setLocale(locale) }
         )
         CompositionLocalProvider(
             LocalContext provides localized,
@@ -155,6 +157,15 @@ class SharedFocusHourLayoutTest {
             assertTrue("$name: Start Focus is cut off at $bounds (screen $screen)",
                 bounds.top >= screen.top && bounds.bottom <= screen.bottom && bounds.left >= 0f && bounds.right <= screen.right)
             composeRule.onNodeWithTag(HOME_START_FOCUS_TAG).assertIsDisplayed()
+
+            // At 100% font the button's label stays on one line: it moves under the chips rather
+            // than squeezing next to them.
+            composeRule.onAllNodes(
+                hasAnyAncestor(hasTestTag("cafe_seat_button")) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().forEach { label ->
+                assertTrue("$name: \"${label.textOf()}\" wraps inside the button", label.layoutResult()?.lineCount == 1)
+            }
         }
     }
 
@@ -181,11 +192,18 @@ class SharedFocusHourLayoutTest {
                 .fetchSemanticsNodes()
             assertTrue("$name: no text found in the card", texts.isNotEmpty())
             texts.forEach { node -> assertFalse("$name: text is cut off: ${node.textOf()}", node.overflows()) }
+            // Nothing sticks out of the card either. (Unclipped bounds: Home may be scrolled.)
+            val card = composeRule.onNodeWithTag("cafe_home_card").fetchSemanticsNode().unclippedBounds()
+            texts.forEach { node ->
+                val b = node.unclippedBounds()
+                assertTrue("$name: ${node.textOf()} sticks out of the card ($b, card $card)",
+                    b.left >= card.left - 0.5f && b.right <= card.right + 0.5f && b.top >= card.top - 0.5f && b.bottom <= card.bottom + 0.5f)
+            }
 
             // The card's lines, chips, button and nudge never overlap each other.
             val parts = listOf("cafe_title", "cafe_people_line", "cafe_faces", "cafe_leaves_chip", "cafe_stamp_chip",
                 "cafe_seat_button", "cafe_reward_hint", "cafe_card_nudge")
-                .flatMap { tag -> composeRule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().map { tag to it.boundsInRoot } }
+                .flatMap { tag -> composeRule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().map { tag to it.unclippedBounds() } }
             for (i in parts.indices) for (j in i + 1 until parts.size) {
                 val (a, ra) = parts[i]
                 val (b, rb) = parts[j]
@@ -206,9 +224,27 @@ class SharedFocusHourLayoutTest {
     private fun SemanticsNode.textOf(): String =
         config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } ?: "?"
 
-    private fun SemanticsNode.overflows(): Boolean {
+    /** Where the node really is, even when Home is scrolled and part of it is clipped away. */
+    private fun SemanticsNode.unclippedBounds(): Rect =
+        Rect(positionInRoot, Size(size.width.toFloat(), size.height.toFloat()))
+
+    private fun SemanticsNode.layoutResult(): TextLayoutResult? {
         val results = mutableListOf<TextLayoutResult>()
         config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        return results.any { it.hasVisualOverflow }
+        return results.firstOrNull()
+    }
+
+    /**
+     * Cut off: it ran out of lines or height, a line ends in an ellipsis, or a line's glyphs are wider
+     * than the text's own box. (TextLayoutResult.hasVisualOverflow can't be used: the paragraph is laid
+     * out at the full width available and the box then shrinks to the text, so it reports every text
+     * narrower than its parent as overflowing.)
+     */
+    private fun SemanticsNode.overflows(): Boolean {
+        val r = layoutResult() ?: return false
+        if (r.didOverflowHeight) return true
+        return (0 until r.lineCount).any { line ->
+            r.isLineEllipsized(line) || r.getLineRight(line) - r.getLineLeft(line) > r.size.width + 0.5f
+        }
     }
 }

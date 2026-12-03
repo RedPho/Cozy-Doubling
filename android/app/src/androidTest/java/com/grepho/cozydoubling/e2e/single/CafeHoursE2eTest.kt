@@ -1,6 +1,7 @@
 package com.grepho.cozydoubling.e2e.single
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -61,7 +62,8 @@ class CafeHoursE2eTest {
         composeRule.waitUntilNodeExists(hasTestTag("cafe_home_card"))
         composeRule.waitUntilNodeExists(hasText("Shared focus hour · ", substring = true), useUnmergedTree = true)
         composeRule.onNodeWithTag("cafe_leaves_chip", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNode(hasTestTag("cafe_stamp_chip") and hasText("☕ 0/10"), useUnmergedTree = true).assertIsDisplayed()
+        // The chip's tag is on its surface; its words are the text inside it.
+        composeRule.onNode(hasParent(hasTestTag("cafe_stamp_chip")) and hasText("☕ 0/10"), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNode(hasTestTag("cafe_seat_button") and hasText("I'll be there")).assertIsDisplayed()
         // A new person sees one line about the reward, which opens the sheet.
         composeRule.onNode(hasText("Fill the card to unlock a special theme ›"), useUnmergedTree = true).assertIsDisplayed()

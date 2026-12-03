@@ -1753,16 +1753,16 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - All copy in the 6 app languages, through plurals for every count; French uses "vous".
 
 ### Acceptance Criteria
-- [ ] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing (`SharedFocusHourLayoutTest.startFocusIsFullyVisibleWithoutScrollingOnA360x640PhoneInEveryState`, on a device; written, first device run pending).
-- [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling (`SharedFocusHourLayoutTest`, on a device; written, first device run pending).
+- [x] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing, and "I'll be there" keeps its label on one line (`SharedFocusHourLayoutTest.startFocusIsFullyVisibleWithoutScrollingOnA360x640PhoneInEveryState`; passes on an emulator, 2026-12-03).
+- [x] At 200% font, in landscape and in German, no text in the card is cut off, overlaps or sticks out of the card, and Start Focus is reachable by scrolling (`SharedFocusHourLayoutTest`; passes on an emulator, 2026-12-03; screenshots checked by eye).
 - [x] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (`SharedFocusHourTest.peopleLineBeforeTheHourHasARowForEveryCase`, `peopleLineDuringTheHourCountsPeopleInTheRoom`).
 - [x] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (`backend/tests/test_cafe_hours.py::test_faces_*`; removing the block filter on purpose makes them fail); an older server without `faces` shows the count only (`LongTableTest.statusParsesFacesAndOlderServersShowTheCountOnly`, `SharedFocusHourTest.duringTheHourAtMostFourInitialsThenPlusN`).
 - [x] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest.citiesFollowThePhonesTimeZoneSetting`, `theAppNeverAsksForLocation`).
-- [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat (`[E2E-12]`, automated; first emulator run pending; both buttons call the same `CafeViewModel.onToggleSeat`).
+- [x] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat (`[E2E-12]`, passes on an emulator, 2026-12-03; both buttons call the same `CafeViewModel.onToggleSeat`). The E2E runs with notifications allowed, so it checks the nudge stays hidden; the sheet's nudge itself is covered by the placement tests and was seen in the sheet screenshots.
 - [x] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now" (`SharedFocusHourTest.nudgeIsOnTheCardOnlyRightAfterIllBeThereWithNotificationsOff`). Seeing it on a real phone with notifications off is a manual check (pending).
 - [x] "+N since you saved" and its stored count are gone; no string, test or preference refers to them (`LongTableTest.theRemovedSinceYouSavedChipLeavesNoTrace`; 2.1.0's preferences file is deleted on start).
 - [x] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme (`LongTableTest.everyLanguageHasTheLongTableStringsWithTheSamePlaceholders`; backend `test_message_wording*`; `docs/privacy-policy.html`).
-- [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes (updated; first emulator run pending).
+- [x] `[E2E-12]` finds every element in its new place (card or sheet) and passes (emulator, 2026-12-03; 4 runs in a row).
 
 ### Implementation Notes
 - **Line 1 before the hour:** `"…tonight at 21:00"` when the hour starts at 17:00 or later on the phone's today, `"…today at 09:00"` for an earlier hour today, `"…tomorrow at 21:00"` otherwise, so a Tokyo phone never reads "tonight at 03:00".
@@ -1772,6 +1772,8 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - **First session:** session responses carry `first_session` (no earlier finished session for the account); the summary then shows the invite line with the next hour's local time. Older servers leave it out and the line is not shown.
 - **Compact height:** the window height under 480dp (Material's compact height class) keeps line 1 and the chip row; the people line and the reward hint are left out.
 - **Test tags added beyond the list above:** `cafe_title`, `cafe_people_line` (the card's line 2), `cafe_reward_hint`, `cafe_card_nudge` (the card's one-line nudge), `cafe_cities`, `cafe_sheet_seat_button`, and on Home `home_start_focus` and `home_prompt`. The sheet's button has its own tag so the card's `cafe_seat_button` stays unique while both are on screen.
+- **Button and chips on one line:** a `FlowRow` places a weighted item by its min intrinsic width (its longest word), which squeezed "I'll be there" onto two lines next to the chips. The button's box reports its one-line width instead (`KeepOneLineWidth` in `CafeUi.kt`), so it moves to the next line when it does not fit; chips have 8dp sides so Later fits on one line at 360dp. Clock times use non-breaking spaces, so "PM" never wraps alone. The outlined "✓ You'll be there" uses the card's text colour, readable on the warm highlight.
+- **Checking for cut-off text:** `TextLayoutResult.hasVisualOverflow` reports every text narrower than its parent as overflowing (the paragraph is laid out at the full width, then the box shrinks), so `SharedFocusHourLayoutTest` checks ellipsized lines, height overflow, glyphs wider than the box, and text outside the card, using unclipped bounds because Home may be scrolled.
 - **Retired data:** 2.1.0's `cozy_long_table_seat` preferences file (the "+N since you saved" count) is deleted when the app starts.
 - **Translations** are proposals for a native speaker to check, including the city names and the renamed Settings, channel and banner texts (`"A heads-up before the shared focus hour starts"`).
 
@@ -1815,7 +1817,7 @@ As a user, I want one place in Settings to see whether notifications reach me an
 - [x] The Settings banner shows whenever notifications are off, even after Home gave up (`NotificationSettingsTest`).
 - [x] A pending tap wins over the last server answer and is cleared only by its own save.
 - [x] The app sends only the changed switch, keeps the last answer on failure, and forgets it on sign-out.
-- [ ] Given notifications are allowed, then no banner shows and both switches round-trip to the server (`[E2E-12]`, automated; first emulator run pending).
+- [x] Given notifications are allowed, then no banner shows and both switches round-trip to the server (`[E2E-12]`, passes on an emulator, 2026-12-03).
 - [ ] On a real phone with notifications off, the banner shows each time Settings opens and disappears after Turn on (manual check pending).
 
 ### Open Questions
