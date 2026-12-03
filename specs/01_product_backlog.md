@@ -1729,7 +1729,7 @@ When this ships, it replaces the Home card rules of `[CAFE-01]`, the seat button
 **Details sheet** (tap anywhere on the card; a Material bottom sheet)
 1. Title `"Shared focus hour"`.
 2. `"One hour every day when people on Cozy Doubling focus at the same time. Anyone can drop in."`
-3. The same moment in two other cities: `"21:00 for you · 20:00 in Berlin · 15:00 in New York"`. Cities are fixed per app language; a city in the phone's own time zone is skipped.
+3. The same moment in two other cities: `"21:00 for you · 20:00 in Berlin · 15:00 in New York"`. Worked out from the phone's time zone setting only, never from location: no location permission is asked. The two cities come from a fixed list of well-known cities (for example London, Berlin, Istanbul, New York, Los Angeles, Tokyo); the app picks two whose local time differs from the phone's and from each other.
 4. **Who's coming:** the people line as on the card, or the initials and count during the hour.
 5. **Why come:**
    - `"Every focus minute during the hour earns 3× Leaves."`
@@ -1757,6 +1757,7 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling.
 - [ ] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (unit test on the line logic).
 - [ ] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (backend test on `faces`); an older server without `faces` shows the count only.
+- [ ] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest`).
 - [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat.
 - [ ] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now".
 - [ ] "+N since you saved" and its stored count are gone; no string, test or preference refers to them.
@@ -1764,8 +1765,7 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes.
 
 ### Open Questions
-- The cities in the sheet: fixed per language, or chosen from where people actually are?
-- Should initials show for friends before the hour too ("Ayşe will be there")? Needs a privacy decision; not in this story.
+- None.
 
 ---
 ---
