@@ -88,9 +88,22 @@ def session_response(db: Session, session: FocusSession):
     on_card = stamps_on_card(total_stamps(db, session.user_id), rules.stamps_per_card)
     if session.cafe_card_reward and on_card == 0:
         on_card = rules.stamps_per_card  # show the full card this session completed, not the fresh one
-    return FocusSessionResponse.from_orm_model(session, stamps_on_card=on_card,
-                                               stamps_per_card=rules.stamps_per_card,
-                                               card_leaves=rules.card_leaves)
+    response = FocusSessionResponse.from_orm_model(session, stamps_on_card=on_card,
+                                                   stamps_per_card=rules.stamps_per_card,
+                                                   card_leaves=rules.card_leaves)
+    response.first_session = is_first_session(db, session)
+    return response
+
+
+def is_first_session(db: Session, session: FocusSession) -> bool:
+    """True for a new account's first finished session: its summary mentions the shared focus hour ([CAFE-08])."""
+    earlier = db.query(FocusSession.id).filter(
+        (FocusSession.user_id == session.user_id)
+        & (FocusSession.is_processed.is_(True))
+        & (FocusSession.id != session.id)
+        & (FocusSession.start_time <= session.start_time)
+    ).first()
+    return earlier is None
 
 
 @dataclass(frozen=True)

@@ -158,77 +158,44 @@
     <string name="settings_danger_warning">Una volta eliminato il tuo account, non potrai tornare indietro. Per favore, assicurati di volerlo fare.</string>
     <string name="settings_delete_button">Elimina account</string>
 
-    <!-- The Long Table (café hours; code names keep "cafe") -->
-    <plurals name="cafe_people_now">
-        <item quantity="one">%d persona al café ora</item>
-        <item quantity="other">%d persone al café ora</item>
-    </plurals>
-    <string name="cafe_quiet_now">Il café è tranquillo ora</string>
-    <string name="cafe_open_title">La tavola lunga è apparecchiata</string>
-    <string name="cafe_opens_in">La tavola lunga inizia tra %1$s</string>
-    <string name="cafe_opens_at">Tutti si siedono insieme alle %1$s</string>
-    <string name="cafe_next_today">La tavola lunga · oggi alle %1$s</string>
-    <string name="cafe_next_tomorrow">La tavola lunga · domani alle %1$s</string>
-    <string name="cafe_in">tra %1$s</string>
-    <string name="cafe_save_seat">Prendi una sedia</string>
-    <string name="cafe_seat_saved">La tua sedia è tenuta</string>
-    <string name="cafe_cancel_seat">Lascia la mia sedia</string>
+    <!-- Shared focus hour (café hours; code names keep "cafe"). The reward theme keeps the name The Long Table. -->
+    <string name="cafe_next_today">Ora di concentrazione condivisa · oggi alle %1$s</string>
+    <string name="cafe_next_tomorrow">Ora di concentrazione condivisa · domani alle %1$s</string>
+    <string name="cafe_save_seat">Ci sarò</string>
+    <string name="cafe_seat_saved">✓ Ci sarai</string>
     <string name="cafe_duration_m">%1$d min</string>
     <string name="cafe_duration_h">%1$d h</string>
     <string name="cafe_duration_hm">%1$d h %2$d min</string>
-    <string name="cafe_room_open">La tavola lunga adesso · fino alle %1$s</string>
-    <string name="cafe_room_next">Prossima tavola lunga alle %1$s · tra %2$s</string>
-    <string name="cafe_nudge_text">Attiva le notifiche per ricevere un avviso prima che inizi la tavola lunga e sapere quando un amico si siede.</string>
+    <string name="cafe_room_open">Ora di concentrazione condivisa adesso · fino alle %1$s</string>
+    <string name="cafe_room_next">Prossima ora di concentrazione condivisa alle %1$s · tra %2$s</string>
     <string name="cafe_nudge_turn_on">Attiva</string>
     <string name="cafe_nudge_not_now">Non ora</string>
-    <string name="settings_label_cafe_push">Promemoria della tavola lunga</string>
-    <string name="settings_cafe_push_subtitle">Un avviso prima che inizi la tavola lunga</string>
+    <string name="settings_label_cafe_push">Promemoria dell\'ora di concentrazione condivisa</string>
+    <string name="settings_cafe_push_subtitle">Un avviso prima che inizi l\'ora di concentrazione condivisa</string>
     <string name="settings_group_notifications">Notifiche</string>
-    <string name="settings_notifications_off">Le notifiche di Cozy Doubling sono disattivate. Attivale per ricevere un avviso prima che inizi la tavola lunga e sapere quando un amico si siede.</string>
+    <string name="settings_notifications_off">Le notifiche di Cozy Doubling sono disattivate. Attivale per ricevere un avviso prima che inizi l\'ora di concentrazione condivisa e sapere quando un amico si siede.</string>
     <string name="settings_notifications_turn_on">Attiva</string>
     <string name="settings_label_friend_activity">Attività degli amici</string>
     <string name="settings_friend_activity_subtitle">Quando un amico si siede nella stanza</string>
     <string name="settings_label_phone_notifications">Impostazioni notifiche del telefono</string>
     <string name="settings_phone_notifications_subtitle">Suono, vibrazione e ogni tipo di notifica</string>
-    <string name="notif_channel_cafe_name">La tavola lunga</string>
-    <string name="notif_channel_cafe_desc">Un avviso prima che inizi la tavola lunga</string>
-    <string name="cafe_push_heads_up_title">La tavola lunga inizia tra %1$d minuti</string>
-    <string name="cafe_push_open_title">La tavola lunga è iniziata</string>
-    <string name="cafe_push_heads_up_body">Prendi una sedia. Tutti si siedono insieme.</string>
-    <string name="cafe_push_heads_up_body_leaves">Prendi una sedia. %1$d× Foglie per ogni minuto di concentrazione a tavola.</string>
-    <string name="cafe_push_open_body">La tua sedia è pronta. Vieni a sederti.</string>
-    <string name="cafe_push_open_body_leaves">La tua sedia è pronta. %1$d× Foglie per ogni minuto di concentrazione a tavola.</string>
-    <!-- The Long Table: seat lines, rewards and summary ([CAFE-05..07]) -->
-    <string name="cafe_line_nobody_yet">Ancora nessuno a tavola. Prendi tu la prima sedia.</string>
-    <string name="cafe_line_first_is_me">Sei la prima persona a tavola. Ti teniamo la sedia al caldo.</string>
-    <string name="cafe_line_one_coming">Arriva 1 persona. Non lasciarla sola.</string>
-    <string name="cafe_line_table_set">La tavola è apparecchiata fino alle %1$s. Sii la prima persona a sederti.</string>
+    <string name="notif_channel_cafe_name">Ora di concentrazione condivisa</string>
+    <string name="notif_channel_cafe_desc">Un avviso prima che inizi l\'ora di concentrazione condivisa</string>
+    <string name="cafe_push_open_title">L\'ora di concentrazione condivisa è iniziata</string>
+    <string name="cafe_push_heads_up_body">Chiunque può unirsi.</string>
+    <string name="cafe_push_heads_up_body_leaves">%1$d× Foglie per ogni minuto di concentrazione durante l\'ora.</string>
+    <string name="cafe_push_open_body">Hai detto che ci saresti.</string>
+    <string name="cafe_push_open_body_leaves">Hai detto che ci saresti. %1$d× Foglie fino alle %2$s.</string>
+    <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Foglie</string>
-    <string name="cafe_stamps_caption">%1$d/%2$d timbri · %3$d min a tavola ne valgono uno</string>
-    <string name="cafe_card_reward_theme">Completa la tessera per sbloccare il tema La tavola lunga</string>
+    <string name="cafe_card_reward_theme">Completa la tessera per sbloccare un tema speciale</string>
     <plurals name="cafe_card_reward_leaves">
         <item quantity="one">Completa la tessera: +%d Foglia</item>
         <item quantity="other">Completa la tessera: +%d Foglie</item>
     </plurals>
-    <string name="summary_long_table_bonus">Bonus della tavola lunga</string>
+    <string name="summary_long_table_bonus">Bonus dell\'ora di concentrazione condivisa</string>
     <string name="summary_stamp_collected">Timbro ottenuto · %1$d/%2$d</string>
     <string name="summary_card_theme">Tessera completa! Il tema La tavola lunga è tuo.</string>
-    <plurals name="cafe_line_me_and_others">
-        <item quantity="one">Arrivate tu e %d altra persona.</item>
-        <item quantity="other">Arrivate tu e altre %d persone.</item>
-    </plurals>
-    <plurals name="cafe_line_coming">
-        <item quantity="one">Arriva %d persona. Ti unisci?</item>
-        <item quantity="other">Arrivano %d persone. Ti unisci?</item>
-    </plurals>
-    <plurals name="cafe_line_at_table">
-        <item quantity="one">%1$d persona a tavola adesso · fino alle %2$s</item>
-        <item quantity="other">%1$d persone a tavola adesso · fino alle %2$s</item>
-    </plurals>
-    <plurals name="cafe_new_since_saved">
-        <item quantity="one">+%d da quando hai preso la sedia</item>
-        <item quantity="other">+%d da quando hai preso la sedia</item>
-    </plurals>
     <plurals name="summary_long_table_bonus_value">
         <item quantity="one">+%d Foglia</item>
         <item quantity="other">+%d Foglie</item>
@@ -319,4 +286,54 @@
     <string name="room_add_friend">Aggiungi amico</string>
     <string name="room_friend_requested">Richiesta inviata</string>
     <string name="room_already_friends">Siete amici</string>
+    <!-- Shared focus hour ([CAFE-08]): Home card, details sheet, Start Focus and summary -->
+    <string name="cafe_name">Ora di concentrazione condivisa</string>
+    <string name="cafe_next_tonight">Ora di concentrazione condivisa · stasera alle %1$s</string>
+    <string name="cafe_starts_in">Ora di concentrazione condivisa · inizia tra %1$s</string>
+    <string name="cafe_on_now">Ora di concentrazione condivisa · in corso, fino alle %1$s</string>
+    <plurals name="cafe_people_said">
+        <item quantity="one">%1$d persona ha detto che ci sarà</item>
+        <item quantity="other">%1$d persone hanno detto che ci saranno</item>
+    </plurals>
+    <plurals name="cafe_me_and_others_said">
+        <item quantity="one">Tu e %1$d altra persona avete detto che ci sarete</item>
+        <item quantity="other">Tu e altre %1$d persone avete detto che ci sarete</item>
+    </plurals>
+    <string name="cafe_reward_between">%1$d× Foglie tra le %2$s e le %3$s!</string>
+    <string name="cafe_reward_until">%1$d× Foglie fino alle %2$s!</string>
+    <plurals name="cafe_focusing_now">
+        <item quantity="one">%1$d persona concentrata ora</item>
+        <item quantity="other">%1$d persone concentrate ora</item>
+    </plurals>
+    <string name="cafe_more_faces">+%1$d</string>
+    <string name="cafe_stamp_chip">☕ %1$d/%2$d</string>
+    <string name="cafe_stamps_count">%1$d/%2$d</string>
+    <string name="cafe_new_person_hint">Completa la tessera per sbloccare un tema speciale ›</string>
+    <plurals name="cafe_nudge_line">
+        <item quantity="one">🔔 Ricevi un promemoria %1$d min prima</item>
+        <item quantity="other">🔔 Ricevi un promemoria %1$d min prima</item>
+    </plurals>
+    <string name="cafe_sheet_description">Un\'ora ogni giorno in cui le persone su Cozy Doubling si concentrano nello stesso momento. Chiunque può unirsi.</string>
+    <string name="cafe_sheet_cities">%1$s per te · %2$s a %3$s · %4$s a %5$s</string>
+    <string name="cafe_city_london">Londra</string>
+    <string name="cafe_city_berlin">Berlino</string>
+    <string name="cafe_city_istanbul">Istanbul</string>
+    <string name="cafe_city_new_york">New York</string>
+    <string name="cafe_city_los_angeles">Los Angeles</string>
+    <string name="cafe_city_tokyo">Tokyo</string>
+    <string name="cafe_sheet_whos_coming">Chi viene</string>
+    <string name="cafe_sheet_why_come">Perché venire</string>
+    <string name="cafe_why_leaves">Ogni minuto di concentrazione durante l\'ora vale %1$d× Foglie.</string>
+    <plurals name="cafe_why_stamp">
+        <item quantity="one">Concentrati %1$d min in un\'ora per ottenere un timbro.</item>
+        <item quantity="other">Concentrati %1$d min in un\'ora per ottenere un timbro.</item>
+    </plurals>
+    <string name="home_start_focusing">Inizia a concentrarti</string>
+    <string name="home_prompt_soon">Inizia ora, o alle %1$s con gli altri.</string>
+    <string name="home_prompt_on">Ogni minuto fino alle %1$s vale %2$d× Foglie.</string>
+    <plurals name="cafe_push_heads_up_title">
+        <item quantity="one">L\'ora di concentrazione condivisa inizia tra %1$d minuto</item>
+        <item quantity="other">L\'ora di concentrazione condivisa inizia tra %1$d minuti</item>
+    </plurals>
+    <string name="summary_shared_hour_invite">Ogni giorno alle %1$s c\'è un\'ora di concentrazione condivisa. Chiunque può unirsi.</string>
 </resources>

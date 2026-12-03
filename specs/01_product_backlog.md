@@ -1457,11 +1457,11 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - Home card, room line and a calm notifications nudge
 - 3× Leaves for focus minutes at the table and a stamp card with rewards
 
-**Planned rename (`[CAFE-08]`):** the event becomes **"Shared focus hour"** and the Home card becomes a compact card with a details sheet. Until it ships, the rules below describe the app.
+**Renamed by `[CAFE-08]` (implemented after 2.1.0, not yet released):** the event is now **"Shared focus hour"** and the Home card is a compact card with a details sheet. `[CAFE-08]` replaces the Home card, seat button, seat lines, "+N since you saved" chip and wording rules of `[CAFE-01]`–`[CAFE-07]`; their server rules, pushes (apart from wording), Leaves and stamps still apply as written. 2.1.0 on Google Play still shows "The Long Table".
 
-**Naming rule:** people read **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
+**Naming rule:** people read **"Shared focus hour"** (`tr` Ortak odak saati, `de` Gemeinsame Fokusstunde, `es` Hora de enfoque compartida, `fr` Heure de concentration partagée, `it` Ora di concentrazione condivisa; `[CAFE-08]`). The reward theme keeps the name **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
 
-**Wording rule:** the focus room never closes. The Long Table is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
+**Wording rule:** the focus room never closes. The shared focus hour is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
 
 ---
 
@@ -1491,7 +1491,7 @@ As someone who body-doubles, I want one shared time each day when everyone sits 
 - [x] Given the phone clock is 5 minutes behind the server, then the countdown is still right (`CafeHoursTest`).
 - [x] Local time is right in Istanbul, Berlin, New York, Los Angeles and Kolkata, across both daylight-saving switches; "today"/"tomorrow" follows the local day.
 - [x] Countdowns round minutes up and never show 0.
-- [ ] Given the table is about 3 hours away, then Home shows `"The Long Table · …"`, the seat line, the `"3× Leaves"` chip and `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given the table is about 3 hours away, then Home shows `"The Long Table · …"`, the seat line, the `"3× Leaves"` chip and `"0/10 stamps"` (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - Is one café hour a day the right number? A second hour is a config change.
@@ -1517,7 +1517,7 @@ As someone planning to come to The Long Table, I want to save a chair and see th
 - [x] Given today's café hour has ended, then seats refer to tomorrow's.
 - [x] Given the account is deleted, then its seats are gone.
 - [x] Given another phone has Home open, then a seat saved elsewhere shows there within 15 s; nothing polls while the app is in the background (`CafeHoursTest` cadence; lifecycle-aware collection in `CafeUi.kt`).
-- [ ] Given a signed-in user taps "Pull up a chair", then it shows `"Your chair is saved"` and the seat line counts them in; tapping again gives the chair up (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a signed-in user taps "Pull up a chair", then it shows `"Your chair is saved"` and the seat line counts them in; tapping again gives the chair up (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - None.
@@ -1666,7 +1666,7 @@ As a regular, I want my visits to add up to something, without a streak that pun
 - [x] An invalid `CAFE_*` reward value refuses to boot; an existing database gets the new columns on boot.
 - [x] Deleting the account deletes its stamps.
 - [x] The app maps bonus, stamp and card rewards to summary lines, and an older server to none (`LongTableTest`).
-- [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending).
+- [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending). Superseded by `[CAFE-08]`: `[E2E-12]` now checks the compact card and the details sheet instead.
 
 ### Open Questions
 - A locked "N/10 stamps" card for the theme on the Themes tab too, once the Themes tab and this branch are both merged (the Home card already previews it). Moved to the backlog by `[CAFE-08]`, which puts the reward in the details sheet.
@@ -1675,7 +1675,7 @@ As a regular, I want my visits to add up to something, without a streak that pun
 
 ## [CAFE-08] Shared Focus Hour: Compact Home Card, Details Sheet & Rename
 **Priority:** High  
-**Status:** `Planned` (next release after 2.1.0)
+**Status:** `Implemented` (for the next release after 2.1.0; version not bumped yet)
 
 ### Description
 As someone opening the app, I want Start Focus to be the first thing I see, and the daily shared hour to read as a short, honest invitation that anyone can take up, with the details one tap away.
@@ -1753,16 +1753,27 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - All copy in the 6 app languages, through plurals for every count; French uses "vous".
 
 ### Acceptance Criteria
-- [ ] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing.
-- [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling.
-- [ ] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (unit test on the line logic).
-- [ ] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (backend test on `faces`); an older server without `faces` shows the count only.
-- [ ] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest`).
-- [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat.
-- [ ] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now".
-- [ ] "+N since you saved" and its stored count are gone; no string, test or preference refers to them.
-- [ ] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme.
-- [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes.
+- [ ] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing (`SharedFocusHourLayoutTest.startFocusIsFullyVisibleWithoutScrollingOnA360x640PhoneInEveryState`, on a device; written, first device run pending).
+- [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling (`SharedFocusHourLayoutTest`, on a device; written, first device run pending).
+- [x] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (`SharedFocusHourTest.peopleLineBeforeTheHourHasARowForEveryCase`, `peopleLineDuringTheHourCountsPeopleInTheRoom`).
+- [x] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (`backend/tests/test_cafe_hours.py::test_faces_*`; removing the block filter on purpose makes them fail); an older server without `faces` shows the count only (`LongTableTest.statusParsesFacesAndOlderServersShowTheCountOnly`, `SharedFocusHourTest.duringTheHourAtMostFourInitialsThenPlusN`).
+- [x] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest.citiesFollowThePhonesTimeZoneSetting`, `theAppNeverAsksForLocation`).
+- [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat (`[E2E-12]`, automated; first emulator run pending; both buttons call the same `CafeViewModel.onToggleSeat`).
+- [x] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now" (`SharedFocusHourTest.nudgeIsOnTheCardOnlyRightAfterIllBeThereWithNotificationsOff`). Seeing it on a real phone with notifications off is a manual check (pending).
+- [x] "+N since you saved" and its stored count are gone; no string, test or preference refers to them (`LongTableTest.theRemovedSinceYouSavedChipLeavesNoTrace`; 2.1.0's preferences file is deleted on start).
+- [x] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme (`LongTableTest.everyLanguageHasTheLongTableStringsWithTheSamePlaceholders`; backend `test_message_wording*`; `docs/privacy-policy.html`).
+- [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes (updated; first emulator run pending).
+
+### Implementation Notes
+- **Line 1 before the hour:** `"…tonight at 21:00"` when the hour starts at 17:00 or later on the phone's today, `"…today at 09:00"` for an earlier hour today, `"…tomorrow at 21:00"` otherwise, so a Tokyo phone never reads "tonight at 03:00".
+- **Pushes:** the opening push carries `hour_end_ms`, so the app says `"3× Leaves until 22:00."` in the phone's own time zone. The server does not know that time zone, so its English fallback names no clock time: `"You said you'd be there. 3× Leaves for every focus minute during the hour."` An older server without `hour_end_ms` gets the same wording from the app. The heads-up title goes through plurals.
+- **`faces`** is sent only while the hour is on (empty otherwise): initials (at most two letters, `"?"` for an empty name) and a colour seed `0..7` from a hash of the user id. The caller never sees their own face; the server checks blocks in the database and in the room's own block sets.
+- **Nudge copy:** the sheet uses the same one-line nudge as the card (`"🔔 Get a reminder 15 min before · Turn on · ✕"`); ✕ reads "Not now" to screen readers. It wraps under the text when a long language or large font needs it.
+- **First session:** session responses carry `first_session` (no earlier finished session for the account); the summary then shows the invite line with the next hour's local time. Older servers leave it out and the line is not shown.
+- **Compact height:** the window height under 480dp (Material's compact height class) keeps line 1 and the chip row; the people line and the reward hint are left out.
+- **Test tags added beyond the list above:** `cafe_title`, `cafe_people_line` (the card's line 2), `cafe_reward_hint`, `cafe_card_nudge` (the card's one-line nudge), `cafe_cities`, `cafe_sheet_seat_button`, and on Home `home_start_focus` and `home_prompt`. The sheet's button has its own tag so the card's `cafe_seat_button` stays unique while both are on screen.
+- **Retired data:** 2.1.0's `cozy_long_table_seat` preferences file (the "+N since you saved" count) is deleted when the app starts.
+- **Translations** are proposals for a native speaker to check, including the city names and the renamed Settings, channel and banner texts (`"A heads-up before the shared focus hour starts"`).
 
 ### Open Questions
 - None.
@@ -1789,10 +1800,10 @@ As a user, I want one place in Settings to see whether notifications reach me an
 
 ### Business Rules & Constraints
 - **Settings > Notifications** sits above Focus & Safety and contains, in order:
-  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before The Long Table starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
-  2. **Long Table reminders** switch (`[CAFE-03]`).
+  1. A banner, shown every time Settings is open while the phone blocks the app's notifications (no snooze, no dismissal count): `"Notifications are off for Cozy Doubling. Turn them on for a heads-up before the shared focus hour starts and to know when a friend sits down."` with **Turn on** (same permission flow as `[CAFE-04]`).
+  2. **Shared focus hour reminders** switch (`[CAFE-03]`; "Long Table reminders" in 2.1.0, renamed by `[CAFE-08]`).
   3. **Friend activity** switch (`[SOC-07]`).
-  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"The Long Table"`, `"Friend Activity"` and `"Friend requests"` channels).
+  4. **Phone notification settings** row, opening Android's settings for the app (sound, vibration, and the `"Shared focus hour"` (2.1.0: `"The Long Table"`), `"Friend Activity"` and `"Friend requests"` channels).
 - The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
 - Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
 - A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.

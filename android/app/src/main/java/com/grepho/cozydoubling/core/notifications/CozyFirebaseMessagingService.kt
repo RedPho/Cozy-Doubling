@@ -6,10 +6,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.MainActivity
+import com.grepho.cozydoubling.core.cafe.CafeClock
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -17,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 
 class CozyFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -58,15 +61,23 @@ class CozyFirebaseMessagingService : FirebaseMessagingService() {
         )
     }
 
-    /** The Long Table pushes: own channel (mutable on its own in system settings), wording in the phone's language. */
+    /** Shared focus hour pushes ([CAFE-08]): own channel (mutable on its own in system settings), wording in the phone's language. */
     private fun showCafeNotification(push: CafePush, data: Map<String, String>) {
         val (title, body) = when (push) {
-            is CafePush.HeadsUp -> getString(R.string.cafe_push_heads_up_title, push.minutes) to
+            is CafePush.HeadsUp -> resources.getQuantityString(R.plurals.cafe_push_heads_up_title, push.minutes, push.minutes) to
                 if (push.multiplier > 1) getString(R.string.cafe_push_heads_up_body_leaves, push.multiplier)
                 else getString(R.string.cafe_push_heads_up_body)
-            is CafePush.Opening -> getString(R.string.cafe_push_open_title) to
-                if (push.multiplier > 1) getString(R.string.cafe_push_open_body_leaves, push.multiplier)
-                else getString(R.string.cafe_push_open_body)
+            is CafePush.Opening -> getString(R.string.cafe_push_open_title) to when {
+                push.multiplier <= 1 -> getString(R.string.cafe_push_open_body)
+                push.endsAtMs != null -> getString(
+                    R.string.cafe_push_open_body_leaves,
+                    push.multiplier,
+                    CafeClock.localTime(push.endsAtMs, TimeZone.getDefault(), DateFormat.is24HourFormat(this))
+                )
+                // An older server sends no end time: name no clock time.
+                else -> getString(R.string.cafe_push_open_body) + " " +
+                    getString(R.string.cafe_push_heads_up_body_leaves, push.multiplier)
+            }
         }
         // The same tag replaces rather than stacks, so a repeated delivery never shows twice.
         showNotification(

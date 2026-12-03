@@ -2,6 +2,7 @@ package com.grepho.cozydoubling.data.remote
 
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.auth.AuthStatus
+import com.grepho.cozydoubling.core.cafe.CafeFace
 import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafeRepository
 import com.grepho.cozydoubling.core.cafe.CafeStatus
@@ -25,6 +26,12 @@ data class CafeHourDto(
 }
 
 @Serializable
+data class CafeFaceDto(
+    val initials: String = "",
+    @SerialName("color_seed") val colorSeed: Int = 0
+)
+
+@Serializable
 data class CafeStatusDto(
     @SerialName("server_time_ms") val serverTimeMs: Long,
     @SerialName("is_open") val isOpen: Boolean,
@@ -35,14 +42,16 @@ data class CafeStatusDto(
     @SerialName("seat_hour") val seatHour: CafeHourDto,
     @SerialName("seats_saved") val seatsSaved: Int = 0,
     @SerialName("my_seat") val mySeat: Boolean = false,
-    // The Long Table rewards; defaults keep an older server readable.
+    // Shared focus hour rewards; defaults keep an older server readable.
     @SerialName("leaf_multiplier") val leafMultiplier: Int = 1,
     @SerialName("stamp_minutes") val stampMinutes: Int = 15,
     @SerialName("stamps_on_card") val stampsOnCard: Int = 0,
     @SerialName("stamps_per_card") val stampsPerCard: Int = 10,
     @SerialName("next_card_reward") val nextCardReward: String? = null,
     @SerialName("card_leaves") val cardLeaves: Int = 0,
-    @SerialName("reward_theme_palette") val rewardThemePalette: ThemePaletteDto? = null
+    @SerialName("reward_theme_palette") val rewardThemePalette: ThemePaletteDto? = null,
+    // [CAFE-08]; older servers leave it out and the card shows the count only.
+    val faces: List<CafeFaceDto> = emptyList()
 ) {
     fun toDomain(deviceNowMs: Long) = CafeStatus(
         isOpen = isOpen,
@@ -62,8 +71,18 @@ data class CafeStatusDto(
             "theme" -> NextCardReward.Theme(rewardThemePalette?.let { runCatching { it.toThemePalette() }.getOrNull() })
             "leaves" -> NextCardReward.Leaves(cardLeaves.coerceAtLeast(0))
             else -> null
-        }
+        },
+        faces = faces
+            .map { CafeFace(it.initials.trim().take(MAX_INITIALS), Math.floorMod(it.colorSeed, FACE_COLOURS)) }
+            .filter { it.initials.isNotEmpty() }
+            .take(MAX_FACES)
     )
+
+    companion object {
+        const val MAX_FACES = 4
+        const val MAX_INITIALS = 2
+        const val FACE_COLOURS = 8
+    }
 }
 
 class RemoteCafeRepository(

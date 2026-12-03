@@ -16,6 +16,8 @@ import com.grepho.cozydoubling.data.remote.RemoteCafeRepository
 import com.grepho.cozydoubling.data.fake.FakeAuthRepository
 import com.grepho.cozydoubling.features.cafe.CafePresenter
 import com.grepho.cozydoubling.features.cafe.CafeViewModel
+import com.grepho.cozydoubling.features.cafe.SharedHourCities
+import com.grepho.cozydoubling.features.cafe.SharedHourCity
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,6 +31,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -196,7 +199,8 @@ class CafeHoursTest {
         assertEquals(3, later.seatsSaved)
         assertTrue(later.mySeat)
         assertEquals(2, later.peopleInRoom)
-        assertFalse(later.showNotificationNudge)
+        assertFalse(later.showNudgeInSheet)
+        assertFalse(later.showNudgeOnCard)
 
         val soon = CafePresenter.present(s, opens - 40 * minute, true, NotificationNudgeState(), false, false)
         assertTrue(soon.highlighted)
@@ -214,9 +218,45 @@ class CafeHoursTest {
     @Test
     fun presenterShowsNudgeAfterSavingSeatEvenWhileSnoozed() {
         val snoozed = NotificationNudgeState(dismissCount = 1, lastDismissedAtMs = opens - hour)
-        assertFalse(CafePresenter.present(status(), opens - 3 * hour, false, snoozed, false, false).showNotificationNudge)
-        assertTrue(CafePresenter.present(status(), opens - 3 * hour, false, snoozed, true, false).showNotificationNudge)
-        assertFalse(CafePresenter.present(status(), opens - 3 * hour, true, snoozed, true, false).showNotificationNudge)
+        assertFalse(CafePresenter.present(status(), opens - 3 * hour, false, snoozed, false, false).showNudgeInSheet)
+        assertTrue(CafePresenter.present(status(), opens - 3 * hour, false, snoozed, true, false).showNudgeInSheet)
+        assertFalse(CafePresenter.present(status(), opens - 3 * hour, true, snoozed, true, false).showNudgeInSheet)
+    }
+
+    // ── Cities in the details sheet ([CAFE-08]) ──────────────────────────────
+
+    @Test
+    fun citiesFollowThePhonesTimeZoneSetting() {
+        fun pick(zone: String, at: Long = opens) = SharedHourCities.pick(TimeZone.getTimeZone(zone), at)
+
+        // The spec's example: an Istanbul phone sees Berlin and New York, never Istanbul.
+        assertEquals(listOf(SharedHourCity.BERLIN, SharedHourCity.NEW_YORK), pick("Europe/Istanbul"))
+        // A New York phone: no New York.
+        assertEquals(listOf(SharedHourCity.BERLIN, SharedHourCity.LONDON), pick("America/New_York"))
+        assertEquals(listOf(SharedHourCity.NEW_YORK, SharedHourCity.LONDON), pick("Europe/Berlin"))
+        // Same offset as a listed city counts as that city (Paris is Berlin's time).
+        assertFalse(SharedHourCity.BERLIN in pick("Europe/Paris"))
+        for (zone in listOf("Asia/Kolkata", "America/Los_Angeles", "Asia/Tokyo", "Europe/London", "UTC", "Australia/Sydney")) {
+            for (at in listOf(opens, utc(2026, 7, 1, 18))) {
+                val cities = pick(zone, at)
+                val phone = TimeZone.getTimeZone(zone).getOffset(at)
+                val offsets = cities.map { it.timeZone.getOffset(at) }
+                assertEquals("$zone: two cities", 2, cities.size)
+                assertTrue("$zone: a city shows the phone's own time", phone !in offsets)
+                assertEquals("$zone: both cities show the same time", 2, offsets.toSet().size)
+            }
+        }
+    }
+
+    @Test
+    fun theAppNeverAsksForLocation() {
+        val manifest = listOf(File("src/main/AndroidManifest.xml"), File("app/src/main/AndroidManifest.xml")).first { it.isFile }
+        assertFalse("A location permission is declared", manifest.readText().contains("LOCATION"))
+        val sources = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val usesLocation = sources.walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .filter { f -> f.readText().let { it.contains("LocationManager") || it.contains("FusedLocation") || it.contains("ACCESS_FINE_LOCATION") || it.contains("ACCESS_COARSE_LOCATION") } }
+            .map { it.name }.toList()
+        assertTrue("Location APIs used in $usesLocation", usesLocation.isEmpty())
     }
 
     @Test

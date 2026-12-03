@@ -465,8 +465,8 @@ def main() -> int:
         backend_env = os.environ.copy()
         backend_env["DATABASE_URL"] = db_url
         backend_env["PYTHONUNBUFFERED"] = "1"
-        # The Long Table (café hour) about 3 hours ahead: Home stays in the calm "The Long Table · today at" state with
-        # "Pull up a chair" available, and no café push fires while the suite runs ([E2E-12]).
+        # The shared focus hour (café hour) about 3 hours ahead: Home stays in the calm Later state with
+        # "I'll be there" available, and no café push fires while the suite runs ([E2E-12], [CAFE-08]).
         backend_env["CAFE_HOURS_UTC"] = cafe_hour_hours_ahead(3)
         server_cmd = [
             sys.executable, "-m", "uvicorn", "app.main:app",

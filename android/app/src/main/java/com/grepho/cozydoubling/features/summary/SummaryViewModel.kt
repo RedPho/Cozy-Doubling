@@ -2,6 +2,7 @@ package com.grepho.cozydoubling.features.summary
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.grepho.cozydoubling.core.cafe.CafeStatus
 import com.grepho.cozydoubling.core.di.ServiceLocator
 import com.grepho.cozydoubling.features.room.FocusRoomRepository
 import kotlinx.coroutines.CoroutineScope
@@ -13,7 +14,9 @@ import kotlinx.coroutines.launch
 
 class SummaryViewModel(
     private val repository: FocusRoomRepository = ServiceLocator.focusRoomRepository,
-    private val scopeOverride: CoroutineScope? = null
+    private val scopeOverride: CoroutineScope? = null,
+    /** Read only for a first session, to say when the shared focus hour is ([CAFE-08]). */
+    private val cafeStatus: () -> CafeStatus? = { ServiceLocator.cafeRepository.status.value }
 ) : ViewModel() {
 
     constructor() : this(
@@ -53,7 +56,8 @@ class SummaryViewModel(
                             isLoading = false,
                             wasInterrupted = interrupted,
                             loadError = false,
-                            longTable = session.longTable
+                            longTable = session.longTable,
+                            sharedHourStartsAtMs = if (session.longTable.firstSession) cafeStatus()?.next?.startsAtMs else null
                         )
                     }
                 } else {

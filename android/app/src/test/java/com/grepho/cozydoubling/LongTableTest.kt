@@ -5,23 +5,20 @@ import com.grepho.cozydoubling.core.cafe.CafeHourWindow
 import com.grepho.cozydoubling.core.cafe.CafePhase
 import com.grepho.cozydoubling.core.cafe.CafeStatus
 import com.grepho.cozydoubling.core.cafe.NextCardReward
-import com.grepho.cozydoubling.core.cafe.SeatMemory
+import com.grepho.cozydoubling.core.cafe.CafeFace
 import com.grepho.cozydoubling.core.notifications.CafePush
 import com.grepho.cozydoubling.core.notifications.CafePushText
 import com.grepho.cozydoubling.core.notifications.NotificationNudgeState
-import com.grepho.cozydoubling.data.fake.FakeCafeRepository
-import com.grepho.cozydoubling.data.fake.InMemorySeatMemoryStore
 import com.grepho.cozydoubling.data.remote.CafeStatusDto
 import com.grepho.cozydoubling.data.remote.FocusSessionDto
 import com.grepho.cozydoubling.features.cafe.CafePresenter
-import com.grepho.cozydoubling.features.cafe.SeatLine
+import com.grepho.cozydoubling.features.cafe.PeopleLine
 import com.grepho.cozydoubling.features.cafe.StampRow
 import com.grepho.cozydoubling.features.room.CardReward
 import com.grepho.cozydoubling.features.room.LongTableResult
 import com.grepho.cozydoubling.features.summary.LongTableSummaryLine
 import com.grepho.cozydoubling.features.summary.resolveLongTableSummary
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,7 +28,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.TimeZone
 
-/** [CAFE-05] seat lines and chips, [CAFE-06] 3× Leaves, [CAFE-07] the stamp card, on the phone. */
+/** [CAFE-06] 3× Leaves, [CAFE-07] the stamp card and [CAFE-08] the shared focus hour data and wording, on the phone. */
 class LongTableTest {
 
     private val minute = CafeClock.MINUTE_MS
@@ -53,73 +50,26 @@ class LongTableTest {
         stampMinutes = 15, stampsOnCard = onCard, stampsPerCard = perCard
     )
 
-    // ── Seat lines ─────────────────────────────────────────────────────────
-
     @Test
-    fun seatLineBeforeOpeningIsDirectAndNeverABareZero() {
-        for (phase in listOf(later, soon)) {
-            assertEquals(SeatLine.NobodyYet, CafePresenter.seatLine(phase, 0, false, 5))
-            assertEquals(SeatLine.FirstIsMe, CafePresenter.seatLine(phase, 1, true, 0))
-            assertEquals(SeatLine.OneComing, CafePresenter.seatLine(phase, 1, false, 0))
-            assertEquals(SeatLine.MeAndOthers(1), CafePresenter.seatLine(phase, 2, true, 0))
-            assertEquals(SeatLine.MeAndOthers(6), CafePresenter.seatLine(phase, 7, true, 0))
-            assertEquals(SeatLine.Coming(2), CafePresenter.seatLine(phase, 2, false, 0))
-            assertEquals(SeatLine.Coming(12), CafePresenter.seatLine(phase, 12, false, 0))
-        }
-    }
-
-    @Test
-    fun seatLineWhileOpenCountsPeopleAtTheTable() {
-        assertEquals(SeatLine.TableSet(opens + hour), CafePresenter.seatLine(open, 4, true, 0))
-        assertEquals(SeatLine.AtTable(1, opens + hour), CafePresenter.seatLine(open, 0, false, 1))
-        assertEquals(SeatLine.AtTable(9, opens + hour), CafePresenter.seatLine(open, 0, false, 9))
-        assertNull(CafePresenter.seatLine(CafePhase.Unknown, 3, true, 3))
-    }
-
-    @Test
-    fun presenterFillsLineChipAndCupsFromTheStatus() {
+    fun presenterFillsLineChipsAndCupsFromTheStatus() {
         val state = CafePresenter.present(
             status(seats = 3, mySeat = true, onCard = 4), opens - 3 * hour, true, NotificationNudgeState(), false, false
         )
-        assertEquals(SeatLine.MeAndOthers(2), state.seatLine)
+        assertEquals(PeopleLine.MeAndOthers(2), state.peopleLine)
         assertEquals(3, state.leafMultiplier)
         assertEquals(StampRow(filled = 4, total = 10, stampMinutes = 15), state.stamps)
-        assertEquals(0, state.newSinceSaved)
-    }
-
-    // ── "+N since you saved" ───────────────────────────────────────────────
-
-    @Test
-    fun newSinceSavedCountsOnlyNewChairsForMyHour() {
-        val memory = SeatMemory(hourStartMs = opens, seatsWhenSaved = 2)
-        assertEquals(3, CafePresenter.newSinceSaved(status(seats = 5, mySeat = true), memory))
-        assertEquals(0, CafePresenter.newSinceSaved(status(seats = 2, mySeat = true), memory))
-        // Someone left: never a negative chip.
-        assertEquals(0, CafePresenter.newSinceSaved(status(seats = 1, mySeat = true), memory))
-        // I gave up my chair, or the memory is from yesterday's table.
-        assertEquals(0, CafePresenter.newSinceSaved(status(seats = 5, mySeat = false), memory))
-        assertEquals(0, CafePresenter.newSinceSaved(status(seats = 5, mySeat = true), memory.copy(hourStartMs = opens - 24 * hour)))
-        assertEquals(0, CafePresenter.newSinceSaved(status(seats = 5, mySeat = true), null))
-        assertEquals(0, CafePresenter.newSinceSaved(null, memory))
     }
 
     @Test
-    fun savingRemembersTheCountAndCancellingForgetsIt() = runBlocking {
-        val repo = FakeCafeRepository(clock = { opens - 3 * hour })
-        repo.otherSeats = 2
-        val store = InMemorySeatMemoryStore()
-
-        store.save(CafePresenter.memoryAfterToggle(repo.saveSeat().getOrThrow()))
-        assertEquals(SeatMemory(opens, 3), store.load())
-
-        repo.otherSeats = 4
-        val later = repo.refresh().getOrThrow()
-        assertEquals(2, CafePresenter.newSinceSaved(later, store.load()))
-        val state = CafePresenter.present(later, opens - 3 * hour, true, NotificationNudgeState(), false, false, store.load())
-        assertEquals(2, state.newSinceSaved)
-
-        store.save(CafePresenter.memoryAfterToggle(repo.cancelSeat().getOrThrow()))
-        assertNull(store.load())
+    fun theRemovedSinceYouSavedChipLeavesNoTrace() {
+        // [CAFE-08]: no string, test, preference or code refers to the "+N since you saved" chip any more.
+        val roots = listOf(File("src/main"), File("app/src/main")).filter { it.isDirectory }
+        val hits = roots.flatMap { root ->
+            root.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "xml") }
+                .filter { f -> f.readText().let { it.contains("since_saved") || it.contains("SinceSaved") || it.contains("SeatMemory") || it.contains("since you saved") } }
+                .map { it.path }.toList()
+        }
+        assertTrue("Still refers to the removed chip: $hits", hits.isEmpty())
     }
 
     // ── Server data ────────────────────────────────────────────────────────
@@ -147,6 +97,25 @@ class LongTableTest {
         )).toDomain(opens)
         assertEquals(1, odd.leafMultiplier)
         assertEquals(10, odd.stampsOnCard)
+    }
+
+    @Test
+    fun statusParsesFacesAndOlderServersShowTheCountOnly() {
+        val s = json.decodeFromString<CafeStatusDto>(statusJson(
+            ""","people_in_room":7,"faces":[{"initials":"AL","color_seed":3},{"initials":"g","color_seed":-1},
+               {"initials":"","color_seed":2},{"initials":"BKX","color_seed":12},{"initials":"M","color_seed":0},
+               {"initials":"Z","color_seed":1}]"""
+        )).toDomain(opens)
+        // At most 4, never empty initials, at most two letters, colour seeds kept in range.
+        assertEquals(listOf(CafeFace("AL", 3), CafeFace("g", 7), CafeFace("BK", 4), CafeFace("M", 0)), s.faces)
+
+        val old = json.decodeFromString<CafeStatusDto>(statusJson(""","people_in_room":7""")).toDomain(opens)
+        assertEquals(emptyList<CafeFace>(), old.faces)
+        val during = old.copy(isOpen = true, current = today, next = today)
+        val state = CafePresenter.present(during, opens + 20 * minute, true, NotificationNudgeState(), false, false)
+        assertEquals(PeopleLine.Focusing(7), state.peopleLine)
+        assertEquals(emptyList<CafeFace>(), state.faces)
+        assertEquals(0, state.moreFaces)
     }
 
     @Test
@@ -198,6 +167,11 @@ class LongTableTest {
         assertEquals(CardReward.THEME, theme.longTable.cardReward)
         val unknown = json.decodeFromString<FocusSessionDto>("""{$base,"card_reward":"hat"}""").toDomain()
         assertNull(unknown.longTable.cardReward)
+
+        // [CAFE-08]: a new account's first session; older servers never say so.
+        val first = json.decodeFromString<FocusSessionDto>("""{$base,"first_session":true}""").toDomain()
+        assertTrue(first.longTable.firstSession)
+        assertTrue(!old.longTable.firstSession)
     }
 
     // ── Summary ────────────────────────────────────────────────────────────
@@ -224,6 +198,20 @@ class LongTableTest {
         assertEquals(emptyList<LongTableSummaryLine>(), resolveLongTableSummary(LongTableResult(stampEarned = true)))
     }
 
+    @Test
+    fun aNewAccountsFirstSummaryMentionsTheSharedFocusHourOnce() {
+        val first = LongTableResult(firstSession = true)
+        assertEquals(listOf(LongTableSummaryLine.SharedHourInvite(opens)), resolveLongTableSummary(first, opens))
+        // Not on later sessions, and not when the hour is not known yet.
+        assertEquals(emptyList<LongTableSummaryLine>(), resolveLongTableSummary(LongTableResult(), opens))
+        assertEquals(emptyList<LongTableSummaryLine>(), resolveLongTableSummary(first, null))
+        // After the rewards, never instead of them.
+        assertEquals(
+            listOf(LongTableSummaryLine.Bonus(40), LongTableSummaryLine.SharedHourInvite(opens)),
+            resolveLongTableSummary(LongTableResult(bonusLeaves = 40, firstSession = true), opens)
+        )
+    }
+
     // ── Pushes ─────────────────────────────────────────────────────────────
 
     @Test
@@ -239,17 +227,41 @@ class LongTableTest {
             CafePushText.parse(mapOf("type" to "cafe_opening", "people" to "1", "seats" to "1"))
         )
         assertEquals(CafePush.Opening(1), CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "-1")))
+        // [CAFE-08]: the end of the hour, so the phone can say "until 22:00" in its own time zone.
+        assertEquals(
+            CafePush.Opening(3, opens + hour),
+            CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "3", "hour_end_ms" to "${opens + hour}"))
+        )
+        assertEquals(CafePush.Opening(3, null), CafePushText.parse(mapOf("type" to "cafe_opening", "multiplier" to "3", "hour_end_ms" to "x")))
     }
 
     // ── Every language ─────────────────────────────────────────────────────
 
     private val locales = listOf("values", "values-tr", "values-de", "values-es", "values-fr", "values-it")
     private val newKeys = listOf(
-        "cafe_push_heads_up_body", "cafe_push_heads_up_body_leaves", "cafe_push_open_body",
-        "cafe_push_open_body_leaves", "cafe_line_nobody_yet", "cafe_line_first_is_me", "cafe_line_one_coming",
-        "cafe_line_table_set", "cafe_leaves_chip", "cafe_stamps_caption", "cafe_card_reward_theme", "cafe_card_reward_leaves", "summary_long_table_bonus",
-        "summary_stamp_collected", "summary_card_theme", "cafe_line_me_and_others", "cafe_line_coming",
-        "cafe_line_at_table", "cafe_new_since_saved", "summary_long_table_bonus_value", "summary_card_leaves"
+        "cafe_name", "cafe_next_tonight", "cafe_next_today", "cafe_next_tomorrow", "cafe_starts_in", "cafe_on_now",
+        "cafe_people_said", "cafe_me_and_others_said", "cafe_reward_between", "cafe_reward_until", "cafe_focusing_now",
+        "cafe_more_faces", "cafe_save_seat", "cafe_seat_saved", "cafe_leaves_chip", "cafe_stamp_chip", "cafe_new_person_hint",
+        "cafe_nudge_line", "cafe_nudge_turn_on", "cafe_nudge_not_now", "cafe_sheet_description", "cafe_sheet_cities",
+        "cafe_city_london", "cafe_city_berlin", "cafe_city_istanbul", "cafe_city_new_york", "cafe_city_los_angeles", "cafe_city_tokyo",
+        "cafe_sheet_whos_coming", "cafe_sheet_why_come", "cafe_why_leaves", "cafe_why_stamp", "cafe_stamps_count",
+        "cafe_card_reward_theme", "cafe_card_reward_leaves", "cafe_room_open", "cafe_room_next",
+        "home_start_focusing", "home_prompt_soon", "home_prompt_on",
+        "settings_label_cafe_push", "settings_cafe_push_subtitle", "settings_notifications_off",
+        "notif_channel_cafe_name", "notif_channel_cafe_desc", "cafe_push_heads_up_title", "cafe_push_open_title",
+        "cafe_push_heads_up_body", "cafe_push_heads_up_body_leaves", "cafe_push_open_body", "cafe_push_open_body_leaves",
+        "summary_long_table_bonus", "summary_stamp_collected", "summary_card_theme", "summary_long_table_bonus_value",
+        "summary_card_leaves", "summary_shared_hour_invite"
+    )
+    /** Counts that are words go through plurals ([CAFE-08]). */
+    private val pluralKeys = listOf(
+        "cafe_people_said", "cafe_me_and_others_said", "cafe_focusing_now", "cafe_nudge_line", "cafe_why_stamp",
+        "cafe_push_heads_up_title", "cafe_card_reward_leaves", "summary_long_table_bonus_value", "summary_card_leaves"
+    )
+    /** The event's old name in each language; the reward theme keeps it. */
+    private val oldEventName = mapOf(
+        "values" to "Long Table", "values-tr" to "Uzun Masa", "values-de" to "Tisch", "values-es" to "mesa larga",
+        "values-fr" to "grande table", "values-it" to "tavola lunga"
     )
     private val placeholder = Regex("""%(\d\$)?[ds]""")
 
@@ -280,6 +292,19 @@ class LongTableTest {
                 }
             }
             assertTrue("$locale still has the old seat count", "cafe_seats_saved" !in strings)
+            for (key in pluralKeys) {
+                assertTrue("$locale $key is not a plural", strings.getValue(key).size >= 2)
+            }
+            // "The Long Table" no longer names the event; it still names the reward theme.
+            val oldName = oldEventName.getValue(locale)
+            val named = Regex("""\b${Regex.escape(oldName)}""", RegexOption.IGNORE_CASE)
+            val stillNamed = strings.filter { (key, values) -> key != "summary_card_theme" && values.any { named.containsMatchIn(it) } }.keys
+            assertTrue("$locale still calls the event $oldName in $stillNamed", stillNamed.isEmpty())
+            assertTrue("$locale lost the theme name", named.containsMatchIn(strings.getValue("summary_card_theme").single()))
+            // No "chair" metaphor or "+N since you saved" left.
+            for (gone in listOf("cafe_new_since_saved", "cafe_line_coming", "cafe_cancel_seat", "cafe_stamps_caption")) {
+                assertTrue("$locale still has $gone", gone !in strings)
+            }
             // Pushes never carry a head count: one wording each, no plurals, at most the multiplier.
             for (key in listOf("cafe_push_heads_up_body", "cafe_push_open_body")) {
                 assertEquals("$locale $key is a single string", 1, strings.getValue(key).size)

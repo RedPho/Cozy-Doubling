@@ -27,7 +27,7 @@ class FocusSessionResponse(BaseModel):
     last_task_text: Optional[str] = None
     end_reason: Optional[str] = None
     was_capped: bool = False
-    # The Long Table ([CAFE-06], [CAFE-07]). cafe_bonus_leaves is already part of earned_leaves.
+    # Shared focus hour rewards ([CAFE-06], [CAFE-07]). cafe_bonus_leaves is already part of earned_leaves.
     cafe_bonus_leaves: int = 0
     stamp_earned: bool = False
     # "theme" (first full card) or "leaves" (every later card), when this session completed a card.
@@ -36,6 +36,8 @@ class FocusSessionResponse(BaseModel):
     # Stamps on the card right after this session (a card it completed counts as full), when known.
     stamps_on_card: Optional[int] = None
     stamps_per_card: Optional[int] = None
+    # [CAFE-08]: a new account's first finished session; its summary says when the shared focus hour is.
+    first_session: bool = False
 
     @classmethod
     def from_orm_model(cls, s, stamps_on_card: Optional[int] = None, stamps_per_card: Optional[int] = None,

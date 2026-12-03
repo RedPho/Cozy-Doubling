@@ -12,19 +12,23 @@ data class SummaryUiState(
     val isLoading: Boolean = false,
     val wasInterrupted: Boolean = false,
     val loadError: Boolean = false,
-    val longTable: LongTableResult = LongTableResult()
+    val longTable: LongTableResult = LongTableResult(),
+    /** When the shared focus hour starts, for a new account's first summary ([CAFE-08]); null hides it. */
+    val sharedHourStartsAtMs: Long? = null
 )
 
-/** What the summary says about The Long Table ([CAFE-06], [CAFE-07]), in order. */
+/** What the summary says about the shared focus hour ([CAFE-06], [CAFE-07], [CAFE-08]), in order. */
 sealed class LongTableSummaryLine {
     data class Bonus(val leaves: Int) : LongTableSummaryLine()
     data class Stamp(val onCard: Int, val perCard: Int) : LongTableSummaryLine()
     object CardTheme : LongTableSummaryLine()
     data class CardLeaves(val leaves: Int) : LongTableSummaryLine()
+    /** "Every day at 21:00 there's a shared focus hour. Anyone can drop in." (first session only). */
+    data class SharedHourInvite(val startsAtMs: Long) : LongTableSummaryLine()
 }
 
 /** A full card replaces the stamp line with its reward; nothing at all for a session away from the table. */
-fun resolveLongTableSummary(result: LongTableResult): List<LongTableSummaryLine> {
+fun resolveLongTableSummary(result: LongTableResult, sharedHourStartsAtMs: Long? = null): List<LongTableSummaryLine> {
     val lines = mutableListOf<LongTableSummaryLine>()
     if (result.bonusLeaves > 0) lines += LongTableSummaryLine.Bonus(result.bonusLeaves.toInt())
     when (result.cardReward) {
@@ -37,6 +41,9 @@ fun resolveLongTableSummary(result: LongTableResult): List<LongTableSummaryLine>
                 lines += LongTableSummaryLine.Stamp(onCard.coerceIn(0, perCard), perCard)
             }
         }
+    }
+    if (result.firstSession && sharedHourStartsAtMs != null) {
+        lines += LongTableSummaryLine.SharedHourInvite(sharedHourStartsAtMs)
     }
     return lines
 }

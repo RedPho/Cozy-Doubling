@@ -113,6 +113,7 @@ An executive overview of product domains, goals, current implementation status, 
 
 ## Epic 10: The Long Table (Café Hours)
 **Goal:** Turn a quiet room into a shared moment: once a day everyone is invited to sit down at one long café table at the same time, so nobody body-doubles alone, with 3× Leaves and a stamp card for coming. The room never closes; The Long Table is an event that starts, is on, and has started.  
+**Note:** `[CAFE-08]` renames the event to **"Shared focus hour"** and makes the Home card compact with a details sheet (implemented after 2.1.0, not yet released). The reward theme keeps the name "The Long Table".  
 **Stories:**
 - `[CAFE-01]` Daily Long Table Schedule & Countdown *(Implemented)*
 - `[CAFE-02]` Pull Up a Chair (Saved Seat) & Live "People in the Café" Count *(Implemented)*
@@ -121,7 +122,7 @@ An executive overview of product domains, goals, current implementation status, 
 - `[CAFE-05]` The Long Table Name & Direct Seat Lines *(Implemented)*
 - `[CAFE-06]` 3× Leaves at The Long Table *(Implemented)*
 - `[CAFE-07]` Long Table Stamp Card *(Implemented)*
-- `[CAFE-08]` Shared Focus Hour: Compact Home Card, Details Sheet & Rename *(Planned — High)*
+- `[CAFE-08]` Shared Focus Hour: Compact Home Card, Details Sheet & Rename *(Implemented)*
 
 ---
 

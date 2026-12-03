@@ -466,3 +466,22 @@ def test_migration_adds_the_new_columns_to_an_existing_database(tmp_path):
         )).one()) == (42, 0, 0, None)
         assert bool(conn.execute(text("SELECT reward_only FROM items WHERE id = 'theme_x'")).scalar()) is False
     engine.dispose()
+
+
+# ── First session of a new account ([CAFE-08]) ──────────────────────────────
+
+def test_only_the_first_finished_session_is_marked_first(client, long_table_on):
+    alice = create_user_helper(client, "alice@cozy.com")
+    uid = alice["profile"]["id"]
+    gen, db = _db()
+    try:
+        first = focus(db, uid, at(9), at(9, 30))
+        second = focus(db, uid, at(10), at(10, 30))
+        assert long_table.session_response(db, first).first_session is True
+        assert long_table.session_response(db, second).first_session is False
+    finally:
+        gen.close()
+    # Through the API too: the summary reads it from GET /api/sessions/{id}.
+    body = client.get(f"/api/sessions/{first.id}", headers=alice["headers"]).json()
+    assert body["first_session"] is True
+    assert client.get(f"/api/sessions/{second.id}", headers=alice["headers"]).json()["first_session"] is False

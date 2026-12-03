@@ -194,22 +194,22 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 
 ---
 
-## [E2E-12] The Long Table & Notification Settings E2E
+## [E2E-12] Shared Focus Hour & Notification Settings E2E
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
-**Linked Specs:** `[CAFE-01]`, `[CAFE-02]`, `[CAFE-05]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
-**Planned change:** `[CAFE-08]` moves the seat line, stamp cups, reward preview and nudge into a details sheet and renames the event; update steps 1, 2 and 4 and the copy below when it ships.  
+**Linked Specs:** `[CAFE-08]`, `[CAFE-01]`, `[CAFE-02]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
 **Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
-**Status:** Automated and compiled; first emulator run pending.
+**Status:** Updated for `[CAFE-08]` (compact card and details sheet); first emulator run pending.
 
 ### Setup
-`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm "The Long Table · today at …" state and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`.
+`scripts/run_e2e.py` starts the isolated backend with `CAFE_HOURS_UTC` about 3 hours ahead, so Home is always in the calm Later state (`"Shared focus hour · … at …"`) and no café push fires during the run. The harness grants `POST_NOTIFICATIONS`. The card is one clickable surface, so the test finds its chips and lines in the unmerged semantics tree.
 
 ### Happy Path & Edge Case Scenarios
-1. **Home Long Table Card:** after registering, Home shows the card with `"The Long Table · …"`, the live people line, the seat line, the `"3× Leaves"` chip, the stamp cups with `"0/10 stamps"`, and the reward preview `"Fill the card to unlock The Long Table theme"` with its colour tile.
-2. **Pull Up a Chair & Give It Up:** tap → `"Your chair is saved"` and the seat line counts me in (`"You're first at the table…"` or `"You and N others…"`); tap again → `"Pull up a chair"`.
-3. **No Nagging When Allowed:** with notifications allowed, neither the Home nudge nor the Settings `"Notifications are off"` banner shows.
-4. **Settings > Notifications Round Trip:** Friend activity off, then Long Table reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
+1. **Compact Home Card:** after registering, Home shows `cafe_home_card` with `"Shared focus hour · …"`, the `"3× Leaves"` chip (`cafe_leaves_chip`), `"☕ 0/10"` (`cafe_stamp_chip`), **I'll be there** (`cafe_seat_button`) and, for a new person, `"Fill the card to unlock a special theme ›"`.
+2. **Details Sheet:** tapping the card opens `cafe_details_sheet` with the description (`"…Anyone can drop in."`), the two cities (`cafe_cities`), the stamp row with `"0/10"` (`cafe_stamp_row`), and the reward `"Fill the card to unlock a special theme"` with its colour tile (`cafe_card_reward_tile`).
+3. **I'll Be There & Give It Up:** **I'll be there** in the sheet (`cafe_sheet_seat_button`) → `"✓ You'll be there"`, and the sheet's line (`cafe_seat_line`) counts me in (`"You and N others…"`, or `"3× Leaves between …"` when I am the only one). Closing the sheet, the card's button reads `"✓ You'll be there"` too (one seat); tapping it gives the place up → **I'll be there**.
+4. **No Nagging When Allowed:** with notifications allowed, neither the card's nudge (`cafe_card_nudge`), the sheet's nudge (`cafe_notification_nudge`) nor the Settings `"Notifications are off"` banner shows.
+5. **Settings > Notifications Round Trip:** Friend activity off, then Shared focus hour reminders off, then both on; after each step the server's `GET /api/profile/notification-preferences` matches. The Phone notification settings row is shown.
 
 ### Not Covered Here (manual)
 - The Settings banner and Home nudge with notifications blocked (revoking the permission restarts the app process); covered by `NotificationSettingsTest` / `CafeHoursTest` policy tests and the manual checks in `[CAFE-04]` and `[NOTIF-01]`.

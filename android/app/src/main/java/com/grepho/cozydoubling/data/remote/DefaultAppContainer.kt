@@ -5,7 +5,6 @@ import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.auth.AuthRepository
 import com.grepho.cozydoubling.core.billing.BillingRepository
 import com.grepho.cozydoubling.core.cafe.CafeRepository
-import com.grepho.cozydoubling.core.cafe.SeatMemoryStore
 import com.grepho.cozydoubling.core.notifications.NotificationNudgeStore
 import com.grepho.cozydoubling.core.di.AppContainer
 import com.grepho.cozydoubling.core.economy.EconomyRepository
@@ -19,10 +18,8 @@ import com.grepho.cozydoubling.data.auth.DebugMockGoogleIdTokenProvider
 import com.grepho.cozydoubling.data.auth.GoogleIdTokenProvider
 import com.grepho.cozydoubling.data.billing.RevenueCatBillingRepository
 import com.grepho.cozydoubling.data.fake.InMemoryNotificationNudgeStore
-import com.grepho.cozydoubling.data.fake.InMemorySeatMemoryStore
 import com.grepho.cozydoubling.data.fake.NoOpFocusSessionLifecycleController
 import com.grepho.cozydoubling.data.local.SharedPrefsNotificationNudgeStore
-import com.grepho.cozydoubling.data.local.SharedPrefsSeatMemoryStore
 import com.grepho.cozydoubling.data.local.InMemoryTokenStore
 import com.grepho.cozydoubling.data.local.TokenStore
 import com.grepho.cozydoubling.features.friends.FriendsRepository
@@ -37,6 +34,11 @@ class DefaultAppContainer(
     private val appContext: Context? = null,
     private val revenueCatPublicKey: String = BuildConfig.REVENUECAT_PUBLIC_KEY
 ) : AppContainer {
+    init {
+        // 2.1.0 kept a chair count on the phone for a chip that [CAFE-08] removed; drop the file.
+        appContext?.deleteSharedPreferences(RETIRED_SEAT_PREFS)
+    }
+
     val apiClient: ApiClient by lazy { ApiClient(baseUrl = baseUrl) }
 
     override val authRepository: AuthRepository by lazy {
@@ -56,9 +58,6 @@ class DefaultAppContainer(
     override val cafeRepository: CafeRepository by lazy { RemoteCafeRepository(apiClient, authRepository) }
     override val notificationNudgeStore: NotificationNudgeStore by lazy {
         appContext?.let { SharedPrefsNotificationNudgeStore(it) } ?: InMemoryNotificationNudgeStore()
-    }
-    override val seatMemoryStore: SeatMemoryStore by lazy {
-        appContext?.let { SharedPrefsSeatMemoryStore(it) } ?: InMemorySeatMemoryStore()
     }
     override val billingRepository: BillingRepository by lazy {
         val context = appContext
@@ -87,3 +86,6 @@ internal fun defaultGoogleIdTokenProvider(): GoogleIdTokenProvider =
     } else {
         CredentialManagerGoogleIdTokenProvider(BuildConfig.GOOGLE_WEB_CLIENT_ID)
     }
+
+/** The 2.1.0 preferences file that [CAFE-08] retired; only named so it can be deleted. */
+private const val RETIRED_SEAT_PREFS = "cozy_long_table_seat"
