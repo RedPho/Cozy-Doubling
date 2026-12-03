@@ -166,6 +166,12 @@ class SharedFocusHourLayoutTest {
             ).fetchSemanticsNodes().forEach { label ->
                 assertTrue("$name: \"${label.textOf()}\" wraps inside the button", label.layoutResult()?.lineCount == 1)
             }
+            // The button looks small next to the chips, but its tap target is still 48×48dp.
+            if (name != "On") {
+                val touch = composeRule.onNodeWithTag("cafe_seat_button").fetchSemanticsNode().touchBoundsInRoot
+                val min = with(composeRule.density) { 48.dp.toPx() } - 0.5f
+                assertTrue("$name: the button's tap target is $touch, under 48×48dp", touch.width >= min && touch.height >= min)
+            }
         }
     }
 

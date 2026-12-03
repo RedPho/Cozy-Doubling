@@ -18,21 +18,20 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.LayoutModifier
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -151,35 +150,31 @@ fun CafeHomeCardContent(
                 WhoLine(state, lineTag = "cafe_people_line")
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.leafMultiplier > 1) {
+            val chips: @Composable () -> Unit = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (state.leafMultiplier > 1) {
+                        CafeChip(
+                            stringResource(R.string.cafe_leaves_chip, state.leafMultiplier),
+                            highlighted,
+                            "cafe_leaves_chip",
+                            Modifier.align(Alignment.CenterVertically)
+                        )
+                    }
                     CafeChip(
-                        stringResource(R.string.cafe_leaves_chip, state.leafMultiplier),
+                        stringResource(R.string.cafe_stamp_chip, state.stamps.filled, state.stamps.total),
                         highlighted,
-                        "cafe_leaves_chip",
+                        "cafe_stamp_chip",
                         Modifier.align(Alignment.CenterVertically)
                     )
                 }
-                CafeChip(
-                    stringResource(R.string.cafe_stamp_chip, state.stamps.filled, state.stamps.total),
-                    highlighted,
-                    "cafe_stamp_chip",
-                    Modifier.align(Alignment.CenterVertically)
-                )
-                if (state.canSaveSeat) {
-                    // Fills what is left of the line, so the button sits at the right; when its
-                    // one-line label does not fit there, it moves to the next line instead.
-                    Box(
-                        contentAlignment = Alignment.CenterEnd,
-                        modifier = Modifier.weight(1f).then(KeepOneLineWidth).align(Alignment.CenterVertically)
-                    ) {
-                        SeatButton(state, highlighted, onToggleSeat, "cafe_seat_button")
-                    }
-                }
+            }
+            if (state.canSaveSeat) {
+                ChipsAndButton(chips) { CompactSeatButton(state, highlighted, onToggleSeat, "cafe_seat_button") }
+            } else {
+                chips()
             }
 
             if (state.showNewPersonHint && !compactHeight) {
@@ -200,19 +195,38 @@ fun CafeHomeCardContent(
 }
 
 /**
- * A FlowRow decides where a weighted item goes from its min intrinsic width, which for a label is its
- * longest word: "I'll be there" would squeeze in next to the chips on two lines. Reporting the
- * one-line width instead moves the button to the next line when it does not fit; alone on a line it
- * can still wrap (a long language at a large font) rather than be cut off.
+ * The chips and "I'll be there" in one of two tidy arrangements, never a button floating alone:
+ * - both fit on one line (one-line widths): chips at the left, the button at the right, centred;
+ * - otherwise: the chips (wrapping if they must), and under them the button, full width.
+ * The choice uses one-line widths, so it holds in every language and at every font size.
  */
-private object KeepOneLineWidth : LayoutModifier {
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val placeable = measurable.measure(constraints)
-        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+@Composable
+private fun ChipsAndButton(chips: @Composable () -> Unit, button: @Composable () -> Unit) {
+    val gap = 8.dp
+    Layout(contents = listOf(chips, button), modifier = Modifier.fillMaxWidth()) { (chipsPart, buttonPart), constraints ->
+        val chipsMeasurable = chipsPart.first()
+        val buttonMeasurable = buttonPart.first()
+        val gapPx = gap.roundToPx()
+        val width = constraints.maxWidth
+        val buttonWidth = buttonMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        val chipsWidth = chipsMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        if (chipsWidth + gapPx + buttonWidth <= width) {
+            val buttonPlaceable = buttonMeasurable.measure(Constraints(maxWidth = buttonWidth))
+            val chipsPlaceable = chipsMeasurable.measure(Constraints(maxWidth = width - buttonWidth - gapPx))
+            val height = maxOf(buttonPlaceable.height, chipsPlaceable.height)
+            layout(width, height) {
+                chipsPlaceable.place(0, (height - chipsPlaceable.height) / 2)
+                buttonPlaceable.place(width - buttonPlaceable.width, (height - buttonPlaceable.height) / 2)
+            }
+        } else {
+            val chipsPlaceable = chipsMeasurable.measure(Constraints(maxWidth = width))
+            val buttonPlaceable = buttonMeasurable.measure(Constraints.fixedWidth(width))
+            layout(width, chipsPlaceable.height + gapPx + buttonPlaceable.height) {
+                chipsPlaceable.place(0, 0)
+                buttonPlaceable.place(0, chipsPlaceable.height + gapPx)
+            }
+        }
     }
-
-    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
-        measurable.maxIntrinsicWidth(height)
 }
 
 /** "Shared focus hour · tonight at 21:00 ›", "· starts in 25 min ›" or "· on now, until 22:00 ›". */
@@ -343,6 +357,51 @@ private fun CafeChip(text: String, highlighted: Boolean, tag: String, modifier: 
             fontWeight = FontWeight.Bold,
             // 8dp sides keep both chips and "I'll be there" on one line on a 360dp phone.
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/**
+ * The card's "I'll be there". It must read as a button, not as one more chip: a filled rounded
+ * rectangle (chips are stadiums) in a colour the chips never use, raised a little, about 36dp tall so
+ * it does not tower over the chip row. Saved, it is an outlined rectangle. Surface(onClick) keeps the
+ * tap target at least 48×48dp (minimum interactive size) around it.
+ */
+@Composable
+private fun CompactSeatButton(state: CafeUiState, highlighted: Boolean, onClick: () -> Unit, tag: String) {
+    val ink = LocalContentColor.current
+    val saved = state.mySeat
+    // Calm card: olive on the cream card, next to peach chips. Warm card: a raised cream button next
+    // to dark-brown chips.
+    val container = when {
+        saved -> Color.Transparent
+        highlighted -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val content = when {
+        saved -> ink
+        highlighted -> ink
+        else -> MaterialTheme.colorScheme.onPrimary
+    }
+    Surface(
+        onClick = onClick,
+        enabled = !state.seatBusy,
+        shape = RoundedCornerShape(10.dp),
+        color = container,
+        contentColor = content,
+        border = if (saved) BorderStroke(1.dp, ink.copy(alpha = 0.6f)) else null,
+        shadowElevation = if (saved) 0.dp else 2.dp,
+        modifier = Modifier.semantics { role = Role.Button }.testTag(tag)
+    ) {
+        Text(
+            text = stringResource(if (saved) R.string.cafe_seat_saved else R.string.cafe_save_seat),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            // Centred when the button spans the card (see ChipsAndButton).
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .alpha(if (state.seatBusy) 0.6f else 1f)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }
 }
