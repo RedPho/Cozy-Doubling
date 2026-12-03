@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.grepho.cozydoubling.BuildConfig
 import com.grepho.cozydoubling.core.MainActivity
 import com.grepho.cozydoubling.core.di.ServiceLocator
+import com.grepho.cozydoubling.data.local.EncryptedTokenStore
 import com.grepho.cozydoubling.features.room.LocalTaskDataSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -56,11 +57,29 @@ object E2eTestHarness {
         }
     }
 
+    /**
+     * Every test starts signed out. The login token is kept on the phone, so without clearing it a
+     * test that follows another one in the same class opens Home as the previous test's user, and
+     * the Login screen it waits for never appears.
+     */
     fun resetAppState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         LocalTaskDataSource.init(context)
         LocalTaskDataSource.clear()
+        EncryptedTokenStore(context).clearToken()
         ServiceLocator.useDefaultContainer()
+    }
+
+    /**
+     * Supporter-pass steps need the debug build's simulated purchases against the test backend.
+     * With a RevenueCat key the real Google Play sheet opens over the app instead, and Compose then
+     * finds no window. scripts/run_e2e.py builds with -PrevenueCatPublicKey= for this.
+     */
+    fun requireSimulatedPurchases() {
+        check(BuildConfig.REVENUECAT_PUBLIC_KEY.isBlank()) {
+            "This E2E build has a RevenueCat key, so passes open Google Play. " +
+                "Build with -PrevenueCatPublicKey= (scripts/run_e2e.py does)."
+        }
     }
 
     fun launchMainActivity(): ActivityScenario<MainActivity> {

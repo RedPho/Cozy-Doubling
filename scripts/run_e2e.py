@@ -17,6 +17,7 @@ Orchestrates:
 import argparse
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -276,6 +277,16 @@ def wait_for_emulator_serial_ready(adb: str, serial: str, log_path: Path | None 
     raise TimeoutError(f"Emulator {serial} did not finish booting within {timeout_s}s")
 
 
+# A connected network agent in `dumpsys connectivity` shows "state: CONNECTED/CONNECTED" on older
+# images and "ni{WIFI CONNECTED extra: ...}" on API 37 (not DISCONNECTED: hence the word boundary).
+_CONNECTED_NETWORK = re.compile(r"\bCONNECTED(/CONNECTED|\s+extra)")
+
+
+def dumpsys_reports_internet(conn_dump: str) -> bool:
+    """True when `adb shell dumpsys connectivity` shows a connected network with INTERNET."""
+    return bool(_CONNECTED_NETWORK.search(conn_dump)) and "INTERNET" in conn_dump
+
+
 def configure_device_network_and_settings(adb: str, serial: str, slot_idx: int, backend_port: int, coord_port: int) -> None:
     # Reverse both backend and coordinator ports so 127.0.0.1 works inside every emulator
     run_cmd([adb, "-s", serial, "reverse", f"tcp:{backend_port}", f"tcp:{backend_port}"])
@@ -305,8 +316,7 @@ def configure_device_network_and_settings(adb: str, serial: str, slot_idx: int, 
     deadline = time.time() + 45
     while time.time() < deadline:
         conn_dump = run_cmd([adb, "-s", serial, "shell", "dumpsys", "connectivity"], check=False).stdout
-        has_internet = ("CONNECTED/CONNECTED" in conn_dump and "INTERNET" in conn_dump)
-        if has_internet:
+        if dumpsys_reports_internet(conn_dump or ""):
             print(f"[E2E] Network online verified on {serial}")
             return
         time.sleep(1.5)
@@ -327,6 +337,10 @@ def build_apks(backend_port: int) -> tuple[Path, Path]:
         "assembleDebug",
         "assembleDebugAndroidTest",
         f"-PapiBaseUrl=http://127.0.0.1:{backend_port}",
+        # Supporter passes must use the debug build's simulated purchases against the isolated
+        # backend. A RevenueCat key in local.properties would open the real Google Play sheet
+        # over the app, and the Compose test then finds no window (E2E-07/E2E-11).
+        "-PrevenueCatPublicKey=",
     ]
     gradle_env = os.environ.copy()
     java_home = find_java_home()
@@ -473,6 +487,12 @@ def main() -> int:
         # The shared focus hour (café hour) about 3 hours ahead: Home stays in the calm Later state with
         # "I'll be there" available, and no café push fires while the suite runs ([E2E-12], [CAFE-08]).
         backend_env["CAFE_HOURS_UTC"] = cafe_hour_hours_ahead(3)
+        # Supporter passes are simulated end to end (E2E-07, E2E-11): the app build has no RevenueCat key
+        # and the server trusts the debug client's sync. A REVENUECAT_SECRET_KEY from backend/.env would
+        # ask the real RevenueCat about test users instead (503). An empty value beats backend/.env.
+        backend_env["REVENUECAT_SECRET_KEY"] = ""
+        # The development webhook secret that BackendTestHelper.triggerSupporterExpirationWebhook sends.
+        backend_env["REVENUECAT_WEBHOOK_AUTH"] = "cozy_rc_secret_key"
         server_cmd = [
             sys.executable, "-m", "uvicorn", "app.main:app",
             "--host", "127.0.0.1",

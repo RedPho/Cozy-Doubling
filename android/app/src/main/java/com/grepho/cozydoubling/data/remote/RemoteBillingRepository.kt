@@ -23,20 +23,22 @@ class RemoteBillingRepository(
     private val simulatePurchases: Boolean = BuildConfig.DEBUG
 ) : BillingRepository {
 
+    // Product IDs are the server catalog's pass `iap_id`s (the live RevenueCat IDs, backend/app/seed.py):
+    // the Shop only shows a pass whose `iap_id` matches a package here.
     private val samplePackages = listOf(
         SubscriptionPackage(
             identifier = "monthly_supporter",
-            productId = "pass_monthly",
+            productId = "cozy_supporter:monthly",
             formattedPrice = "$4.99"
         ),
         SubscriptionPackage(
             identifier = "yearly_supporter",
-            productId = "pass_yearly",
+            productId = "cozy_supporter:yearly",
             formattedPrice = "$39.99"
         ),
         SubscriptionPackage(
             identifier = "lifetime_supporter",
-            productId = "pass_lifetime",
+            productId = "cozy_supporter_lifetime",
             formattedPrice = "$79.99"
         )
     )

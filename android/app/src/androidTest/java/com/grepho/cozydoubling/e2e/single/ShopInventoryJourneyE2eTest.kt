@@ -45,6 +45,7 @@ class ShopInventoryJourneyE2eTest {
 
     @Before
     fun setUp() {
+        E2eTestHarness.requireSimulatedPurchases()
         scenario = E2eTestHarness.launchMainActivity()
     }
 

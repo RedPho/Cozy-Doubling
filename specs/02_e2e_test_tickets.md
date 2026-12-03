@@ -17,14 +17,16 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 - Starts Uvicorn (`app.main:app`) backed by a fresh ephemeral SQLite DB (`DATABASE_URL`) seeded via standard startup catalog seeding (`sync_catalog`).
 - Runs a test-only `ThreadingHTTPServer` coordinator (`E2eCoordinator`) offering `/kv`, `/barrier`, and `/abort` endpoints over `adb reverse`.
 - Boots/attaches 2 dedicated emulators (`Medium_Phone_API_37.0` and `Medium_Phone_API_37.0_2`), disables Wi-Fi and enables cellular data on the 2nd emulator, disables animations, and grants `POST_NOTIFICATIONS`.
-- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and installs across both devices.
+- Builds debug + androidTest APKs once with `-PapiBaseUrl=http://127.0.0.1:<port>` and `-PrevenueCatPublicKey=` (empty: the build uses simulated Supporter purchases even when `local.properties` holds the real key, which would open the Google Play sheet over the app) and installs across both devices.
+- Pins the isolated backend's RevenueCat settings: `REVENUECAT_SECRET_KEY` empty (so `/api/subscriptions/sync` trusts the debug client instead of asking the real RevenueCat about test users, even when `backend/.env` holds the key) and `REVENUECAT_WEBHOOK_AUTH` at the development default that `BackendTestHelper` sends.
+- Waits until `dumpsys connectivity` shows a connected network with `INTERNET`; it reads both `CONNECTED/CONNECTED` (older images) and `CONNECTED extra` (API 37). Unit tests: `scripts/tests/test_run_e2e.py`.
 - Uses **no simulated peer clients** for multi-user tests: all multi-user tests run real Android apps on both emulators concurrently.
 - Production code outside `data/` and `core/di/` must never import `data.*`, `okhttp3.*`, or `@SerialName`.
 
 ### Acceptance Criteria
 - [x] Running `python scripts/run_e2e.py` executes 1-device and real 2-device suites and cleans up all temporary resources.
 - [x] `ArchitectureBoundaryTest` passes with zero violations after any semantic `testTag` / UI updates.
-- [x] Every E2E test resets `ServiceLocator` and `LocalTaskDataSource` cleanly before running.
+- [x] Every E2E test resets `ServiceLocator` and `LocalTaskDataSource` cleanly before running, and starts signed out: `resetAppState()` clears the saved login token, so a test never opens Home as the previous test's user.
 
 ---
 
@@ -32,7 +34,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** Critical  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[AUTH-01]`, `[AUTH-02]`, `[AUTH-03]`, `[AUTH-06]`, `[AUTH-07]`  
-**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`  
+**Status:** Fails on an emulator (2026-12-03): Google Sign-In opens the real Google sheet when `local.properties` holds `GOOGLE_WEB_CLIENT_ID`, and the leaf-shortcut step waits for `"Cozy Supporter"` without scrolling to the end of the Themes list. Open follow-up.
 
 ### Happy Path Scenarios
 1. **New Email Auto-Registration & Login:** Open Reviewer Access dialog → enter new email & password → submit → lands on Home screen with `"Start Focus"` visible.
@@ -128,7 +131,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[SHOP-01]`, `[SHOP-02]`, `[SHOP-03]`, `[SHOP-04]`  
-**Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`
+**Automated In:** `e2e/single/ShopInventoryJourneyE2eTest.kt`  
+**Status:** Passes on an emulator (`Medium_Phone_API_37.0`, 2026-12-03, 4 runs in a row, the last within the full single-device tier; also covers E2E-08 and the E2E-11 theme items). It had failed both tests: the second test started signed in as the first test's user (saved token), so the Login screen never came; the build used the real RevenueCat key, so a pass opened Google Play over the app; the debug build's simulated store offered `pass_monthly`/`pass_yearly`/`pass_lifetime` while the catalog's `iap_id`s are the live IDs (`cozy_supporter:monthly`, `cozy_supporter:yearly`, `cozy_supporter_lifetime`), so the Supporter card was hidden; and the backend used the real RevenueCat secret from `backend/.env`, so `/api/subscriptions/sync` answered 503. See `[E2E-01]` for the harness rules that now prevent each.
 
 ### Happy Path Scenarios
 1. **Browse Seeded Catalog:** `"Cozy Supporter"` (`"Monthly"`, `"Yearly"`, `"Lifetime"`), `"Peach Blossom"`, `"Midnight Velvet"`.
@@ -184,7 +188,8 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** Medium  
 **Type:** Edge Cases (already automated; this ticket records what the test classes refer to as E2E-11)  
 **Linked Specs:** `[AUTH-02]`, `[AUTH-05]`, `[AUTH-07]`, `[SOC-05]`, `[THEME-02]`, `[SHOP-03]`  
-**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`
+**Automated In:** `e2e/single/AuthAndSettingsE2eTest.kt`, `e2e/single/FriendsSingleDeviceEdgeCasesE2eTest.kt`, `e2e/single/ShopInventoryJourneyE2eTest.kt`, `e2e/twodevice/TwoDeviceFriendsAndSafetyE2eTest.kt`  
+**Status (2026-12-03):** the `ShopInventoryJourneyE2eTest` items pass. `FriendsSingleDeviceEdgeCasesE2eTest` fails: it looks for the content description `"Add Friend"`, but the button now reads `"Add a Friend"`. Open follow-up.
 
 ### Happy Path & Edge Case Scenarios
 1. **Login & Settings UI Edge Cases:** cancel the email dialog, whitespace-only input keeps submit disabled, unknown email does not create an account, duplicate registration and wrong password show generic errors.
