@@ -1007,7 +1007,7 @@ As a user, I want one Oasis **Themes** tab where I see every theme, can buy it a
   | buyable with Leaves, balance ≥ price | the price: confirm "Unlock and use?", then buy **and** apply ([SHOP-02]) |
   | buyable with Leaves, balance < price | the price, not tappable, with "N more Leaves needed" |
   | premium, not Supporter | "Get Pass": scrolls to the Cozy Supporter card |
-- **Order:** the theme in use, other owned themes (System Default first), themes to buy (cheapest first), Supporter-only themes, then the Cozy Supporter card.
+- **Order (fixed):** System Default, themes bought with Leaves (cheapest first), Supporter themes, then the Cozy Supporter card. Using or buying a theme, the balance or a Supporter Pass never moves a card (`ThemeShelfTest.orderIsFixedDefaultThenCheapestLeafThemesThenSupporter`).
 - System Default is always listed once, always owned ([THEME-01]).
 - The top bar's Leaves counter opens this tab.
 - Supporter passes display real localized pricing retrieved from Google Play Billing.
@@ -1138,15 +1138,15 @@ As a supporter, I want a direct link to manage or cancel my subscription in Goog
 **Priority:** High
 
 ### Description
-As a user on the Oasis Themes tab, I want the themes I own or have unlocked to come first, ready to use, so that I can choose which look to apply to my app.
+As a user on the Oasis Themes tab, I want the themes I own or have unlocked marked "Use", in a list that keeps its order, so that I can choose which look to apply to my app.
 
 ### Business Rules & Constraints
-- Owned themes (shown with "Use", right after the theme in use):
+- Owned themes (shown with "Use"; the list keeps its fixed order, see [SHOP-01]):
   1. **System Default Theme:** Always owned and available.
   2. **Purchased Themes:** Themes acquired with leaves by this user.
   3. **Supporter Themes:** Premium themes unlocked via an active Supporter Pass.
 - If a user is not a supporter, unpurchased premium themes show "Get Pass" instead of "Use".
-- The theme in use is listed first, outlined, and marked "In use".
+- The theme in use stays in its place in the list, outlined and marked "In use".
 - The server-side ownership table is still called `user_inventory`; only the separate Inventory screen is gone.
 
 ### Acceptance Criteria
