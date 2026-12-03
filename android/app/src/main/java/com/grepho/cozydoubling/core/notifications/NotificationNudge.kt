@@ -12,11 +12,11 @@ interface NotificationNudgeStore {
 }
 
 /**
- * When to ask people to turn notifications on ([CAFE-04], [NOTIF-01]).
+ * When to ask people to turn notifications on ([CAFE-04], [NOTIF-01], [NOTIF-02]).
  *
- * Home is calm on purpose: the banner shows only while notifications are off, hides for a week
- * after "Not now", and stops for good after 3 of them. Settings is where people go to look for
- * it, so there it always shows while notifications are off.
+ * The shared focus hour's nudge is calm on purpose: it shows only while notifications are off, hides
+ * for a week after "Not now", and stops for good after 3 of them. Home's bottom line and Settings are
+ * quieter, so they always show while notifications are off.
  */
 object NotificationNudgePolicy {
     const val SNOOZE_MS = 7 * 24 * 60 * 60 * 1000L
@@ -30,6 +30,13 @@ object NotificationNudgePolicy {
     /** Right after "Save me a seat" the reminder matters most, so the weekly snooze is skipped. */
     fun shouldShowAfterSavingSeat(notificationsEnabled: Boolean, state: NotificationNudgeState): Boolean =
         !notificationsEnabled && state.dismissCount < MAX_DISMISSALS
+
+    /**
+     * The quiet "Notifications are off" line at the bottom of Home ([NOTIF-02]): always there while
+     * notifications are off, with no snooze and no dismissal count, but never next to the card's own nudge.
+     */
+    fun shouldShowOnHome(notificationsEnabled: Boolean, nudgeOnCard: Boolean): Boolean =
+        !notificationsEnabled && !nudgeOnCard
 
     /** Settings > Notifications: no snooze and no dismissal count, ever. */
     fun shouldShowInSettings(notificationsEnabled: Boolean): Boolean = !notificationsEnabled

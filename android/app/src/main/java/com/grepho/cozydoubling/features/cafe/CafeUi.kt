@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -469,6 +470,49 @@ private fun NudgeLine(minutes: Int, onTurnOn: () -> Unit, onNotNow: () -> Unit, 
     }
 }
 
+/** The quiet "Notifications are off · Turn on" line at the bottom of Home, wired to the card's view model ([NOTIF-02]). */
+@Composable
+fun HomeNotificationsOffLine(viewModel: CafeViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val onTurnOn = rememberTurnOnNotifications(viewModel::onNotificationsEnabledChanged)
+    if (state.showNotificationsOffLine) NotificationsOffLine(onTurnOn)
+}
+
+/**
+ * One muted line, no background and no ✕: it stays while notifications are off but never competes with
+ * Start Focus. "Turn on" moves under the text when a long language or a large font needs it ([NOTIF-02]).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NotificationsOffLine(onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier.fillMaxWidth().testTag(HOME_NOTIFICATIONS_OFF_TAG)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.align(Alignment.CenterVertically)) {
+            Icon(
+                imageVector = Icons.Outlined.NotificationsOff,
+                contentDescription = null,
+                tint = muted.copy(alpha = 0.7f),
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.home_notifications_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = muted
+            )
+        }
+        TextButton(
+            onClick = onTurnOn,
+            modifier = Modifier.heightIn(min = 48.dp).align(Alignment.CenterVertically)
+        ) {
+            Text(stringResource(R.string.cafe_nudge_turn_on), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 /** The details sheet ([CAFE-08]): what the hour is, when, who is coming, why come, the nudge and the button. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -710,3 +754,6 @@ fun CafeRoomLine(viewModel: CafeViewModel) {
         )
     }
 }
+
+/** The quiet "Notifications are off" line at the bottom of Home ([NOTIF-02]). */
+const val HOME_NOTIFICATIONS_OFF_TAG = "home_notifications_off"

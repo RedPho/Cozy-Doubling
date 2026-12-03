@@ -216,7 +216,7 @@ def build_opening_message(multiplier: int = 1) -> tuple[str, str]:
     title = "Shared focus hour has started"
     # The app says "3× Leaves until 22:00" in the phone's own time zone (from `hour_end_ms`). The
     # server does not know that time zone, so its fallback names no clock time.
-    body = "You said you'd be there."
+    body = "Drop in when you're ready."
     if multiplier > 1:
         body += f" {multiplier}× Leaves for every focus minute during the hour."
     return title, body
