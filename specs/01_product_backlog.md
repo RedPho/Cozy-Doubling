@@ -1746,7 +1746,7 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 
 **Wording of other places**
 - Room line: `"Next shared focus hour at 21:00 · in 2h 15m · 3× Leaves"` / `"Shared focus hour now · until 22:00 · 3× Leaves"`.
-- Pushes (`[CAFE-03]`, rules unchanged): `"Shared focus hour starts in 15 minutes"` / `"3× Leaves for every focus minute during the hour."`, and `"Shared focus hour has started"` / `"You said you'd be there. 3× Leaves until 22:00."`. With a multiplier of 1 the second sentences are `"Anyone can drop in."` / `"You said you'd be there."`.
+- Pushes (`[CAFE-03]`, rules unchanged): `"Shared focus hour starts in 15 minutes"` / `"3× Leaves for every focus minute during the hour."`, and `"Shared focus hour has started"` / `"Drop in when you're ready. 3× Leaves until 22:00."`. With a multiplier of 1 the second sentences are `"Anyone can drop in."` / `"Drop in when you're ready."`.
 - First session summary of a new account: one line, `"Every day at 21:00 there's a shared focus hour. Anyone can drop in."`
 
 **Layout**
@@ -1770,7 +1770,7 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 
 ### Implementation Notes
 - **Line 1 before the hour:** `"…tonight at 21:00"` when the hour starts at 17:00 or later on the phone's today, `"…today at 09:00"` for an earlier hour today, `"…tomorrow at 21:00"` otherwise, so a Tokyo phone never reads "tonight at 03:00".
-- **Pushes:** the opening push carries `hour_end_ms`, so the app says `"3× Leaves until 22:00."` in the phone's own time zone. The server does not know that time zone, so its English fallback names no clock time: `"You said you'd be there. 3× Leaves for every focus minute during the hour."` An older server without `hour_end_ms` gets the same wording from the app. The heads-up title goes through plurals.
+- **Pushes:** the opening push carries `hour_end_ms`, so the app says `"3× Leaves until 22:00."` in the phone's own time zone. The server does not know that time zone, so its English fallback names no clock time: `"Drop in when you're ready. 3× Leaves for every focus minute during the hour."` An older server without `hour_end_ms` gets the same wording from the app. The heads-up title goes through plurals.
 - **`faces`** is sent only while the hour is on (empty otherwise): initials (at most two letters, `"?"` for an empty name) and a colour seed `0..7` from a hash of the user id. The caller never sees their own face; the server checks blocks in the database and in the room's own block sets.
 - **Nudge copy:** the sheet uses the same one-line nudge as the card (`"🔔 Get a reminder 15 min before · Turn on · ✕"`); ✕ reads "Not now" to screen readers. It wraps under the text when a long language or large font needs it.
 - **First session:** session responses carry `first_session` (no earlier finished session for the account); the summary then shows the invite line with the next hour's local time. Older servers leave it out and the line is not shown.
@@ -1812,7 +1812,7 @@ As a user, I want one place in Settings to see whether notifications reach me an
 - The phone's own setting is re-checked every time the app resumes, so coming back from Android settings updates the banner at once.
 - Both switches are stored on the server: `GET /api/profile/notification-preferences` → `{cafe_reminders, friend_activity}`; `PATCH` changes only the fields sent (an empty body is `422`). Both default to on.
 - A switch moves at once while saving and falls back to the server's last answer if saving fails. Preferences are forgotten on sign-out, so the next account never sees the last one's.
-- The Home nudge keeps its own calmer rules (`[CAFE-04]`).
+- The shared focus hour nudge keeps its own calmer rules (`[CAFE-04]`); Home also has a quiet, always-on line while notifications are off (`[NOTIF-02]`).
 
 ### Acceptance Criteria
 - [x] Defaults are on; `PATCH` changes only the switch sent; an empty or wrong body is rejected; sign-in is required (`backend/tests/test_notification_preferences.py`).
@@ -1825,3 +1825,25 @@ As a user, I want one place in Settings to see whether notifications reach me an
 
 ### Open Questions
 - None.
+
+---
+
+## [NOTIF-02] Quiet "Notifications Are Off" Line on Home
+**Priority:** Medium
+**Status:** `Implemented` (2.2.0)
+
+### Description
+As someone whose notifications are off, I want Home to quietly remind me, so I can turn them on when I'm ready, without it pulling attention from Start Focus.
+
+### Business Rules & Constraints
+- One muted line at the very bottom of Home, under the prompt: a small bell-off icon, `"Hear when the focus hour starts or a friend joins"` (what turning them on gets you) and a **Turn on** text button (the same permission flow as `[CAFE-04]`).
+- No background, no card and no ✕. It shows whenever the phone blocks the app's notifications, with no snooze and no dismissal count: "Not now" on the shared focus hour nudge never hides it. It goes away as soon as notifications are on (re-checked on every resume).
+- Never two reminders at once: while the card's own nudge shows (right after "I'll be there", `[CAFE-08]`), the line steps aside.
+- On short screens it sits below the fold and Home scrolls to it; Start Focus never moves for it. "Turn on" moves under the text when a long language or a large font needs it, and keeps a 48dp tap target.
+- Translations: `tr` Odak saati başlayınca ya da bir arkadaşın katılınca haber al, `de` Erfahre, wann die Fokusstunde beginnt oder ein Freund dazukommt, `es` Entérate cuando empiece la hora de enfoque o llegue un amigo, `fr` Sachez quand l'heure de concentration commence ou qu'un ami arrive, `it` Sappi quando inizia l'ora di concentrazione o arriva un amico. "Turn on" reuses the nudge's string.
+- Test tag: `home_notifications_off`.
+
+### Acceptance Criteria
+- [x] The line shows while notifications are off, even after 3 "Not now"s; never while they are on; never next to the card's nudge (`SharedFocusHourTest.homeNotificationsOffLineStaysWhileOffButNeverNextToTheCardNudge`).
+- [x] On a 360×640dp phone the line sits under the prompt and Start Focus stays fully visible without scrolling in Later, Soon and On; in German at 200% font the line is whole and "Turn on" keeps a 48dp tap target (`SharedFocusHourLayoutTest`; passes on an emulator, 2026-12-03; screenshot checked by eye).
+- [ ] On a real phone with notifications off, the line shows and "Turn on" leads to the prompt or settings (manual check pending).

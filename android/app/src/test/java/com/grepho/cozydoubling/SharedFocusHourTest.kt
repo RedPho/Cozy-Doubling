@@ -159,6 +159,27 @@ class SharedFocusHourTest {
         assertTrue(state.showNudgeInSheet)
     }
 
+    @Test
+    fun homeNotificationsOffLineStaysWhileOffButNeverNextToTheCardNudge() {
+        val now = starts - 3 * hour
+        val fresh = NotificationNudgeState()
+        fun line(enabled: Boolean, nudge: NotificationNudgeState, bySeat: Boolean = false, at: Long = now) =
+            CafePresenter.present(status(), at, enabled, nudge, bySeat, false).showNotificationsOffLine
+
+        assertTrue("off: the line is there", line(false, fresh))
+        assertFalse("on: no line", line(true, fresh))
+        // "Not now" on the card or in the sheet never hides it: no snooze, no dismissal count.
+        val thrice = (1..3).fold(fresh) { s, _ -> NotificationNudgePolicy.dismissed(s, now) }
+        assertTrue(line(false, NotificationNudgePolicy.dismissed(fresh, now), at = now + minute))
+        assertTrue(line(false, thrice, at = now + minute))
+        // Right after "I'll be there" the card has its own nudge, so the line steps aside.
+        val afterSeat = CafePresenter.present(status(seats = 1, mySeat = true), now, false, fresh, true, false)
+        assertTrue(afterSeat.showNudgeOnCard)
+        assertFalse(afterSeat.showNotificationsOffLine)
+        // Once that nudge is gone for good, the line is back even right after "I'll be there".
+        assertTrue(line(false, thrice, bySeat = true))
+    }
+
     // ── Start Focus ────────────────────────────────────────────────────────
 
     @Test

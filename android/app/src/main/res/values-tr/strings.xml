@@ -171,6 +171,7 @@
     <string name="cafe_duration_hm">%1$d sa %2$d dk</string>
     <string name="cafe_room_open">Ortak odak saati şimdi · bitiş %1$s</string>
     <string name="cafe_room_next">Sonraki ortak odak saati %1$s · %2$s sonra</string>
+    <string name="home_notifications_off">Odak saati başlayınca ya da bir arkadaşın katılınca haber al</string>
     <string name="cafe_nudge_turn_on">Aç</string>
     <string name="cafe_nudge_not_now">Şimdi değil</string>
     <string name="settings_label_cafe_push">Ortak odak saati hatırlatıcıları</string>
@@ -187,8 +188,8 @@
     <string name="cafe_push_open_title">Ortak odak saati başladı</string>
     <string name="cafe_push_heads_up_body">İsteyen herkes katılabilir.</string>
     <string name="cafe_push_heads_up_body_leaves">Bu saatte her odak dakikası için %1$d× Yaprak.</string>
-    <string name="cafe_push_open_body">Orada olacağını söylemiştin.</string>
-    <string name="cafe_push_open_body_leaves">Orada olacağını söylemiştin. Saat %2$s olana kadar %1$d× Yaprak.</string>
+    <string name="cafe_push_open_body">Hazır olduğunda katıl.</string>
+    <string name="cafe_push_open_body_leaves">Hazır olduğunda katıl. Saat %2$s olana kadar %1$d× Yaprak.</string>
     <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Yaprak</string>
     <string name="cafe_card_reward_theme">Kartı doldur, özel bir temanın kilidini aç</string>

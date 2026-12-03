@@ -171,6 +171,7 @@
     <string name="cafe_duration_hm">%1$d h %2$d min</string>
     <string name="cafe_room_open">Hora de enfoque compartida ahora · hasta las %1$s</string>
     <string name="cafe_room_next">Próxima hora de enfoque compartida a las %1$s · en %2$s</string>
+    <string name="home_notifications_off">Entérate cuando empiece la hora de enfoque o llegue un amigo</string>
     <string name="cafe_nudge_turn_on">Activar</string>
     <string name="cafe_nudge_not_now">Ahora no</string>
     <string name="settings_label_cafe_push">Recordatorios de la hora de enfoque compartida</string>
@@ -187,8 +188,8 @@
     <string name="cafe_push_open_title">La hora de enfoque compartida ha empezado</string>
     <string name="cafe_push_heads_up_body">Cualquiera puede pasarse.</string>
     <string name="cafe_push_heads_up_body_leaves">%1$d× Hojas por cada minuto de enfoque durante la hora.</string>
-    <string name="cafe_push_open_body">Dijiste que estarías allí.</string>
-    <string name="cafe_push_open_body_leaves">Dijiste que estarías allí. %1$d× Hojas hasta las %2$s.</string>
+    <string name="cafe_push_open_body">Pásate cuando quieras.</string>
+    <string name="cafe_push_open_body_leaves">Pásate cuando quieras. %1$d× Hojas hasta las %2$s.</string>
     <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Hojas</string>
     <string name="cafe_card_reward_theme">Llena la tarjeta para desbloquear un tema especial</string>

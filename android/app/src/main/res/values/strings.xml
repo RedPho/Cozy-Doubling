@@ -211,6 +211,7 @@
     <string name="cafe_duration_hm">%1$dh %2$dm</string>
     <string name="cafe_room_open">Shared focus hour now · until %1$s</string>
     <string name="cafe_room_next">Next shared focus hour at %1$s · in %2$s</string>
+    <string name="home_notifications_off">Hear when the focus hour starts or a friend joins</string>
     <string name="cafe_nudge_turn_on">Turn on</string>
     <string name="cafe_nudge_not_now">Not now</string>
     <string name="settings_label_cafe_push">Shared focus hour reminders</string>
@@ -227,8 +228,8 @@
     <string name="cafe_push_open_title">Shared focus hour has started</string>
     <string name="cafe_push_heads_up_body">Anyone can drop in.</string>
     <string name="cafe_push_heads_up_body_leaves">%1$d× Leaves for every focus minute during the hour.</string>
-    <string name="cafe_push_open_body">You said you\'d be there.</string>
-    <string name="cafe_push_open_body_leaves">You said you\'d be there. %1$d× Leaves until %2$s.</string>
+    <string name="cafe_push_open_body">Drop in when you\'re ready.</string>
+    <string name="cafe_push_open_body_leaves">Drop in when you\'re ready. %1$d× Leaves until %2$s.</string>
     <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Leaves</string>
     <string name="cafe_card_reward_theme">Fill the card to unlock a special theme</string>

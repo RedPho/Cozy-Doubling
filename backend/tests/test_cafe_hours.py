@@ -165,14 +165,14 @@ def test_due_pushes_windows(now, expected):
 def test_message_wording():
     # [CAFE-08]: the event is "Shared focus hour"; copy never claims everyone takes part.
     assert build_heads_up_message(15) == ("Shared focus hour starts in 15 minutes", "Anyone can drop in.")
-    assert build_opening_message() == ("Shared focus hour has started", "You said you'd be there.")
+    assert build_opening_message() == ("Shared focus hour has started", "Drop in when you're ready.")
 
 
 def test_message_wording_names_the_leaf_multiplier_and_never_a_head_count():
     assert build_heads_up_message(15, multiplier=3)[1] == "3× Leaves for every focus minute during the hour."
     # The app says "until 22:00" in the phone's time zone; the server's fallback names no clock time.
     assert build_opening_message(multiplier=3)[1] == (
-        "You said you'd be there. 3× Leaves for every focus minute during the hour."
+        "Drop in when you're ready. 3× Leaves for every focus minute during the hour."
     )
     for title, body in (build_heads_up_message(15, 3), build_opening_message(3)):
         assert "Long Table" not in title + body
@@ -238,7 +238,7 @@ def test_opening_push_only_reaches_seat_holders(client, room):
     assert tokens == ["tok-alice"]
     assert bob["profile"]["id"] not in tokens
     assert data["type"] == "cafe_opening"
-    assert data["body"] == "You said you'd be there."
+    assert data["body"] == "Drop in when you're ready."
     assert data["multiplier"] == "1"
     # The phone words "until 22:00" in its own time zone from this.
     assert data["hour_end_ms"] == str(int(dt.datetime(2026, 12, 2, 19, tzinfo=dt.timezone.utc).timestamp() * 1000))

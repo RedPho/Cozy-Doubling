@@ -171,6 +171,7 @@
     <string name="cafe_duration_hm">%1$d Std. %2$d Min.</string>
     <string name="cafe_room_open">Gemeinsame Fokusstunde jetzt · bis %1$s</string>
     <string name="cafe_room_next">Nächste gemeinsame Fokusstunde um %1$s · in %2$s</string>
+    <string name="home_notifications_off">Erfahre, wann die Fokusstunde beginnt oder ein Freund dazukommt</string>
     <string name="cafe_nudge_turn_on">Einschalten</string>
     <string name="cafe_nudge_not_now">Nicht jetzt</string>
     <string name="settings_label_cafe_push">Erinnerungen an die gemeinsame Fokusstunde</string>
@@ -187,8 +188,8 @@
     <string name="cafe_push_open_title">Gemeinsame Fokusstunde hat begonnen</string>
     <string name="cafe_push_heads_up_body">Alle können vorbeischauen.</string>
     <string name="cafe_push_heads_up_body_leaves">%1$d× Blätter für jede Fokusminute während der Stunde.</string>
-    <string name="cafe_push_open_body">Du hast gesagt, dass du dabei bist.</string>
-    <string name="cafe_push_open_body_leaves">Du hast gesagt, dass du dabei bist. %1$d× Blätter bis %2$s.</string>
+    <string name="cafe_push_open_body">Schau vorbei, wenn du so weit bist.</string>
+    <string name="cafe_push_open_body_leaves">Schau vorbei, wenn du so weit bist. %1$d× Blätter bis %2$s.</string>
     <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Blätter</string>
     <string name="cafe_card_reward_theme">Füll die Karte, um ein besonderes Design freizuschalten</string>

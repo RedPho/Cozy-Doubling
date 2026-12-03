@@ -64,7 +64,9 @@ data class CafeUiState(
     /** The one-line nudge on the card: only right after "I'll be there" with notifications off. */
     val showNudgeOnCard: Boolean = false,
     /** The nudge in the details sheet, under the snooze rules of [CAFE-04]. */
-    val showNudgeInSheet: Boolean = false
+    val showNudgeInSheet: Boolean = false,
+    /** The quiet line at the bottom of Home while notifications are off ([NOTIF-02]). */
+    val showNotificationsOffLine: Boolean = false
 ) {
     /** From an hour before the start until the end, the card is warm ([CAFE-04]). */
     val highlighted: Boolean get() = phase is CafePhase.Open || phase is CafePhase.Soon
@@ -124,7 +126,8 @@ object CafePresenter {
                 reward = status?.nextCardReward
             ),
             showNudgeOnCard = onCard,
-            showNudgeInSheet = inSheet
+            showNudgeInSheet = inSheet,
+            showNotificationsOffLine = NotificationNudgePolicy.shouldShowOnHome(notificationsEnabled, onCard)
         )
     }
 

@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.grepho.cozydoubling.R
 import com.grepho.cozydoubling.core.components.CozyTopBar
 import com.grepho.cozydoubling.features.cafe.CafeHomeCard
+import com.grepho.cozydoubling.features.cafe.HomeNotificationsOffLine
 import com.grepho.cozydoubling.features.cafe.CafeViewModel
 import com.grepho.cozydoubling.features.cafe.homePromptText
 import com.grepho.cozydoubling.features.cafe.startFocusLabel
@@ -56,6 +57,7 @@ fun HomeScreen(
         },
         onFocusClick = onNavigateToFocus,
         cafeCard = { CafeHomeCard(cafeViewModel, modifier = Modifier.padding(top = 8.dp)) },
+        footer = { HomeNotificationsOffLine(cafeViewModel) },
         startLabel = startFocusLabel(cafeState),
         prompt = homePromptText(cafeState)
     )
@@ -67,6 +69,8 @@ fun HomePage(
     topBar: @Composable () -> Unit,
     onFocusClick: () -> Unit,
     cafeCard: @Composable () -> Unit = {},
+    /** Quiet things at the very bottom, under the prompt: the "Notifications are off" line ([NOTIF-02]). */
+    footer: @Composable () -> Unit = {},
     startLabel: String = stringResource(R.string.home_start_focus),
     prompt: String = stringResource(R.string.home_ready_prompt),
 ) {
@@ -153,6 +157,7 @@ fun HomePage(
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
+                footer()
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }

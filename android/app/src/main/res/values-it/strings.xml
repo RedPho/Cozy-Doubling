@@ -171,6 +171,7 @@
     <string name="cafe_duration_hm">%1$d h %2$d min</string>
     <string name="cafe_room_open">Ora di concentrazione condivisa adesso · fino alle %1$s</string>
     <string name="cafe_room_next">Prossima ora di concentrazione condivisa alle %1$s · tra %2$s</string>
+    <string name="home_notifications_off">Sappi quando inizia l\'ora di concentrazione o arriva un amico</string>
     <string name="cafe_nudge_turn_on">Attiva</string>
     <string name="cafe_nudge_not_now">Non ora</string>
     <string name="settings_label_cafe_push">Promemoria dell\'ora di concentrazione condivisa</string>
@@ -187,8 +188,8 @@
     <string name="cafe_push_open_title">L\'ora di concentrazione condivisa è iniziata</string>
     <string name="cafe_push_heads_up_body">Chiunque può unirsi.</string>
     <string name="cafe_push_heads_up_body_leaves">%1$d× Foglie per ogni minuto di concentrazione durante l\'ora.</string>
-    <string name="cafe_push_open_body">Hai detto che ci saresti.</string>
-    <string name="cafe_push_open_body_leaves">Hai detto che ci saresti. %1$d× Foglie fino alle %2$s.</string>
+    <string name="cafe_push_open_body">Unisciti quando vuoi.</string>
+    <string name="cafe_push_open_body_leaves">Unisciti quando vuoi. %1$d× Foglie fino alle %2$s.</string>
     <!-- Shared focus hour rewards and summary ([CAFE-06], [CAFE-07]) -->
     <string name="cafe_leaves_chip">%1$d× Foglie</string>
     <string name="cafe_card_reward_theme">Completa la tessera per sbloccare un tema speciale</string>

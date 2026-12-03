@@ -40,10 +40,13 @@ import com.grepho.cozydoubling.core.cafe.NextCardReward
 import com.grepho.cozydoubling.core.components.CozyTopBar
 import com.grepho.cozydoubling.features.cafe.CafeHomeCardContent
 import com.grepho.cozydoubling.features.cafe.CafeUiState
+import com.grepho.cozydoubling.features.cafe.HOME_NOTIFICATIONS_OFF_TAG
+import com.grepho.cozydoubling.features.cafe.NotificationsOffLine
 import com.grepho.cozydoubling.features.cafe.PeopleLine
 import com.grepho.cozydoubling.features.cafe.StampRow
 import com.grepho.cozydoubling.features.cafe.homePromptText
 import com.grepho.cozydoubling.features.cafe.startFocusLabel
+import com.grepho.cozydoubling.features.home.HOME_PROMPT_TAG
 import com.grepho.cozydoubling.features.home.HOME_SCROLL_TAG
 import com.grepho.cozydoubling.features.home.HOME_START_FOCUS_TAG
 import com.grepho.cozydoubling.features.home.HomePage
@@ -126,6 +129,7 @@ class SharedFocusHourLayoutTest {
                             compactHeight = compactHeight
                         )
                     },
+                    footer = { if (state.showNotificationsOffLine) NotificationsOffLine(onTurnOn = {}) },
                     startLabel = startFocusLabel(state),
                     prompt = homePromptText(state)
                 )
@@ -134,14 +138,21 @@ class SharedFocusHourLayoutTest {
     }
 
     /** createComposeRule allows one setContent per test, so the state changes underneath it. */
-    private fun showEach(size: Pair<Int, Int>, fontScale: Float, compact: Boolean, locale: Locale?, check: (String) -> Unit) {
-        var current by mutableStateOf(states.first().second)
+    private fun showEach(
+        size: Pair<Int, Int>,
+        fontScale: Float,
+        compact: Boolean,
+        locale: Locale?,
+        cases: List<Pair<String, CafeUiState>> = states,
+        check: (String) -> Unit
+    ) {
+        var current by mutableStateOf(cases.first().second)
         composeRule.setContent {
             Box(Modifier.size(size.first.dp, size.second.dp)) {
                 Home(current, fontScale, compact, locale)
             }
         }
-        for ((name, state) in states) {
+        for ((name, state) in cases) {
             current = state
             composeRule.waitForIdle()
             check(name)
@@ -173,6 +184,56 @@ class SharedFocusHourLayoutTest {
                 assertTrue("$name: the button's tap target is $touch, under 48×48dp", touch.width >= min && touch.height >= min)
             }
         }
+    }
+
+    /** [NOTIF-02]: notifications off, no nudge on the card, so Home's quiet bottom line shows instead. */
+    private val notificationsOff = states.map { (name, state) ->
+        name to state.copy(showNudgeOnCard = false, showNotificationsOffLine = true)
+    }
+
+    @Test
+    fun notificationsOffLineSitsUnderThePromptAndLeavesStartFocusInView() {
+        showEach(portrait, fontScale = 1f, compact = false, locale = null, cases = notificationsOff) { name ->
+            val screen = with(composeRule.density) { Rect(0f, 0f, portrait.first.dp.toPx(), portrait.second.dp.toPx()) }
+            val button = composeRule.onNodeWithTag(HOME_START_FOCUS_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue("$name: Start Focus is cut off at $button (screen $screen)",
+                button.top >= screen.top && button.bottom <= screen.bottom)
+            val prompt = composeRule.onNodeWithTag(HOME_PROMPT_TAG).fetchSemanticsNode().unclippedBounds()
+            val line = composeRule.onNodeWithTag(HOME_NOTIFICATIONS_OFF_TAG).fetchSemanticsNode().unclippedBounds()
+            assertTrue("$name: the line $line is not under the prompt $prompt", line.top >= prompt.bottom - 0.5f)
+            // On this small phone it sits just below the fold; Home scrolls to it.
+            composeRule.onNodeWithTag(HOME_SCROLL_TAG).performScrollToNode(hasTestTag(HOME_NOTIFICATIONS_OFF_TAG))
+            composeRule.onNodeWithTag(HOME_NOTIFICATIONS_OFF_TAG).assertIsDisplayed()
+            checkNotificationsOffLineIsWhole(name, screen.right)
+            composeRule.onNodeWithTag(HOME_SCROLL_TAG).performScrollToNode(hasTestTag("cafe_home_card"))
+        }
+    }
+
+    @Test
+    fun notificationsOffLineFitsInGermanAtLargeFont() {
+        showEach(portrait, fontScale = 2f, compact = false, locale = Locale.GERMAN, cases = notificationsOff) { name ->
+            val width = with(composeRule.density) { portrait.first.dp.toPx() }
+            composeRule.onNodeWithTag(HOME_SCROLL_TAG).performScrollToNode(hasTestTag(HOME_NOTIFICATIONS_OFF_TAG))
+            composeRule.onNodeWithTag(HOME_NOTIFICATIONS_OFF_TAG).assertIsDisplayed()
+            checkNotificationsOffLineIsWhole(name, width)
+        }
+    }
+
+    /** Its text is not cut off, nothing runs past the screen, and "Turn on" keeps a 48dp tap target. */
+    private fun checkNotificationsOffLineIsWhole(name: String, screenRight: Float) {
+        val inLine = hasAnyAncestor(hasTestTag(HOME_NOTIFICATIONS_OFF_TAG))
+        val texts = composeRule.onAllNodes(inLine and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue("$name: no text in the notifications line", texts.size >= 2)
+        texts.forEach { node ->
+            assertFalse("$name: ${node.textOf()} is cut off", node.overflows())
+            val b = node.unclippedBounds()
+            assertTrue("$name: ${node.textOf()} runs off the screen ($b)", b.left >= -0.5f && b.right <= screenRight + 0.5f)
+        }
+        val turnOn = composeRule.onAllNodes(inLine and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick), useUnmergedTree = true)
+            .fetchSemanticsNodes().single().touchBoundsInRoot
+        val min = with(composeRule.density) { 48.dp.toPx() } - 0.5f
+        assertTrue("$name: Turn on's tap target is $turnOn, under 48dp tall", turnOn.height >= min)
     }
 
     @Test
