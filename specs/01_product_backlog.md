@@ -1457,6 +1457,8 @@ As an international user whose device uses Turkish, German, Spanish, French, or 
 - Home card, room line and a calm notifications nudge
 - 3× Leaves for focus minutes at the table and a stamp card with rewards
 
+**Planned rename (`[CAFE-08]`):** the event becomes **"Shared focus hour"** and the Home card becomes a compact card with a details sheet. Until it ships, the rules below describe the app.
+
 **Naming rule:** people read **"The Long Table"** (`tr` Uzun Masa, `de` Der lange Tisch, `es` La mesa larga, `fr` La grande table, `it` La tavola lunga). Code, API paths, tables and the Android channel id keep `cafe` (`/api/cafe/*`, `cafe_seats`, `cafe_hours_channel`).
 
 **Wording rule:** the focus room never closes. The Long Table is an event that *starts*, *is on* and *has started*; copy never says the café "opens" or "is open".
@@ -1667,7 +1669,103 @@ As a regular, I want my visits to add up to something, without a streak that pun
 - [ ] Given a fresh account, then Home shows `"0/10 stamps"` and `"Fill the card to unlock The Long Table theme"` with the colour tile (`[E2E-12]`, automated; first emulator run pending).
 
 ### Open Questions
-- A locked "N/10 stamps" card for the theme on the Themes tab too, once the Themes tab and this branch are both merged (the Home card already previews it).
+- A locked "N/10 stamps" card for the theme on the Themes tab too, once the Themes tab and this branch are both merged (the Home card already previews it). Moved to the backlog by `[CAFE-08]`, which puts the reward in the details sheet.
+
+---
+
+## [CAFE-08] Shared Focus Hour: Compact Home Card, Details Sheet & Rename
+**Priority:** High  
+**Status:** `Planned` (next release after 2.1.0)
+
+### Description
+As someone opening the app, I want Start Focus to be the first thing I see, and the daily shared hour to read as a short, honest invitation that anyone can take up, with the details one tap away.
+
+2.1.0's Home card stacks up to nine blocks (people now, title and countdown, seat line, chips, stamp cups, reward preview, seat button, notifications nudge), about 450dp, and pushes Start Focus below the fold on a normal phone all day. The name "The Long Table" and lines like "Pull up a chair" read as a metaphor, not as an invitation. Mockups: the "Shared focus hour on Home" artifact (claude.ai) shared with this spec.
+
+When this ships, it replaces the Home card rules of `[CAFE-01]`, the seat button and "people in the café" line of `[CAFE-02]`, the card layout and nudge placement of `[CAFE-04]`, the seat lines and "+N since you saved" chip of `[CAFE-05]`, and the stamp cups and reward preview on Home of `[CAFE-07]`. Server rules, pushes (apart from their wording), Leaves and stamps are unchanged.
+
+### Business Rules & Constraints
+
+**Name**
+- People read **"Shared focus hour"** everywhere "The Long Table" named the event: Home card, details sheet, room line, pushes, Settings > Notifications ("Shared focus hour reminders"), the Android channel name (id `cafe_hours_channel` unchanged, so muted channels stay muted) and the privacy policy.
+- Proposed translations, to be checked by a native speaker: `tr` Ortak odak saati, `de` Gemeinsame Fokusstunde, `es` Hora de enfoque compartida, `fr` Heure de concentration partagée, `it` Ora di concentrazione condivisa.
+- The reward theme keeps its name **"The Long Table"**: it is a theme, and a cozy name suits it.
+- Code, API paths and tables keep `cafe`.
+
+**Honesty rule**
+- Copy never claims that everyone takes part. It says what is true: the hour is open to anyone, and counts are real people who said they'll come or are focusing now. No "we all", "join us" or group-voice copy.
+
+**Home card (compact)**
+
+| State | Line 1 | Line 2 | Row |
+|---|---|---|---|
+| Later (more than 60 min away) | `"Shared focus hour · tonight at 21:00"` (or `"…tomorrow at 21:00"`) and `›` | People line (below) | `3× Leaves` chip, `☕ 4/10` chip, **I'll be there** button at the right |
+| Soon (last 60 min, warm highlight from `[CAFE-04]`) | `"Shared focus hour · starts in 25 min"` and `›` | People line | Same chips; the button at the right |
+| On (during the hour) | `"Shared focus hour · on now, until 22:00"` and `›` | Up to 4 initials of people in the room, then `+N`, and `"5 focusing now"` | `3× Leaves` and `☕ 4/10` chips; no button |
+
+- **People line** (before the hour):
+  - Others said they'll come, I didn't: `"4 people said they'll be there"` / `"1 person said they'll be there"`.
+  - I said I'll come and others did too: `"You and 3 others said you'll be there"`.
+  - Nobody, or only me: the reward line `"3× Leaves between 21:00 and 22:00!"`. With a multiplier of 1 the line is hidden.
+- **On, nobody in the room yet:** line 2 is `"3× Leaves until 22:00!"` (hidden with a multiplier of 1).
+- **Button:** `"I'll be there"`; once saved, an outlined `"✓ You'll be there"`. Tapping it again gives the place up (same server calls as `[CAFE-02]`). Hidden while the hour is on.
+- **Chips:**
+  - `3× Leaves` shows in every state while the multiplier is above 1.
+  - `☕ N/10` shows the caller's stamps on the card.
+  - "+N since you saved" is removed, together with the count the phone kept for it.
+- **New person** (0 stamps, theme is the next reward): one extra line, `"Fill the card to unlock a special theme ›"`, which opens the details sheet.
+- **Notifications nudge:** on the card only right after "I'll be there" while the phone blocks the app's notifications, as one line: `"🔔 Get a reminder 15 min before · Turn on · ✕"`. Otherwise it is in the details sheet. Snooze and dismissal rules of `[CAFE-04]` are unchanged; ✕ counts as "Not now".
+- **Times** follow the phone's time zone and 12/24-hour setting, as in `[CAFE-01]`.
+
+**Initials during the hour**
+- The card shows the initials of up to 4 people who are in the room now, the same people anyone opening the room would see. People the caller blocked, or who blocked the caller, are never shown (`[SAFE-01]`, `[SAFE-02]`).
+- Needs `GET /api/cafe/status` to return `faces`: up to 4 entries of initials (and a colour seed, no user id or name) of people in the room, after block filtering. Older servers send none, and the card then shows only the count.
+
+**Start Focus and the ring**
+- The ring stays plain in every state: no countdown arc or text inside it.
+- Soon: the prompt under the ring reads `"Start now, or at 21:00 with the others."`.
+- On: the button reads `"Start focusing"` and the prompt `"Every minute until 22:00 earns 3× Leaves."` (with a multiplier of 1: the usual prompt).
+
+**Details sheet** (tap anywhere on the card; a Material bottom sheet)
+1. Title `"Shared focus hour"`.
+2. `"One hour every day when people on Cozy Doubling focus at the same time. Anyone can drop in."`
+3. The same moment in two other cities: `"21:00 for you · 20:00 in Berlin · 15:00 in New York"`. Worked out from the phone's time zone setting only, never from location: no location permission is asked. The two cities come from a fixed list of well-known cities (for example London, Berlin, Istanbul, New York, Los Angeles, Tokyo); the app picks two whose local time differs from the phone's and from each other.
+4. **Who's coming:** the people line as on the card, or the initials and count during the hour.
+5. **Why come:**
+   - `"Every focus minute during the hour earns 3× Leaves."`
+   - `"Focus 15 min in an hour to collect a stamp."` with the 10 cups and `"4/10"`
+   - the reward: the theme tile and `"Fill the card to unlock a special theme"`, or `"Fill the card: +500 Leaves"` once the theme is owned.
+6. The notifications nudge (rules of `[CAFE-04]`).
+7. The I'll be there / ✓ You'll be there button (hidden while the hour is on).
+
+All existing test tags keep their meaning and move with their content: `cafe_seat_line`, `cafe_stamp_row`, `cafe_card_reward`, `cafe_card_reward_tile`, `cafe_notification_nudge` in the sheet; `cafe_home_card`, `cafe_leaves_chip`, `cafe_seat_button` on the card. New: `cafe_details_sheet`, `cafe_stamp_chip`, `cafe_faces`.
+
+**Wording of other places**
+- Room line: `"Next shared focus hour at 21:00 · in 2h 15m · 3× Leaves"` / `"Shared focus hour now · until 22:00 · 3× Leaves"`.
+- Pushes (`[CAFE-03]`, rules unchanged): `"Shared focus hour starts in 15 minutes"` / `"3× Leaves for every focus minute during the hour."`, and `"Shared focus hour has started"` / `"You said you'd be there. 3× Leaves until 22:00."`. With a multiplier of 1 the second sentences are `"Anyone can drop in."` / `"You said you'd be there."`.
+- First session summary of a new account: one line, `"Every day at 21:00 there's a shared focus hour. Anyone can drop in."`
+
+**Layout**
+- No fixed heights on anything holding text; the card grows with the font scale (up to 200%) and Home scrolls, as it already does.
+- Chips and the button sit in a `FlowRow`: they move to the next line instead of overflowing (long languages, large fonts, small phones).
+- With a compact window height (Material window size class, e.g. a phone in landscape) the card always uses the Later layout without the people line, even while highlighted.
+- Every tap target is at least 48×48dp, including the button and the nudge's ✕.
+- All copy in the 6 app languages, through plurals for every count; French uses "vous".
+
+### Acceptance Criteria
+- [ ] On a 360×640dp phone at 100% font, Start Focus is fully visible without scrolling in Later, Soon and On, with the nudge showing.
+- [ ] At 200% font, in landscape and in German, no text in the card is cut off or overlaps, and Start Focus is reachable by scrolling.
+- [ ] Every row of the people line: others only (1 and N), me and others, only me, nobody, nobody with a multiplier of 1 (unit test on the line logic).
+- [ ] During the hour the card shows at most 4 initials and `+N`; a blocked person (either direction) is never among them (backend test on `faces`); an older server without `faces` shows the count only.
+- [ ] The cities in the sheet follow the phone's time zone setting (Istanbul phone: no Istanbul; New York phone: no New York), and the app never asks for location (`CafeHoursTest`).
+- [ ] Tapping the card opens the sheet with the description, cities, people line, 10 cups, reward and nudge; "I'll be there" in the sheet and on the card change the same seat.
+- [ ] The nudge is on the card only right after "I'll be there" with notifications off; ✕ snoozes it like "Not now".
+- [ ] "+N since you saved" and its stored count are gone; no string, test or preference refers to them.
+- [ ] "The Long Table" no longer names the event in any language (strings, pushes, Settings, channel name, privacy policy), and still names the reward theme.
+- [ ] `[E2E-12]` finds every element in its new place (card or sheet) and passes.
+
+### Open Questions
+- None.
 
 ---
 ---

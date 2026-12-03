@@ -121,6 +121,7 @@ An executive overview of product domains, goals, current implementation status, 
 - `[CAFE-05]` The Long Table Name & Direct Seat Lines *(Implemented)*
 - `[CAFE-06]` 3× Leaves at The Long Table *(Implemented)*
 - `[CAFE-07]` Long Table Stamp Card *(Implemented)*
+- `[CAFE-08]` Shared Focus Hour: Compact Home Card, Details Sheet & Rename *(Planned — High)*
 
 ---
 

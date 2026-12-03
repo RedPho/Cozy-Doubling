@@ -198,6 +198,7 @@ As an engineer, I need a reproducible, one-command E2E test harness that boots a
 **Priority:** High  
 **Type:** Feature E2E (Single Device)  
 **Linked Specs:** `[CAFE-01]`, `[CAFE-02]`, `[CAFE-05]`, `[CAFE-06]`, `[CAFE-07]`, `[NOTIF-01]`, `[SOC-07]`  
+**Planned change:** `[CAFE-08]` moves the seat line, stamp cups, reward preview and nudge into a details sheet and renames the event; update steps 1, 2 and 4 and the copy below when it ships.  
 **Automated In:** `e2e/single/CafeHoursE2eTest.kt`  
 **Status:** Automated and compiled; first emulator run pending.
 
