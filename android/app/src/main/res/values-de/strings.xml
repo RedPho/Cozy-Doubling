@@ -114,7 +114,10 @@
     <string name="summary_title">Sitzungszusammenfassung</string>
     <string name="summary_time_focused">Fokuszeit</string>
     <string name="summary_tasks_finished">Erledigte Aufgaben</string>
-    <string name="summary_tasks_count">%1$d Aufgaben</string>
+    <plurals name="summary_tasks_count">
+        <item quantity="one">%1$d Aufgabe</item>
+        <item quantity="other">%1$d Aufgaben</item>
+    </plurals>
     <string name="summary_time_format_hours">%1$dst %2$dmin</string>
     <string name="summary_time_format_minutes">%1$dmin</string>
 

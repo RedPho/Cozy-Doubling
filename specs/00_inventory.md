@@ -90,10 +90,10 @@ Cozy Doubling is structured as two decoupled codebases in one monorepo:
 ---
 
 ## 5. Known Gaps Tracked in Backlog
-- **2.1.0 not released yet:** the code is on `main`, but the live server still runs 2.0 (status and steps: [03_play_release_readiness.md](03_play_release_readiness.md)).
+- **2.2.0 not released yet:** the code is on `main` (`versionCode 12`), but the live server still runs 2.1 (status and steps: [03_play_release_readiness.md](03_play_release_readiness.md)).
 - **Supabase shutdown (`[AUTH-12]`):** 1.1.0 accounts were imported for 2.0.0; delete the Supabase project a few weeks after release ([04 §4](04_release_machine_inventory.md)).
 - **Password reset (`[AUTH-10]`):** no "Forgot password?" flow yet.
 - **Targeted invites (`[SOC-08]`):** friend pushes are broadcast on session start only.
 - **Server text outside friend requests (`[UI-02]`):** other API errors (sign-in, shop, safety) still carry English `detail` only, and sign-in can show that English text. Friends, Settings and Shop show their own translated messages instead.
-- **Device runs:** `[E2E-12]`, `SmallScreenLayoutTest` (`[UI-02]`), `OasisTabsLayoutTest` (`[UI-02]`: the Friends badge beside its label in 6 languages at 360dp) and `SharedFocusHourLayoutTest` (`[CAFE-08]`: 360×640dp, 200% font, landscape, German) pass on an emulator (2026-12-03). The notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` still need a manual check on a phone.
+- **Device runs:** `[E2E-12]`, `SmallScreenLayoutTest` (`[UI-02]`), `OasisTabsLayoutTest` (`[UI-02]`: the Friends badge beside its label in 6 languages at 360dp), `TopBarLayoutTest` (`[UI-01]`: the app name on one line, clear of the Leaves pill, at 360dp and 125% font) and `SharedFocusHourLayoutTest` (`[CAFE-08]`: 360×640dp, 200% font, landscape, German) pass on an emulator (2026-12-03). The notifications-off banners in `[CAFE-04]` and `[NOTIF-01]` still need a manual check on a phone.
 - Every other `Planned` story is listed in [epics.md](epics.md).

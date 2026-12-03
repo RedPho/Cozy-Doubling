@@ -318,7 +318,7 @@ As a returning user, I want my authentication session token to be securely persi
 - If the device is offline on cold start with a stored token, retain the token and display the offline recovery dialog rather than logging the user out ([AUTH-04]).
 - **The connection page is for real outages, not blips.**
   - When checking the saved login fails for any reason other than a rejected token (no network yet, timeout, server error), the app retries quietly behind the splash screen after 1, 2 and 4 seconds. Only after that does the connection page appear. Checks never run twice at once.
-  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline.
+  - "No Internet" shows only after the phone has been offline for 3 seconds. The app follows the phone's default network and re-reads it on every change, so a late "lost" for an old network (switching Wi-Fi and mobile data, waking up) never leaves it stuck offline. When the default network is lost with nothing to replace it (Wi-Fi and mobile data both off), it is offline, even while Android still names the lost network as active.
   - The page clears by itself: it retries after 3, 10 and then every 30 seconds, at once when the network comes back or the app comes to the front, and goes away as soon as the login check succeeds. "Try again" stays for the impatient.
 - Signing out or deleting the account immediately wipes the persisted token ([AUTH-06], [AUTH-07]).
 
@@ -1403,6 +1403,7 @@ As a user with large system accessibility font sizes or entering long text, I wa
 
 ### Business Rules & Constraints
 - **Font Scale Cap (`CozyDoublingTheme`):** `LocalDensity.fontScale` is bounded via `TextLimits.clampFontScale` (`0.85f..1.25f`).
+- **Top bar:** "Cozy Doubling" stays on one line and clear of the Leaves pill; on a small phone at large font sizes it shrinks a little (down to 14sp) instead of wrapping.
 - **Input & Server Bounds:**
   - Display Name: max **30** characters (`ProfileUpdateRequest`, `UserRegisterRequest`, `SettingsPage`, `SettingsViewModel`, `/ws/room`).
   - Focus Task Text: max **120** characters (`FinishSessionRequest`, `FocusRoomPage`, `FocusRoomViewModel`, `/ws/room`).
@@ -1413,6 +1414,7 @@ As a user with large system accessibility font sizes or entering long text, I wa
 ### Acceptance Criteria
 - [x] Given OS font scale is set to `2.0x`, `CozyDoublingTheme` clamps effective `fontScale` to `1.25f`.
 - [x] Given a user types or sends a 50-char display name or 200-char task/report, UI and backend enforce limits cleanly without layout breakage.
+- [x] On a 360dp phone at 100% and 125% font with a five-digit Leaves balance, the app name in the top bar is one line, not cut off, and at least 4dp clear of the Leaves pill (`TopBarLayoutTest`; passes on an emulator, 2026-12-03).
 
 ---
 
@@ -1677,7 +1679,7 @@ As a regular, I want my visits to add up to something, without a streak that pun
 
 ## [CAFE-08] Shared Focus Hour: Compact Home Card, Details Sheet & Rename
 **Priority:** High  
-**Status:** `Implemented` (for the next release after 2.1.0; version not bumped yet)
+**Status:** `Implemented` (2.2.0, `versionCode 12`)
 
 ### Description
 As someone opening the app, I want Start Focus to be the first thing I see, and the daily shared hour to read as a short, honest invitation that anyone can take up, with the details one tap away.
@@ -1748,7 +1750,7 @@ All existing test tags keep their meaning and move with their content: `cafe_sea
 - First session summary of a new account: one line, `"Every day at 21:00 there's a shared focus hour. Anyone can drop in."`
 
 **Layout**
-- No fixed heights on anything holding text; the card grows with the font scale (up to 200%) and Home scrolls, as it already does.
+- No fixed heights on anything holding text; the card grows with the font scale and Home scrolls, as it already does. The app caps the font scale at 125% ([UI-01]); the card is still checked at 200%, so it holds if that cap is ever raised.
 - Chips and the button never overflow (long languages, large fonts, small phones): when chips and button fit on one line, the chips sit at the left and the button at the right; otherwise the chips wrap in a `FlowRow` and the button spans the card's width under them. The button never floats alone at the right of its own line.
 - With a compact window height (Material window size class, e.g. a phone in landscape) the card always uses the Later layout without the people line, even while highlighted.
 - Every tap target is at least 48×48dp, including the button and the nudge's ✕.

@@ -114,7 +114,10 @@
     <string name="summary_title">Seans Özeti</string>
     <string name="summary_time_focused">Odaklanma Süresi</string>
     <string name="summary_tasks_finished">Bitirilen Görevler</string>
-    <string name="summary_tasks_count">%1$d görev</string>
+    <plurals name="summary_tasks_count">
+        <item quantity="one">%1$d görev</item>
+        <item quantity="other">%1$d görev</item>
+    </plurals>
     <string name="summary_time_format_hours">%1$ds %2$dd</string>
     <string name="summary_time_format_minutes">%1$dd</string>
 

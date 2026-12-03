@@ -52,7 +52,7 @@
 
     <!-- Home Screen -->
     <string name="home_start_focus">Start Focus</string>
-    <string name="home_ready_prompt">Ready for a quiet session? Lets focus together.</string>
+    <string name="home_ready_prompt">Ready for a quiet session? Let\'s focus together.</string>
 
     <!-- Friends Screen -->
     <string name="friends_add_title">Add a Friend</string>
@@ -119,7 +119,10 @@
     <string name="summary_title">Session Summary</string>
     <string name="summary_time_focused">Time Focused</string>
     <string name="summary_tasks_finished">Tasks Finished</string>
-    <string name="summary_tasks_count">%1$d tasks</string>
+    <plurals name="summary_tasks_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
     <string name="summary_time_format_hours">%1$dh %2$dm</string>
     <string name="summary_time_format_minutes">%1$dm</string>
 

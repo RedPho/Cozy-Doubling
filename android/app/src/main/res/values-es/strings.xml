@@ -114,7 +114,10 @@
     <string name="summary_title">Resumen de la sesión</string>
     <string name="summary_time_focused">Tiempo enfocado</string>
     <string name="summary_tasks_finished">Tareas finalizadas</string>
-    <string name="summary_tasks_count">%1$d tareas</string>
+    <plurals name="summary_tasks_count">
+        <item quantity="one">%1$d tarea</item>
+        <item quantity="other">%1$d tareas</item>
+    </plurals>
     <string name="summary_time_format_hours">%1$dh %2$dm</string>
     <string name="summary_time_format_minutes">%1$dm</string>
 

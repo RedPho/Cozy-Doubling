@@ -248,7 +248,7 @@ fun SummaryPage(
                     // Tasks Row
                     SummaryRow(
                         label = stringResource(R.string.summary_tasks_finished),
-                        value = stringResource(R.string.summary_tasks_count, uiState.tasksFinished),
+                        value = pluralStringResource(R.plurals.summary_tasks_count, uiState.tasksFinished, uiState.tasksFinished),
                         icon = Icons.Default.CheckCircleOutline
                     )
                     LongTableSummaryRows(resolveLongTableSummary(uiState.longTable, uiState.sharedHourStartsAtMs))
